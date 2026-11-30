@@ -1,5 +1,5 @@
 import { photosEnabled } from "@/features/photos/availability";
-import { requireTripMember } from "@/features/members/permissions";
+import { findTripMembership } from "@/features/members/permissions";
 import { downloadPrivatePhoto } from "@/features/photos/storage";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -12,12 +12,9 @@ export async function GET(
 ) {
   if (!photosEnabled()) return new Response("Not found", { status: 404 });
   const { tripId, photoId } = await params;
-  if (!(await auth())?.user?.id) return new Response("Unauthorized", { status: 401 });
-  try {
-    await requireTripMember(tripId);
-  } catch {
-    return new Response("Forbidden", { status: 403 });
-  }
+  const userId = (await auth())?.user?.id;
+  if (!userId) return new Response("Unauthorized", { status: 401 });
+  if (!(await findTripMembership(tripId, userId))) return new Response("Forbidden", { status: 403 });
 
   const photo = await prisma.photo.findFirst({
     where: { id: photoId, tripId },

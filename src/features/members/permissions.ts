@@ -1,14 +1,40 @@
 import { Prisma } from "@prisma/client";
+import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
-export async function requireTripMember(tripId: string) {
-  const userId = await requireUserId();
-  const member = await prisma.tripMember.findUnique({
+/** The user's membership in a trip (with the trip), or null when they are not a member. */
+export function findTripMembership(tripId: string, userId: string) {
+  return prisma.tripMember.findUnique({
     where: { tripId_userId: { tripId, userId } },
     include: { trip: true },
   });
+}
+
+/**
+ * For pages: the signed-in user's membership in a trip. Renders the 404 page
+ * when they are not a member, or not an administrator when `adminOnly` is set,
+ * so pages do not reveal which trips exist.
+ */
+export async function getTripMemberOrNotFound(
+  tripId: string,
+  { adminOnly = false }: { adminOnly?: boolean } = {},
+) {
+  const userId = await requireUserId();
+  const member = await findTripMembership(tripId, userId);
+
+  if (!member || (adminOnly && member.role !== "ADMIN")) {
+    notFound();
+  }
+
+  return member;
+}
+
+/** For server actions: like getTripMemberOrNotFound, but throws instead of rendering a page. */
+export async function requireTripMember(tripId: string) {
+  const userId = await requireUserId();
+  const member = await findTripMembership(tripId, userId);
 
   if (!member) {
     throw new Error("Trip not found or access denied.");

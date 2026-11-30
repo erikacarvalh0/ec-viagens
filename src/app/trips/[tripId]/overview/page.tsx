@@ -1,10 +1,8 @@
 import { photosEnabled } from "@/features/photos/availability";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { requireUserId } from "@/lib/session";
 
 import { Card } from "@/design-system";
-import { requireTripMember } from "@/features/members/permissions";
+import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { formatBRL } from "@/features/payments/schema";
 import { buildTripOverview } from "@/features/trips/overview";
 import { ArchiveTripButton } from "@/features/trips/ArchiveTripButton";
@@ -14,8 +12,7 @@ type PageProps = { params: Promise<{ tripId: string }> };
 
 export default async function TripOverviewPage({ params }: PageProps) {
   const { tripId } = await params;
-  await requireUserId();
-  const membership = await requireTripMember(tripId).catch(() => notFound());
+  const membership = await getTripMemberOrNotFound(tripId);
   const galleryEnabled = photosEnabled();
   const isAdmin = membership.role === "ADMIN";
   const [memberCount, photoCount, charges] = await Promise.all([

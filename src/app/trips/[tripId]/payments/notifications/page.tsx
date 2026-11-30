@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { Card } from "@/design-system";
+import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { ReviewButton } from "@/features/notifications/ReviewButton";
 import { prisma } from "@/lib/prisma";
-import { requireUserId } from "@/lib/session";
 
 type PageProps = { params: Promise<{ tripId: string }> };
 
@@ -21,15 +20,7 @@ const labels: Record<string, string> = {
 
 export default async function TripNotificationsPage({ params }: PageProps) {
   const { tripId } = await params;
-  const userId = await requireUserId();
-  const membership = await prisma.tripMember.findUnique({
-    where: { tripId_userId: { tripId, userId } },
-    include: { trip: true },
-  });
-
-  if (!membership || membership.role !== "ADMIN") {
-    notFound();
-  }
+  const membership = await getTripMemberOrNotFound(tripId, { adminOnly: true });
 
   const charges = await prisma.charge.findMany({
     where: { plan: { tripId } },

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   optimize: vi.fn(),
 }));
-vi.mock("@/features/members/permissions", () => ({ requireTripMember: mocks.member }));
+vi.mock("@/features/members/permissions", () => ({ findTripMembership: mocks.member }));
 vi.mock("@/lib/auth", () => ({ auth: vi.fn(async () => ({ user: { id: "user-1" } })) }));
 vi.mock("@/lib/prisma", () => ({ prisma: { photo: { create: mocks.create } } }));
 vi.mock("@/features/photos/storage", () => ({ uploadPrivatePhoto: mocks.upload, deletePrivatePhoto: mocks.remove }));
@@ -27,7 +27,7 @@ describe("photo uploads", () => {
   });
 
   it("rejects unauthorized uploads", async () => {
-    mocks.member.mockRejectedValue(new Error("Forbidden"));
+    mocks.member.mockResolvedValue(null);
     const response = await POST(new Request("http://localhost", { method: "POST" }), {
       params: Promise.resolve({ tripId: "trip-1" }),
     });

@@ -1,35 +1,33 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { Card } from "@/design-system";
+import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { getCoordinationGroups } from "@/features/travel/coordination";
 import { countRideDirections } from "@/features/travel/ride-counts";
 import { TravelForm } from "@/features/travel/TravelForm";
 import { RideOfferList } from "@/features/travel/RideOfferList";
 import { toDateInputValue } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
-import { requireUserId } from "@/lib/session";
 
 type PageProps = { params: Promise<{ tripId: string }> };
 
 export default async function TravelPage({ params }: PageProps) {
   const { tripId } = await params;
-  const userId = await requireUserId();
-  const current = await prisma.tripMember.findUnique({
-    where: { tripId_userId: { tripId, userId } },
-    include: { user: true, travel: true, trip: true },
-  });
-
-  if (!current) {
-    notFound();
-  }
+  const current = await getTripMemberOrNotFound(tripId);
 
   // Only retrieve the display name for other participants. Their contact
   // details and account credentials are not needed for ride coordination.
-  const members = await prisma.tripMember.findMany({
-    where: { tripId },
-    include: { user: { select: { name: true } }, travel: true },
-  });
+  const [members, currentUser] = await Promise.all([
+    prisma.tripMember.findMany({
+      where: { tripId },
+      include: { user: { select: { name: true } }, travel: true },
+    }),
+    prisma.user.findUniqueOrThrow({
+      where: { id: current.userId },
+      select: { city: true, state: true, whatsapp: true },
+    }),
+  ]);
+  const currentTravel = members.find((member) => member.id === current.id)?.travel;
 
   const groups = getCoordinationGroups(
     members.map((member) => ({
@@ -43,22 +41,22 @@ export default async function TravelPage({ params }: PageProps) {
   const rideCounts = countRideDirections(groups.rideOffers);
 
   const profile = {
-    city: current.user.city ?? "",
-    state: current.user.state ?? "",
-    whatsapp: current.user.whatsapp ?? "",
-    outboundAt: toDateInputValue(current.travel?.outboundAt),
-    outboundPeriod: current.travel?.outboundPeriod ?? "",
-    outboundOrigin: current.travel?.outboundOrigin ?? "",
-    returnAt: toDateInputValue(current.travel?.returnAt),
-    returnPeriod: current.travel?.returnPeriod ?? "",
-    returnOrigin: current.travel?.returnOrigin ?? "",
-    transportMode: current.travel?.transportMode ?? "",
-    needsRide: current.travel?.needsRide ?? false,
-    interestedVan: current.travel?.interestedVan ?? false,
-    shareUber: current.travel?.shareUber ?? false,
-    offersRide: current.travel?.offersRide ?? false,
-    rideOutbound: current.travel?.rideOutbound ?? false,
-    rideReturn: current.travel?.rideReturn ?? false,
+    city: currentUser.city ?? "",
+    state: currentUser.state ?? "",
+    whatsapp: currentUser.whatsapp ?? "",
+    outboundAt: toDateInputValue(currentTravel?.outboundAt),
+    outboundPeriod: currentTravel?.outboundPeriod ?? "",
+    outboundOrigin: currentTravel?.outboundOrigin ?? "",
+    returnAt: toDateInputValue(currentTravel?.returnAt),
+    returnPeriod: currentTravel?.returnPeriod ?? "",
+    returnOrigin: currentTravel?.returnOrigin ?? "",
+    transportMode: currentTravel?.transportMode ?? "",
+    needsRide: currentTravel?.needsRide ?? false,
+    interestedVan: currentTravel?.interestedVan ?? false,
+    shareUber: currentTravel?.shareUber ?? false,
+    offersRide: currentTravel?.offersRide ?? false,
+    rideOutbound: currentTravel?.rideOutbound ?? false,
+    rideReturn: currentTravel?.rideReturn ?? false,
   };
 
   const sections = [

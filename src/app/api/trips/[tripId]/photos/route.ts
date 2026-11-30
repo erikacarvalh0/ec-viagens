@@ -1,7 +1,7 @@
 import { photosEnabled } from "@/features/photos/availability";
 import { randomUUID } from "node:crypto";
 
-import { requireTripMember } from "@/features/members/permissions";
+import { findTripMembership } from "@/features/members/permissions";
 import { deletePrivatePhoto, uploadPrivatePhoto } from "@/features/photos/storage";
 import { optimizePhoto } from "@/features/photos/optimization";
 import { MAX_PHOTO_BYTES, validatePhotoUpload } from "@/features/photos/validation";
@@ -15,13 +15,10 @@ type Context = { params: Promise<{ tripId: string }> };
 export async function POST(request: Request, context: Context) {
   if (!photosEnabled()) return new Response("Not found", { status: 404 });
   const { tripId } = await context.params;
-  if (!(await auth())?.user?.id) return new Response("Unauthorized", { status: 401 });
-  let member: Awaited<ReturnType<typeof requireTripMember>>;
-  try {
-    member = await requireTripMember(tripId);
-  } catch {
-    return Response.json({ error: "Acesso negado." }, { status: 403 });
-  }
+  const userId = (await auth())?.user?.id;
+  if (!userId) return new Response("Unauthorized", { status: 401 });
+  const member = await findTripMembership(tripId, userId);
+  if (!member) return Response.json({ error: "Acesso negado." }, { status: 403 });
 
   const declaredSize = Number(request.headers.get("content-length") ?? 0);
   if (declaredSize > MAX_PHOTO_BYTES + 4096) {

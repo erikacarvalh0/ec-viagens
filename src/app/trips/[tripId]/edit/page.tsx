@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { toDateInputValue } from "@/lib/dates";
-import { requireUserId } from "@/lib/session";
 
-import { requireTripAdmin } from "@/features/members/permissions";
+import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { EditTripForm } from "@/features/trips/EditTripForm";
 import { DeleteTripForm } from "@/features/trips/DeleteTripForm";
 
@@ -11,8 +9,7 @@ type PageProps = { params: Promise<{ tripId: string }> };
 
 export default async function EditTripPage({ params }: PageProps) {
   const { tripId } = await params;
-  await requireUserId();
-  const membership = await requireTripAdmin(tripId).catch(() => notFound());
+  const membership = await getTripMemberOrNotFound(tripId, { adminOnly: true });
   const trip = membership.trip;
   return (
     <main className="members-page">

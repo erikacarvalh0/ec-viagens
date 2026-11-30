@@ -1,10 +1,9 @@
 import { photosEnabled } from "@/features/photos/availability";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUserId } from "@/lib/session";
 
 import { Card } from "@/design-system";
-import { requireTripMember } from "@/features/members/permissions";
+import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { PhotoUploadForm } from "@/features/photos/PhotoUploadForm";
 import { DeletePhotoButton } from "@/features/photos/DeletePhotoButton";
 import { EditCaptionForm } from "@/features/photos/EditCaptionForm";
@@ -17,8 +16,7 @@ export default async function TripPhotosPage({
   searchParams,
 }: { params: Promise<{ tripId: string }>; searchParams: Promise<{ cursor?: string; uploaderId?: string; search?: string; captioned?: string }> }) {
   const { tripId } = await params;
-  await requireUserId();
-  const membership = await requireTripMember(tripId).catch(() => notFound());
+  const membership = await getTripMemberOrNotFound(tripId);
   if (!photosEnabled()) notFound();
   const query = await searchParams;
   const parsed = photoPageSchema.safeParse(query);

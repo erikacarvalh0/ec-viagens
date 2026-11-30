@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
   download: vi.fn(),
 }));
-vi.mock("@/features/members/permissions", () => ({ requireTripMember: mocks.member }));
+vi.mock("@/features/members/permissions", () => ({ findTripMembership: mocks.member }));
 vi.mock("@/lib/auth", () => ({ auth: vi.fn(async () => ({ user: { id: "user-1" } })) }));
 vi.mock("@/lib/prisma", () => ({ prisma: { photo: { findFirst: mocks.findFirst } } }));
 vi.mock("@/features/photos/storage", () => ({ downloadPrivatePhoto: mocks.download }));
@@ -39,7 +39,7 @@ describe("private photo downloads", () => {
   });
 
   it("rejects non-members before accessing storage", async () => {
-    mocks.member.mockRejectedValue(new Error("Forbidden"));
+    mocks.member.mockResolvedValue(null);
     const response = await GET(new Request("http://localhost/api/photo?download=1"), context);
     expect(response.status).toBe(403);
     expect(mocks.findFirst).not.toHaveBeenCalled();

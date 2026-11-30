@@ -7,7 +7,12 @@ const mocks = vi.hoisted(() => ({
   count: vi.fn(),
   update: vi.fn(),
   transaction: vi.fn(),
+  notFound: vi.fn(() => {
+    throw new Error("NEXT_NOT_FOUND");
+  }),
 }));
+
+vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 
 vi.mock("@/lib/session", () => ({
   requireUserId: mocks.requireUserId,
@@ -22,6 +27,7 @@ vi.mock("@/lib/prisma", () => ({
 
 import {
   changeMemberRole,
+  getTripMemberOrNotFound,
   requireTripAdmin,
   requireTripMember,
 } from "./permissions";
@@ -39,6 +45,31 @@ describe("trip permissions", () => {
         },
       }),
     );
+  });
+
+  it("looks up the signed-in user's membership with its trip", async () => {
+    const member = { id: "actor", role: "MEMBER", trip: { id: "trip-a" } };
+    mocks.findUnique.mockResolvedValue(member);
+
+    await expect(getTripMemberOrNotFound("trip-a")).resolves.toBe(member);
+    expect(mocks.findUnique).toHaveBeenCalledWith({
+      where: { tripId_userId: { tripId: "trip-a", userId: "user-a" } },
+      include: { trip: true },
+    });
+  });
+
+  it("renders not found for pages when the user is not a member", async () => {
+    mocks.findUnique.mockResolvedValue(null);
+
+    await expect(getTripMemberOrNotFound("trip-a")).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+
+  it("renders not found for admin pages when the user is a regular member", async () => {
+    mocks.findUnique.mockResolvedValue({ id: "actor", role: "MEMBER" });
+
+    await expect(
+      getTripMemberOrNotFound("trip-a", { adminOnly: true }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   it("rejects a user without a trip membership", async () => {
