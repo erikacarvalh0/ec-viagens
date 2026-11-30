@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
+import { E2E_AUTH_SECRET } from "./e2e/auth-secret";
+
 const database = new URL(process.env.DATABASE_URL ?? "postgresql://invalid/invalid");
 if (!["localhost", "127.0.0.1"].includes(database.hostname) || database.pathname !== "/ec_viagens_e2e" || !["postgresql:", "postgres:"].includes(database.protocol)) {
   throw new Error("Playwright requires an isolated local ec_viagens_e2e database.");
@@ -14,6 +16,13 @@ export default defineConfig({
     url: "http://127.0.0.1:3100/login",
     reuseExistingServer: false,
     timeout: 120000,
-    env: { AUTH_SECRET: "e2e-only-secret-not-for-production", AUTH_TRUST_HOST: "true", PHOTOS_ENABLED: "true" },
+    env: {
+      AUTH_SECRET: E2E_AUTH_SECRET,
+      AUTH_TRUST_HOST: "true",
+      // Placeholder OAuth client: renders the Google button; tests never complete OAuth.
+      AUTH_GOOGLE_ID: "e2e-google-client-id",
+      AUTH_GOOGLE_SECRET: "e2e-google-client-secret",
+      PHOTOS_ENABLED: "true",
+    },
   },
 });

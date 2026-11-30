@@ -1,13 +1,8 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-import Credentials from "next-auth/providers/credentials";
 
 import { authorizeGoogleSignIn } from "@/features/auth/google-account";
-import { consumeGoogleLinkIntent } from "@/features/auth/google-link";
-import { assertLoginAllowed, clearLoginAttempts } from "@/features/auth/login-rate-limit";
-import { loginSchema } from "@/features/auth/schemas";
 import { prisma } from "@/lib/prisma";
-import { verifyPassword } from "@/lib/password";
 
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
@@ -22,61 +17,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   providers: [
     ...(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET ? [Google] : []),
-    Credentials({
-      credentials: {
-        email: { label: "E-mail", type: "email" },
-        password: { label: "Senha", type: "password" },
-      },
-      async authorize(credentials, request) {
-        const parsed = loginSchema.safeParse(credentials);
-
-        if (!parsed.success) {
-          return null;
-        }
-
-        // Counted before the user lookup and scrypt so blocked attempts stay cheap.
-        await assertLoginAllowed(parsed.data.email, request.headers);
-
-        const user = await prisma.user.findUnique({
-          where: { email: parsed.data.email },
-        });
-
-        if (!user?.passwordHash) {
-          return null;
-        }
-
-        const matches = await verifyPassword(
-          parsed.data.password,
-          user.passwordHash,
-        );
-
-        if (!matches) {
-          return null;
-        }
-
-        await clearLoginAttempts(parsed.data.email);
-
-        return {
-          sessionVersion: user.sessionVersion,
-          id: user.id,
-          name: user.name,
-          email: user.email,
-        };
-      },
-    }),
   ],
   callbacks: {
     async signIn({ account, profile }) {
-      if (account?.provider !== "google") return account?.provider === "credentials";
-      const linkUserId = await consumeGoogleLinkIntent(async () => (await auth())?.user?.id);
+      if (account?.provider !== "google") return false;
       return authorizeGoogleSignIn({
         subject: account.providerAccountId,
         email: profile?.email,
         emailVerified: profile?.email_verified,
         name: profile?.name,
-      }, linkUserId);
+      });
     },
-    async jwt({ token, user, account }) {
+    async jwt({ token, account }) {
       if (account?.provider === "google") {
         const local = await prisma.user.findUnique({ where: { googleSubject: account.providerAccountId } });
         if (!local) return null;
@@ -85,13 +37,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.absoluteExpiresAt = Date.now() + SESSION_MAX_AGE * 1000;
         return token;
       }
-      if (user) {
-        token.userId = user.id;
-        token.sessionVersion = user.sessionVersion;
-        token.absoluteExpiresAt = Date.now() + SESSION_MAX_AGE * 1000;
-        return token;
-      }
-
       if (typeof token.userId !== "string" || typeof token.sessionVersion !== "number") {
         return null;
       }
