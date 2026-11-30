@@ -24,20 +24,10 @@ commit the updated lockfile in the same pull request.
 
 ## Design system
 
-`@erikacarvalho/react` (ECDS v1) is installed like any other dependency from
-`vendor/erikacarvalho-react-1.0.0.tgz`, a package built from a pinned revision
-of `erikacarvalh0/erikacarvalho-ds-v1`. Its integrity hash is recorded in
-`package-lock.json`, so installs need no extra step, network access to the
-design-system repository or Yarn.
-
-To move to another revision, update `DS_REVISION` in
-`scripts/update-design-system.mjs`, run `npm run ds:update` (requires Yarn),
-then `npm install` and commit the tarball and lockfile together.
-
-`src/design-system/primitives` is a separate vendored snapshot (see
-`src/design-system/UPSTREAM.md`). App code imports its components from
-`@/design-system`; the usage rules, including when a raw `<button>` is fine and
-why `@erikacarvalho/react` is not imported directly yet, are in that file.
+`src/design-system` is a vendored snapshot of the design system's React
+primitives (see `src/design-system/UPSTREAM.md`). App code imports its
+components from `@/design-system`; the usage rules, including when a raw
+`<button>` is fine, are in that file.
 
 ## Available functionality
 

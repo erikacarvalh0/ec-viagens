@@ -25,11 +25,10 @@ once available. The original repository was not modified.
   design-system button and has its own class: the sidebar navigation tabs
   (`AppShell`), the dashed "Criar nova viagem" card (`.new-trip-card`) and the
   Google-branded sign-in button (`.auth-google__button`).
-- Feature code never imports `@erikacarvalho/react` (ECDS v1) directly. Its
-  `Button` injects a global CSS reset, Nunito font and lowercase labels into
-  `<head>` at runtime and only supports a subset of native attributes, so the
-  former `EcdsButton` adapter rendered two different looks depending on the
-  props passed. Migrating to ECDS v1 should happen inside
-  `primitives/Button.tsx`, in one intentional change, once the upstream button
-  supports native attributes and ships without global styles.
+- The app no longer depends on the `@erikacarvalho/react` (ECDS v1) package.
+  Its `Button` injected a global CSS reset, Nunito font and lowercase labels
+  into `<head>` at runtime and supported only a subset of native attributes.
+  If ECDS v1 is adopted later, do it inside `primitives/Button.tsx` in one
+  intentional change, once the upstream button supports native attributes and
+  ships without global styles.
 - `Card`, `Input` and `Select` also come from `@/design-system`.
