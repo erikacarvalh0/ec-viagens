@@ -26,7 +26,6 @@ export async function createInvitation(tripId: string) {
       tripId,
       tokenHash: hashToken(token),
       expiresAt,
-      whatsapp: "",
     },
   });
 
