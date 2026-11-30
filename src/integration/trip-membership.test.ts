@@ -9,7 +9,7 @@ describe.skipIf(!enabled)("trip membership integration", () => {
  let tripId = "";
  beforeAll(async () => {
   await db.$connect();
-  const user = await db.user.create({data:{name:"Member Test",email:"membership-"+suffix+"@example.test",passwordHash:"test-only"}});
+  const user = await db.user.create({data:{name:"Member Test",email:"membership-"+suffix+"@example.test",googleSubject:"google-membership-"+suffix}});
   userId = user.id;
   const trip = await db.trip.create({data:{name:"History Test"}});
   tripId = trip.id;

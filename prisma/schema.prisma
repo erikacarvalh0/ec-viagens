@@ -58,8 +58,6 @@ model User {
   name        String
   email        String       @unique
   googleSubject String? @unique
-  /// Null for accounts that only sign in with Google.
-  passwordHash String?
   sessionVersion Int @default(0)
   city        String?
   state       String?
@@ -67,9 +65,7 @@ model User {
   paymentReminderConsentAt DateTime?
   memberships TripMember[]
   photos      Photo[]
-  passwordResetTokens PasswordResetToken[]
   emailVerifiedAt DateTime?
-  emailVerificationTokens EmailVerificationToken[]
 }
 
 model Trip {
@@ -200,38 +196,4 @@ model Notification {
   status              NotificationStatus @default(PENDING)
 
   @@unique([kind, referenceId, scheduledFor])
-}
-
-model PasswordResetToken {
-  id        String    @id @default(cuid())
-  userId    String
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, expiresAt])
-}
-
-model EmailVerificationToken {
-  id        String    @id @default(cuid())
-  userId    String
-  email     String
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, createdAt])
-}
-
-/// Fixed-window counters for abuse protection. Keys are hashed, never raw emails or IPs.
-model RateLimitBucket {
-  key         String   @id
-  windowStart DateTime
-  count       Int
-
-  @@index([windowStart])
 }

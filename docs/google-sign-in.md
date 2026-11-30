@@ -46,8 +46,9 @@ the same encrypted session cookie Auth.js issues, using the test-only
 route. One test checks that **Entrar com Google** sends the browser to Google
 with PKCE and the expected `redirect_uri`, using a placeholder OAuth client.
 
-## Not yet removed
+## Removed data
 
-The database still has `User.passwordHash`, `PasswordResetToken`,
-`EmailVerificationToken` and `RateLimitBucket`. No code uses them. A separate
-migration will drop them.
+Migration `20261130180000_drop_legacy_auth` drops `User.passwordHash` and the
+`PasswordResetToken`, `EmailVerificationToken` and `RateLimitBucket` tables.
+It is destructive and was written when there were no real users. Existing
+`User` rows are kept. Rows without a `googleSubject` can no longer sign in.
