@@ -21,6 +21,7 @@ Generate a local secret with `openssl rand -base64 32`. Never commit secrets.
 ## Available functionality
 
 - Email/password registration, login, authenticated sessions and profile editing.
+- Optional Google sign-in and sign-up, plus explicit Google linking for existing accounts.
 - Signup email verification with single-use links and authenticated resend.
 - Member-only trips, admin editing, safe empty-trip deletion, archive/restore.
 - Active and archived trip history; membership and historical access are retained.

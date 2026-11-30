@@ -2,6 +2,8 @@ import NextAuth, { type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { describe, expect, it, vi } from "vitest";
 
+import { authorizeGoogleSignIn } from "@/features/auth/google-account";
+import { consumeGoogleLinkIntent } from "@/features/auth/google-link";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 
@@ -9,11 +11,15 @@ vi.mock("next-auth", () => ({ default: vi.fn(() => ({})) }));
 vi.mock("next-auth/providers/credentials", () => ({ default: vi.fn((config) => config) }));
 vi.mock("@/lib/password", () => ({ verifyPassword: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: vi.fn() } } }));
+vi.mock("@/features/auth/google-account", () => ({ authorizeGoogleSignIn: vi.fn() }));
+vi.mock("@/features/auth/google-link", () => ({ consumeGoogleLinkIntent: vi.fn() }));
 
 import "./auth";
 
 const authorize = vi.mocked(Credentials).mock.calls[0][0].authorize!;
 const jwtCallback = (vi.mocked(NextAuth).mock.calls[0][0] as NextAuthConfig).callbacks!.jwt!;
+const signInCallback = (vi.mocked(NextAuth).mock.calls[0][0] as NextAuthConfig).callbacks!.signIn!;
+const authConfig = vi.mocked(NextAuth).mock.calls[0][0] as NextAuthConfig;
 const request = new Request("https://example.com/api/auth/callback/credentials");
 
 describe("credentials input bounds", () => {
@@ -84,5 +90,32 @@ describe("session revocation", () => {
 
   it("rejects tokens without an authenticated user id", async () => {
     expect(await jwtCallback({ token: { sessionVersion: 1 }, trigger: "update" } as never)).toBeNull();
+  });
+});
+
+describe("sign-in callback", () => {
+  it("sends Auth.js errors back to the login page", () => {
+    expect(authConfig.pages).toMatchObject({ signIn: "/login", error: "/login" });
+  });
+
+  it("allows credentials and refuses unknown providers", async () => {
+    await expect(signInCallback({ account: { provider: "credentials" } } as never)).resolves.toBe(true);
+    await expect(signInCallback({ account: { provider: "github" } } as never)).resolves.toBe(false);
+    expect(authorizeGoogleSignIn).not.toHaveBeenCalled();
+  });
+
+  it("delegates Google sign-ins with the verified profile and any link intent", async () => {
+    vi.mocked(consumeGoogleLinkIntent).mockResolvedValueOnce("user-1");
+    vi.mocked(authorizeGoogleSignIn).mockResolvedValueOnce("/settings/profile?google=in-use");
+
+    await expect(signInCallback({
+      account: { provider: "google", providerAccountId: "google-sub-1" },
+      profile: { email: "ana@example.com", email_verified: true, name: "Ana" },
+    } as never)).resolves.toBe("/settings/profile?google=in-use");
+
+    expect(authorizeGoogleSignIn).toHaveBeenCalledWith(
+      { subject: "google-sub-1", email: "ana@example.com", emailVerified: true, name: "Ana" },
+      "user-1",
+    );
   });
 });

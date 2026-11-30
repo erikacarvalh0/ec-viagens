@@ -9,13 +9,16 @@ import { Card, Input } from "@/design-system";
 import { EcdsButton as Button } from "@/design-system/ecds-v1";
 
 import { login, register } from "./actions";
+import { loginErrorMessage } from "./google";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 import { authCallbackPath, authPageHref } from "./redirects";
 
 type AuthFormProps = {
   mode: "login" | "register";
+  googleEnabled?: boolean;
 };
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, googleEnabled = false }: AuthFormProps) {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "";
   const safeCallbackUrl = authCallbackPath(callbackUrl);
@@ -24,12 +27,25 @@ export function AuthForm({ mode }: AuthFormProps) {
     isRegistration ? register : login,
     { error: "" },
   );
+  const redirectError = loginErrorMessage(searchParams.get("error"));
 
   return (
     <Card className="auth-card" padding="lg">
       <p className="eyebrow">EC-VIAGENS</p>
       <h1>{isRegistration ? "Crie sua conta ♡" : "Bem-vinda de volta ♡"}</h1>
       <p>Organize as próximas viagens com suas amigas.</p>
+
+      {redirectError && !state.error && <p role="alert">{redirectError}</p>}
+
+      {googleEnabled && (
+        <>
+          <GoogleSignInButton
+            callbackUrl={safeCallbackUrl}
+            label={isRegistration ? "Cadastrar com Google" : "Entrar com Google"}
+          />
+          <p className="auth-divider"><span>ou com e-mail</span></p>
+        </>
+      )}
 
       <form action={action} className="auth-form">
         {isRegistration && (
