@@ -67,14 +67,13 @@ export function InvitationList({ tripId, invitations }: { tripId: string; invita
                       setError("");
                       setPendingId(invitation.id);
                       startTransition(async () => {
-                        try {
-                          await revokeInvitation(tripId, invitation.id);
-                          window.location.reload();
-                        } catch {
-                          setError("Não foi possível revogar o convite.");
-                        } finally {
-                          setPendingId(null);
+                        const result = await revokeInvitation(tripId, invitation.id);
+                        setPendingId(null);
+                        if (result.error) {
+                          setError(result.error);
+                          return;
                         }
+                        window.location.reload();
                       });
                     }}>
                     {pendingId === invitation.id ? "Revogando..." : "Revogar convite"}

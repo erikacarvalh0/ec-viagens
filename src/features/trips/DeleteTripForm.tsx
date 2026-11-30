@@ -24,13 +24,13 @@ export function DeleteTripForm({ tripId }: { tripId: string }) {
         if (!window.confirm("Excluir esta viagem permanentemente?")) return;
         setError("");
         startTransition(async () => {
-          try {
-            await deleteEmptyTrip(tripId, confirmation);
-            router.push("/dashboard");
-            router.refresh();
-          } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Não foi possível excluir a viagem.");
+          const result = await deleteEmptyTrip(tripId, confirmation);
+          if (result.error) {
+            setError(result.error);
+            return;
           }
+          router.push("/dashboard");
+          router.refresh();
         });
       }}>
         <label htmlFor="delete-trip-confirmation">Digite EXCLUIR para confirmar</label>

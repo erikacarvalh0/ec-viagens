@@ -22,6 +22,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect, unstable_rethrow: vi.fn() }));
 
 import { generateInvitation, redeemInvitation, updateMemberRole } from "./actions";
+import { ArchivedTripError } from "./errors";
 
 describe("member actions", () => {
   beforeEach(() => {
@@ -47,6 +48,33 @@ describe("member actions", () => {
 
     await expect(generateInvitation("trip-a", { error: "" })).resolves.toEqual({
       error: "Apenas administradoras podem criar convites nesta viagem.",
+    });
+  });
+
+  it("explains that archived trips cannot get new invitations", async () => {
+    mocks.createInvitation.mockRejectedValue(new ArchivedTripError("Archived trips cannot accept new invitations."));
+
+    await expect(generateInvitation("trip-a", { error: "" })).resolves.toEqual({
+      error: "Esta viagem está arquivada. Restaure a viagem para criar convites.",
+    });
+  });
+
+  it("does not blame permissions for unexpected invitation failures", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.createInvitation.mockRejectedValue(new Error("database down"));
+
+    await expect(generateInvitation("trip-a", { error: "" })).resolves.toEqual({
+      error: "Não foi possível criar o convite. Tente novamente.",
+    });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+  });
+
+  it("explains that an archived trip no longer accepts members", async () => {
+    mocks.acceptInvitation.mockRejectedValue(new ArchivedTripError("Archived trips cannot accept new invitations."));
+
+    await expect(redeemInvitation("token-a", { error: "" })).resolves.toEqual({
+      error: "Esta viagem foi arquivada e não aceita novas participantes.",
     });
   });
 

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpectedError } from "@/lib/errors";
+
 const mocks = vi.hoisted(() => ({
   admin: vi.fn(),
   transaction: vi.fn(),
@@ -17,6 +19,7 @@ import { deleteEmptyTrip } from "./deletion";
 
 describe("safe trip deletion", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     mocks.admin.mockResolvedValue({ id: "member-1", role: "ADMIN" });
     mocks.findFirst.mockResolvedValue({ id: "member-1" });
     mocks.photoCount.mockResolvedValue(0);
@@ -33,42 +36,51 @@ describe("safe trip deletion", () => {
   });
 
   it("deletes a trip without photos or charges", async () => {
-    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).resolves.toEqual({ success: true });
+    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).resolves.toEqual({ error: "", success: true });
     expect(mocks.deleteMany).toHaveBeenCalledWith({ where: { id: "trip-1" } });
     expect(mocks.revalidate).toHaveBeenCalledWith("/dashboard");
   });
 
   it("rejects deletion without explicit confirmation", async () => {
-    await expect(deleteEmptyTrip("trip-1", "delete")).rejects.toThrow("Confirmação");
+    await expect(deleteEmptyTrip("trip-1", "delete")).resolves.toEqual({ error: expect.stringContaining("Confirmação") });
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("rejects non-admin users", async () => {
-    mocks.admin.mockRejectedValue(new Error("Forbidden"));
-    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).rejects.toThrow("Forbidden");
+    mocks.admin.mockRejectedValue(new ExpectedError("Administrator permissions required."));
+    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).resolves.toEqual({ error: "Apenas administradoras podem excluir esta viagem." });
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("rejects an administrator revoked before the transaction", async () => {
     mocks.findFirst.mockResolvedValue(null);
-    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).rejects.toThrow("Administrator");
+    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).resolves.toEqual({ error: "Apenas administradoras podem excluir esta viagem." });
     expect(mocks.deleteMany).not.toHaveBeenCalled();
   });
 
   it("protects trips with stored photos", async () => {
     mocks.photoCount.mockResolvedValue(1);
-    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).rejects.toThrow("fotos");
+    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).resolves.toEqual({ error: expect.stringContaining("fotos") });
     expect(mocks.deleteMany).not.toHaveBeenCalled();
   });
 
   it("protects trips with financial charges", async () => {
     mocks.chargeCount.mockResolvedValue(1);
-    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).rejects.toThrow("cobranças");
+    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).resolves.toEqual({ error: expect.stringContaining("cobranças") });
     expect(mocks.deleteMany).not.toHaveBeenCalled();
   });
 
   it("rejects a missing trip", async () => {
     mocks.deleteMany.mockResolvedValue({ count: 0 });
-    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).rejects.toThrow("não encontrada");
+    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).resolves.toEqual({ error: "Viagem não encontrada." });
+    expect(mocks.revalidate).not.toHaveBeenCalled();
+  });
+
+  it("logs unexpected failures and shows a generic message", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.transaction.mockRejectedValueOnce(new Error("database down"));
+    await expect(deleteEmptyTrip("trip-1", "EXCLUIR")).resolves.toEqual({ error: "Não foi possível excluir a viagem. Tente novamente." });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 });

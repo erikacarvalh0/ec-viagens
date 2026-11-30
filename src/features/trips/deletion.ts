@@ -4,35 +4,44 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
-import { ExpectedError } from "@/lib/errors";
+import type { ActionState } from "@/lib/action-state";
+import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-export async function deleteEmptyTrip(tripId: string, confirmation: string) {
-  const actor = await requireTripAdmin(tripId);
-  if (confirmation !== "EXCLUIR") {
-    throw new Error("Confirmação inválida. Digite EXCLUIR.");
+const NOT_ADMIN = "Apenas administradoras podem excluir esta viagem.";
+
+export async function deleteEmptyTrip(tripId: string, confirmation: string): Promise<ActionState> {
+  try {
+    const actor = await requireTripAdmin(tripId);
+    if (confirmation !== "EXCLUIR") {
+      return { error: "Confirmação inválida. Digite EXCLUIR." };
+    }
+
+    // Returns a user message when a rule blocks the deletion, or "" once deleted.
+    const refusal = await prisma.$transaction(async (tx) => {
+      const permitted = await tx.tripMember.findFirst({
+        where: { id: actor.id, tripId, role: "ADMIN" },
+        select: { id: true },
+      });
+      if (!permitted) return NOT_ADMIN;
+      const [photoCount, chargeCount] = await Promise.all([
+        tx.photo.count({ where: { tripId } }),
+        tx.charge.count({ where: { plan: { tripId } } }),
+      ]);
+      if (photoCount > 0) return "Remova as fotos antes de excluir a viagem.";
+      if (chargeCount > 0) {
+        return "Não é possível excluir uma viagem com cobranças. Preserve o histórico financeiro.";
+      }
+      const deleted = await tx.trip.deleteMany({ where: { id: tripId } });
+      return deleted.count === 0 ? "Viagem não encontrada." : "";
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+    if (refusal) return { error: refusal };
+  } catch (error) {
+    logUnexpectedError("trips.deleteEmptyTrip", error);
+    return { error: error instanceof ExpectedError ? NOT_ADMIN : "Não foi possível excluir a viagem. Tente novamente." };
   }
 
-  await prisma.$transaction(async (tx) => {
-    const permitted = await tx.tripMember.findFirst({
-      where: { id: actor.id, tripId, role: "ADMIN" },
-      select: { id: true },
-    });
-    if (!permitted) throw new ExpectedError("Administrator permissions required.");
-    const [photoCount, chargeCount] = await Promise.all([
-      tx.photo.count({ where: { tripId } }),
-      tx.charge.count({ where: { plan: { tripId } } }),
-    ]);
-    if (photoCount > 0) {
-      throw new Error("Remova as fotos antes de excluir a viagem.");
-    }
-    if (chargeCount > 0) {
-      throw new Error("Não é possível excluir uma viagem com cobranças. Preserve o histórico financeiro.");
-    }
-    const deleted = await tx.trip.deleteMany({ where: { id: tripId } });
-    if (deleted.count === 0) throw new Error("Viagem não encontrada.");
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-
   revalidatePath("/dashboard");
-  return { success: true };
+  return { error: "", success: true };
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { logUnexpectedError } from "@/lib/errors";
 
+import { ArchivedTripError } from "./errors";
 import { renewInvitation } from "./invitation-renewal";
 
 export async function renewExpiredInvitation(tripId: string, invitationId: string): Promise<{
@@ -19,6 +20,9 @@ export async function renewExpiredInvitation(tripId: string, invitationId: strin
     return { error: "", invitationUrl };
   } catch (error) {
     logUnexpectedError("members.renewExpiredInvitation", error);
+    if (error instanceof ArchivedTripError) {
+      return { error: "Esta viagem está arquivada. Restaure a viagem para renovar convites." };
+    }
     return { error: "Não foi possível renovar este convite expirado." };
   }
 }
