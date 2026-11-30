@@ -2,20 +2,19 @@
 
 import { useActionState } from "react";
 
-import { Button } from "@/design-system";
+import { FormFeedback } from "@/components/FormFeedback";
+import { SubmitButton } from "@/components/SubmitButton";
 
 import { redeemInvitation } from "./actions";
 
 export function AcceptInvitation({ token }: { token: string }) {
   const action = redeemInvitation.bind(null, token);
-  const [state, formAction, pending] = useActionState(action, { error: "" });
+  const [state, formAction] = useActionState(action, { error: "" });
 
   return (
     <form action={formAction}>
-      <Button disabled={pending} type="submit">
-        {pending ? "Entrando..." : "Aceitar convite"}
-      </Button>
-      {state.error && <p role="alert">{state.error}</p>}
+      <SubmitButton pendingLabel="Entrando...">Aceitar convite</SubmitButton>
+      <FormFeedback error={state.error} />
     </form>
   );
 }

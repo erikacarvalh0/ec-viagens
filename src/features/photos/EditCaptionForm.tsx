@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 
+import { FormFeedback } from "@/components/FormFeedback";
 import { Button } from "@/design-system";
 
 import { updatePhotoCaption } from "./captions";
@@ -56,7 +57,7 @@ export function EditCaptionForm({
           </Button>
         </form>
       )}
-      {message && <p role="status">{message}</p>}
+      <FormFeedback success={message} />
     </div>
   );
 }

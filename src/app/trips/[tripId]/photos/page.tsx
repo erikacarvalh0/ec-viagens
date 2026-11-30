@@ -2,7 +2,7 @@ import { photosEnabled } from "@/features/photos/availability";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Card } from "@/design-system";
+import { Button, Card } from "@/design-system";
 import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { PhotoUploadForm } from "@/features/photos/PhotoUploadForm";
 import { DeletePhotoButton } from "@/features/photos/DeletePhotoButton";
@@ -61,7 +61,7 @@ export default async function TripPhotosPage({
           <option value="">Todas as fotos</option>
           <option value="yes">Somente fotos com legenda</option>
         </select>
-        <button type="submit">Filtrar fotos</button>
+        <Button type="submit">Filtrar fotos</Button>
         <Link href={`/trips/${tripId}/photos`}>Limpar filtros</Link>
       </form>
       <section className="payment-plans">
@@ -75,7 +75,7 @@ export default async function TripPhotosPage({
               loading="lazy"
               width={360}
               height={360}
-              style={{ maxWidth: "100%", height: "auto" }}
+              className="photo-image"
             />
             <p><a href={`/api/trips/${tripId}/photos/${photo.id}`} target="_blank" rel="noopener noreferrer">Ver foto maior</a></p>
             <p><a href={`/api/trips/${tripId}/photos/${photo.id}?download=1`}>Baixar foto</a></p>
