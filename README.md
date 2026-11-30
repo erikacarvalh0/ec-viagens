@@ -39,9 +39,7 @@ then `npm install` and commit the tarball and lockfile together.
 
 ## Available functionality
 
-- Email/password registration, rate-limited login, authenticated sessions and profile editing.
-- Optional Google sign-in and sign-up, plus explicit Google linking for existing accounts.
-- Signup email verification with single-use links and authenticated resend.
+- Google-only sign-in (accounts are created on the first sign-in), authenticated sessions and profile editing. See `docs/google-sign-in.md`.
 - Member-only trips, admin editing, safe empty-trip deletion, archive/restore.
 - Active and archived trip history; membership and historical access are retained.
 - Trip search and departure-date sorting.
@@ -75,7 +73,6 @@ necessary before production.
 
 ## Production readiness backlog
 
-- Public password reset requests (login attempts are already rate limited; see `docs/login-rate-limit.md`).
 - Database-backed integration tests and browser E2E coverage.
 - Security, privacy/LGPD and authorization audit.
 - Observability, production deployment and operations documentation.
