@@ -101,9 +101,10 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     expect(pendingHtml).toContain(`href="${paymentUrl}"`);
     expect(pendingHtml).toContain("0 de 1 cobranças pagas");
 
+    // Asaas sends payment.value as the gross amount in BRL (decimal), not cents.
     const event = {
       id: `evt_${suffix}`, event: "PAYMENT_RECEIVED",
-      payment: { id: paymentId, externalReference: charge.id, paymentDate: "2027-03-09" },
+      payment: { id: paymentId, value: 125.5, externalReference: charge.id, paymentDate: "2027-03-09" },
     };
     const callback = (token: string) => POST(new Request("http://localhost/api/webhooks/asaas", {
       method: "POST", headers: { "Content-Type": "application/json", "asaas-access-token": token },
