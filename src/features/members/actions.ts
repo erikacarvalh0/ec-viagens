@@ -22,7 +22,7 @@ export async function generateInvitation(
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
 
   if (!baseUrl) {
-    return { error: "Configure NEXT_PUBLIC_APP_URL before sharing invitations." };
+    return { error: "Configure NEXT_PUBLIC_APP_URL para compartilhar convites." };
   }
 
   try {
@@ -33,7 +33,7 @@ export async function generateInvitation(
     return { error: "", invitationUrl };
   } catch (error) {
     logUnexpectedError("members.generateInvitation", error);
-    return { error: "Only trip administrators can create invitations." };
+    return { error: "Apenas administradoras podem criar convites nesta viagem." };
   }
 }
 
@@ -51,7 +51,7 @@ export async function updateMemberRole(
   } catch (error) {
     logUnexpectedError("members.updateMemberRole", error);
     return {
-      error: "Unable to change this role. The last administrator cannot be demoted.",
+      error: "Não foi possível alterar o papel. A última administradora não pode deixar de ser admin.",
     };
   }
 }
@@ -69,7 +69,7 @@ export async function redeemInvitation(
     if (error instanceof EmailNotVerifiedError) {
       return { error: "Seu e-mail não foi confirmado. Entre novamente com o Google para aceitar o convite." };
     }
-    return { error: "This invitation has expired, was used, or is invalid." };
+    return { error: "Este convite expirou, já foi usado ou é inválido." };
   }
 
   revalidatePath(`/trips/${tripId}/members`);

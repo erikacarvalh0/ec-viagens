@@ -23,7 +23,7 @@ test("only one of two authenticated users can redeem an invitation", async ({ br
     await expect.poll(async () => db.tripMember.count({ where: { tripId: trip.id } })).toBe(1);
     await expect.poll(() => pages.filter(page => page.url().endsWith("/members")).length).toBe(1);
     const loser = pages.find(page => !page.url().endsWith("/members"))!;
-    await expect(loser.locator("form").getByRole("alert")).toContainText("This invitation has expired, was used, or is invalid.");
+    await expect(loser.locator("form").getByRole("alert")).toContainText("Este convite expirou, já foi usado ou é inválido.");
     expect(await db.tripMember.count({ where: { tripId: trip.id } })).toBe(1);
   } finally {
     await Promise.all(contexts.map(context => context.close()));
