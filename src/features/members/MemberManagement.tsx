@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
 import { ResponsibilityControls } from "@/features/responsibilities/ResponsibilityControls";
 import { responsibilityLabels } from "@/features/responsibilities/schema";
@@ -36,9 +37,7 @@ export function MemberManagement({
 }: MemberManagementProps) {
   return (
     <main className="members-page">
-      <Link href="/dashboard">← Voltar às viagens</Link>
-      <p className="eyebrow">PARTICIPANTES</p>
-      <h1>{tripName}</h1>
+      <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="PARTICIPANTES" title={tripName} />
       <p>
         {members.length} {members.length === 1 ? "participante" : "participantes"}
       </p>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PageHeader } from "@/components/PageHeader";
 import { ProfileForm } from "@/features/profile/ProfileForm";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
@@ -13,9 +14,7 @@ export default async function ProfilePage() {
 
   return (
     <main className="members-page">
-      <Link href="/dashboard">← Voltar às viagens</Link>
-      <p className="eyebrow">MINHA CONTA</p>
-      <h1>Meu perfil</h1>
+      <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="MINHA CONTA" title="Meu perfil" />
       <p>E-mail: {user.email}</p>
       <p>Você entra com a conta Google deste e-mail.</p>
       <ProfileForm initial={{

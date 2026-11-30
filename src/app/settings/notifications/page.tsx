@@ -1,5 +1,5 @@
-import Link from "next/link";
 
+import { PageHeader } from "@/components/PageHeader";
 import { ConsentForm } from "@/features/notifications/ConsentForm";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
@@ -13,9 +13,7 @@ export default async function NotificationSettingsPage() {
 
   return (
     <main className="members-page">
-      <Link href="/dashboard">← Voltar às viagens</Link>
-      <p className="eyebrow">PREFERÊNCIAS</p>
-      <h1>Notificações pelo WhatsApp</h1>
+      <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="PREFERÊNCIAS" title="Notificações pelo WhatsApp" />
       <p>
         Os lembretes de pagamento são opcionais. A autorização é registrada
         somente quando você confirma sua escolha.
