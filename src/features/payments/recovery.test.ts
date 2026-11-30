@@ -82,7 +82,7 @@ describe("recovering a charge after an Asaas request failure", () => {
 
     const result = await recoverCharge("trip-a", "charge-a");
 
-    expect(result.error).not.toBe("");
+    expect(result.error).toBe("Apenas administradoras podem recuperar cobranças.");
     expect(mocks.findPayment).not.toHaveBeenCalled();
   });
 

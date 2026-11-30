@@ -22,12 +22,12 @@ export function ArchiveTripButton({ tripId, archived }: { tripId: string; archiv
           if (!archived && !window.confirm("Arquivar esta viagem? Os dados continuarão disponíveis.")) return;
           setError("");
           startTransition(async () => {
-            try {
-              await setTripArchived(tripId, !archived);
-              router.refresh();
-            } catch {
-              setError("Não foi possível alterar o arquivamento.");
+            const result = await setTripArchived(tripId, !archived);
+            if (result.error) {
+              setError(result.error);
+              return;
             }
+            router.refresh();
           });
         }}
       >

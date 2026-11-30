@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpectedError } from "@/lib/errors";
+
 const mocks = vi.hoisted(() => ({
   admin: vi.fn(),
   updateMany: vi.fn(),
@@ -26,7 +28,7 @@ describe("editing trip details", () => {
   });
 
   it("allows a trip admin to update validated details", async () => {
-    await expect(saveTripChanges("trip-1", draft)).resolves.toEqual({ success: true });
+    await expect(saveTripChanges("trip-1", draft)).resolves.toEqual({ error: "", success: true });
     expect(mocks.updateMany).toHaveBeenCalledWith({
       where: { id: "trip-1", memberships: { some: { userId: "admin-1", role: "ADMIN" } } },
       data: {
@@ -41,26 +43,23 @@ describe("editing trip details", () => {
   });
 
   it("blocks non-admin users", async () => {
-    mocks.admin.mockRejectedValue(new Error("Forbidden"));
-    await expect(saveTripChanges("trip-1", draft)).rejects.toThrow("Forbidden");
+    mocks.admin.mockRejectedValue(new ExpectedError("Administrator permissions required."));
+    await expect(saveTripChanges("trip-1", draft)).resolves.toEqual({ error: "Apenas administradoras podem editar esta viagem." });
     expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 
   it("rejects a mutation if admin rights were revoked after the initial check", async () => {
     mocks.updateMany.mockResolvedValue({ count: 0 });
-    await expect(saveTripChanges("trip-1", draft)).rejects.toThrow("Trip not found");
+    await expect(saveTripChanges("trip-1", draft)).resolves.toEqual({ error: "Apenas administradoras podem editar esta viagem." });
     expect(mocks.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: "trip-1", memberships: { some: { userId: "admin-1", role: "ADMIN" } } },
     }));
   });
 
   it("rejects invalid dates before updating", async () => {
-    await expect(saveTripChanges("trip-1", { ...draft, endsAt: "2027-01-01" })).rejects.toThrow();
+    const result = await saveTripChanges("trip-1", { ...draft, endsAt: "2027-01-01" });
+    expect(result.error).not.toBe("");
     expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 
-  it("rejects trips that do not exist", async () => {
-    mocks.updateMany.mockResolvedValue({ count: 0 });
-    await expect(saveTripChanges("trip-1", draft)).rejects.toThrow("Trip not found");
-  });
 });

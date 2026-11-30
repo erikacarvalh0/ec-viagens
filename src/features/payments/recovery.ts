@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
 import type { ActionState } from "@/lib/action-state";
-import { logUnexpectedError } from "@/lib/errors";
+import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { findAsaasPaymentByReference } from "./asaas";
@@ -77,7 +77,9 @@ export async function recoverCharge(
   } catch (error) {
     logUnexpectedError("payments.recoverCharge", error);
     return {
-      error: "Não foi possível consultar o Asaas. Tente novamente mais tarde.",
+      error: error instanceof ExpectedError
+        ? "Apenas administradoras podem recuperar cobranças."
+        : "Não foi possível consultar o Asaas. Tente novamente mais tarde.",
     };
   }
 }

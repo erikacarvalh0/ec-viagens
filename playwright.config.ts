@@ -19,6 +19,8 @@ export default defineConfig({
     env: {
       AUTH_SECRET: E2E_AUTH_SECRET,
       AUTH_TRUST_HOST: "true",
+      // Overrides a developer .env AUTH_URL (e.g. localhost:3000), which would break OAuth redirects.
+      AUTH_URL: "http://127.0.0.1:3100",
       // Placeholder OAuth client: renders the Google button; tests never complete OAuth.
       AUTH_GOOGLE_ID: "e2e-google-client-id",
       AUTH_GOOGLE_SECRET: "e2e-google-client-secret",

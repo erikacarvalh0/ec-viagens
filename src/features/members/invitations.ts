@@ -5,6 +5,7 @@ import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
+import { ArchivedTripError } from "./errors";
 import { requireTripAdmin } from "./permissions";
 
 const INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -16,7 +17,7 @@ function hashToken(token: string): string {
 export async function createInvitation(tripId: string) {
   const membership = await requireTripAdmin(tripId);
   if (membership.trip?.archivedAt) {
-    throw new ExpectedError("Archived trips cannot accept new invitations.");
+    throw new ArchivedTripError("Archived trips cannot accept new invitations.");
   }
 
   const token = randomBytes(32).toString("hex");
@@ -57,7 +58,7 @@ export async function acceptInvitation(token: string) {
   }
 
   if (invitation.trip?.archivedAt) {
-    throw new ExpectedError("Archived trips cannot accept new invitations.");
+    throw new ArchivedTripError("Archived trips cannot accept new invitations.");
   }
 
   // Only confirmed addresses may join a trip and receive its charges.
@@ -72,7 +73,7 @@ export async function acceptInvitation(token: string) {
         select: { archivedAt: true },
       });
       if (!trip || trip.archivedAt) {
-        throw new ExpectedError("Archived trips cannot accept new invitations.");
+        throw new ArchivedTripError("Archived trips cannot accept new invitations.");
       }
     }
 

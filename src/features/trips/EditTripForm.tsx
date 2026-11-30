@@ -30,13 +30,14 @@ export function EditTripForm({ tripId, initial }: { tripId: string; initial: Tri
       }
       setError("");
       startTransition(async () => {
-        try {
-          await saveTripChanges(tripId, parsed.data);
-          setMessage("Viagem atualizada.");
-          router.refresh();
-        } catch {
-          setError("Não foi possível atualizar a viagem.");
+        const result = await saveTripChanges(tripId, parsed.data);
+        if (result.error) {
+          setMessage("");
+          setError(result.error);
+          return;
         }
+        setMessage("Viagem atualizada.");
+        router.refresh();
       });
     }}>
       <label htmlFor="edit-trip-name">Nome da viagem *</label>

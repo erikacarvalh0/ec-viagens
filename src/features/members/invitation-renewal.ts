@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
+import { ArchivedTripError } from "./errors";
 import { requireTripAdmin } from "./permissions";
 
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -10,7 +11,7 @@ const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 export async function renewInvitation(tripId: string, invitationId: string): Promise<string> {
   const membership = await requireTripAdmin(tripId);
   if (membership.trip?.archivedAt) {
-    throw new ExpectedError("Archived trips cannot accept new invitations.");
+    throw new ArchivedTripError("Archived trips cannot accept new invitations.");
   }
   const now = new Date();
   return prisma.$transaction(async (transaction) => {

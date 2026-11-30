@@ -5,12 +5,10 @@ import { redirect } from "next/navigation";
 
 import { EmailNotVerifiedError } from "@/features/auth/verified-email";
 import type { ActionState } from "@/lib/action-state";
-import { logUnexpectedError } from "@/lib/errors";
+import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 
-import {
-  acceptInvitation,
-  createInvitation,
-} from "./invitations";
+import { ArchivedTripError } from "./errors";
+import { acceptInvitation, createInvitation } from "./invitations";
 import { changeMemberRole } from "./permissions";
 
 export type MemberActionState = ActionState & { invitationUrl?: string };
@@ -33,7 +31,14 @@ export async function generateInvitation(
     return { error: "", invitationUrl };
   } catch (error) {
     logUnexpectedError("members.generateInvitation", error);
-    return { error: "Apenas administradoras podem criar convites nesta viagem." };
+    if (error instanceof ArchivedTripError) {
+      return { error: "Esta viagem está arquivada. Restaure a viagem para criar convites." };
+    }
+    return {
+      error: error instanceof ExpectedError
+        ? "Apenas administradoras podem criar convites nesta viagem."
+        : "Não foi possível criar o convite. Tente novamente.",
+    };
   }
 }
 
@@ -68,6 +73,9 @@ export async function redeemInvitation(
     logUnexpectedError("members.redeemInvitation", error);
     if (error instanceof EmailNotVerifiedError) {
       return { error: "Seu e-mail não foi confirmado. Entre novamente com o Google para aceitar o convite." };
+    }
+    if (error instanceof ArchivedTripError) {
+      return { error: "Esta viagem foi arquivada e não aceita novas participantes." };
     }
     return { error: "Este convite expirou, já foi usado ou é inválido." };
   }
