@@ -21,6 +21,33 @@ const chargeInputSchema = z.object({
     date.toISOString().slice(0, 10) === input.dueAt;
 }, { path: ["dueAt"], message: "Data de vencimento inválida." });
 
+type AsaasCustomerOwner = {
+  id: string;
+  name: string;
+  email: string;
+  cpf: string;
+  asaasCustomerId: string | null;
+};
+
+/**
+ * Reuses the participant's Asaas customer or creates and stores one; Asaas
+ * itself accepts duplicate customers.
+ */
+async function asaasCustomerFor(user: AsaasCustomerOwner): Promise<string> {
+  if (user.asaasCustomerId) return user.asaasCustomerId;
+
+  const created = await createAsaasCustomer({ name: user.name, email: user.email, cpfCnpj: user.cpf });
+  // Only fill an empty slot: a concurrent charge may have stored a customer first.
+  const stored = await prisma.user.updateMany({
+    where: { id: user.id, asaasCustomerId: null, cpf: user.cpf },
+    data: { asaasCustomerId: created },
+  });
+  if (stored.count === 1) return created;
+
+  const current = await prisma.user.findUnique({ where: { id: user.id }, select: { asaasCustomerId: true } });
+  return current?.asaasCustomerId ?? created;
+}
+
 export async function issueCharge(
   tripId: string,
   _previous: ActionState,
@@ -45,7 +72,10 @@ export async function issueCharge(
       }),
       prisma.tripMember.findFirst({
         where: { id: parsed.data.memberId, tripId },
-        include: { user: true },
+        select: {
+          id: true,
+          user: { select: { id: true, name: true, email: true, cpf: true, asaasCustomerId: true } },
+        },
       }),
     ]);
 
@@ -53,7 +83,16 @@ export async function issueCharge(
       return { error: "Plano ou participante não pertence a esta viagem." };
     }
 
-    // Save locally before calling Asaas so its external reference is traceable.
+    if (!member.user.cpf) {
+      return {
+        error: `${member.user.name} ainda não informou o CPF. Peça para a participante preencher em Meu perfil antes de emitir a cobrança.`,
+      };
+    }
+
+    // Resolved before the local charge exists, so an Asaas refusal leaves nothing to recover.
+    const customer = await asaasCustomerFor({ ...member.user, cpf: member.user.cpf });
+
+    // Save locally before creating the payment so its external reference is traceable.
     const charge = await prisma.charge.create({
       data: {
         paymentPlanId: plan.id,
@@ -64,10 +103,6 @@ export async function issueCharge(
       },
     });
 
-    const customer = await createAsaasCustomer({
-      name: member.user.name,
-      email: member.user.email,
-    });
     const payment = await createAsaasPayment({
       customer,
       value: plan.amountCents / 100,

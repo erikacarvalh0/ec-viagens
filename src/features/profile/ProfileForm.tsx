@@ -47,6 +47,11 @@ export function ProfileForm({ initial }: { initial: ProfileDraft }) {
       <input id="profile-whatsapp" type="tel" inputMode="numeric" value={values.whatsapp}
         placeholder="5511999999999" disabled={pending}
         onChange={(event) => setField("whatsapp", event.target.value)} />
+      <label htmlFor="profile-cpf">CPF</label>
+      <input id="profile-cpf" inputMode="numeric" autoComplete="off" value={values.cpf}
+        placeholder="000.000.000-00" maxLength={14} disabled={pending} aria-describedby="profile-cpf-help"
+        onChange={(event) => setField("cpf", event.target.value)} />
+      <small id="profile-cpf-help">Necessário para receber cobranças da viagem. É enviado apenas ao Asaas e não aparece para outras pessoas da viagem.</small>
       <FormFeedback error={error} success={saved && "Perfil atualizado com sucesso."} />
       <Button type="submit" disabled={pending}>{pending ? "Salvando..." : "Salvar perfil"}</Button>
     </form>

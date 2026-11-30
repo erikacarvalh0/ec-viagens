@@ -13,6 +13,8 @@ export async function updateProfile(draft: ProfileDraft) {
   if (!result.success) return { success: false, error: result.error.issues[0]?.message ?? "Dados inválidos." };
   try {
     const userId = await requireUserId();
+    const cpf = result.data.cpf || null;
+    const current = await prisma.user.findUnique({ where: { id: userId }, select: { cpf: true } });
     await prisma.user.update({
       where: { id: userId },
       data: {
@@ -20,6 +22,9 @@ export async function updateProfile(draft: ProfileDraft) {
         city: result.data.city || null,
         state: result.data.state || null,
         whatsapp: result.data.whatsapp || null,
+        cpf,
+        // The stored Asaas customer was created with the old CPF; the next charge creates a new one.
+        ...(current?.cpf !== cpf ? { asaasCustomerId: null } : {}),
       },
     });
     revalidatePath("/settings/profile");
