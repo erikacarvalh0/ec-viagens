@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  requireVerifiedEmail: vi.fn(),
   userId: vi.fn(),
   invitation: vi.fn(),
   transaction: vi.fn(),
@@ -9,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   upsert: vi.fn(),
 }));
 
+vi.mock("@/features/auth/verified-email", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/auth/verified-email")>()),
+  requireVerifiedEmail: mocks.requireVerifiedEmail,
+}));
 vi.mock("@/lib/session", () => ({ requireUserId: mocks.userId }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {

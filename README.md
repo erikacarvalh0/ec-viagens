@@ -8,7 +8,7 @@ TypeScript, Prisma 6, PostgreSQL, Auth.js, Sass and Vitest.
 Requires Node.js 22+, npm and PostgreSQL.
 
 ```bash
-npm install
+npm ci
 cp .env.example .env
 # Configure DATABASE_URL and AUTH_SECRET.
 npm run db:generate
@@ -17,6 +17,25 @@ npm run dev
 ```
 
 Generate a local secret with `openssl rand -base64 32`. Never commit secrets.
+
+Dependencies are locked by `package-lock.json`. Use `npm ci` for a clean,
+reproducible install; when changing dependencies, run `npm install <pkg>` and
+commit the updated lockfile in the same pull request.
+
+## Design system
+
+`@erikacarvalho/react` (ECDS v1) is installed like any other dependency from
+`vendor/erikacarvalho-react-1.0.0.tgz`, a package built from a pinned revision
+of `erikacarvalh0/erikacarvalho-ds-v1`. Its integrity hash is recorded in
+`package-lock.json`, so installs need no extra step, network access to the
+design-system repository or Yarn.
+
+To move to another revision, update `DS_REVISION` in
+`scripts/update-design-system.mjs`, run `npm run ds:update` (requires Yarn),
+then `npm install` and commit the tarball and lockfile together.
+
+`src/design-system/primitives` is a separate, older vendored snapshot (see
+`src/design-system/UPSTREAM.md`). New UI should prefer `@erikacarvalho/react`.
 
 ## Available functionality
 

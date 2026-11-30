@@ -13,9 +13,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "setup:ds": "node scripts/setup-design-system-v1.mjs"
+    "ds:update": "node scripts/update-design-system.mjs"
   },
   "dependencies": {
+    "@erikacarvalho/react": "file:vendor/erikacarvalho-react-1.0.0.tgz",
     "next": "^15.3.0",
     "sharp": "^0.34.4",
     "react": "^19.0.0",
@@ -23,7 +24,7 @@
     "@prisma/client": "^6.0.0",
     "lucide-react": "^0.468.0",
     "zod": "^3.24.0",
-    "next-auth": "^5.0.0-beta.30"
+    "next-auth": "5.0.0-beta.32"
   },
   "devDependencies": {
     "typescript": "^5.7.0",
