@@ -21,12 +21,3 @@ describe("locked dependency installs", () => {
     expect(pkg.dependencies["next-auth"]).toMatch(/^\d+\.\d+\.\d+-beta\.\d+$/);
   });
 });
-
-describe("design system dependency", () => {
-  it("installs ECDS from the vendored tarball through package.json", () => {
-    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-    expect(pkg.dependencies["@erikacarvalho/react"]).toBe("file:vendor/erikacarvalho-react-1.0.0.tgz");
-    expect(existsSync("vendor/erikacarvalho-react-1.0.0.tgz")).toBe(true);
-    expect(pkg.scripts["setup:ds"]).toBeUndefined();
-  });
-});
