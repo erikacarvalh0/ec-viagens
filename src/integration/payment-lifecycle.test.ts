@@ -33,11 +33,11 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     vi.stubEnv("ASAAS_ENVIRONMENT", "sandbox");
     vi.stubEnv("ASAAS_WEBHOOK_TOKEN", "integration-test-token");
     const admin = await prisma.user.create({ data: {
-      name: "Finance Admin", email: `admin-${suffix}@example.test`, passwordHash: "test-only",
+      name: "Finance Admin", email: `admin-${suffix}@example.test`, googleSubject: `google-admin-${suffix}`,
     } });
     adminId = admin.id;
     const participant = await prisma.user.create({ data: {
-      name: "Finance Participant", email: `participant-${suffix}@example.test`, passwordHash: "test-only",
+      name: "Finance Participant", email: `participant-${suffix}@example.test`, googleSubject: `google-participant-${suffix}`,
     } });
     participantId = participant.id;
     const trip = await prisma.trip.create({ data: { name: "Finance integration" } });

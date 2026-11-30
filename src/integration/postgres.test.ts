@@ -13,13 +13,13 @@ describe.skipIf(!enabled)("PostgreSQL integration", () => {
   it("persists and retrieves user records", async () => {
     const user = await db.user.create({ data: {
       id: userId, name: "Integration Test",
-      email: userId + "@example.test", passwordHash: "test-only",
+      email: userId + "@example.test", googleSubject: `google-${userId}`,
     }});
     expect((await db.user.findUnique({ where: { id: user.id } }))?.email).toBe(user.email);
   });
   it("enforces unique email constraints", async () => {
     await expect(db.user.create({ data: {
-      name: "Duplicate", email: userId + "@example.test", passwordHash: "test-only",
+      name: "Duplicate", email: userId + "@example.test", googleSubject: `google-${userId}-other`,
     }})).rejects.toMatchObject({ code: "P2002" });
   });
 });
