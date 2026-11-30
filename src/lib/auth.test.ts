@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { authorizeGoogleSignIn } from "@/features/auth/google-account";
 import { consumeGoogleLinkIntent } from "@/features/auth/google-link";
+import { assertLoginAllowed, clearLoginAttempts } from "@/features/auth/login-rate-limit";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 
@@ -13,6 +14,10 @@ vi.mock("@/lib/password", () => ({ verifyPassword: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: vi.fn() } } }));
 vi.mock("@/features/auth/google-account", () => ({ authorizeGoogleSignIn: vi.fn() }));
 vi.mock("@/features/auth/google-link", () => ({ consumeGoogleLinkIntent: vi.fn() }));
+vi.mock("@/features/auth/login-rate-limit", () => ({
+  assertLoginAllowed: vi.fn(),
+  clearLoginAttempts: vi.fn(),
+}));
 
 import "./auth";
 
@@ -90,6 +95,32 @@ describe("session revocation", () => {
 
   it("rejects tokens without an authenticated user id", async () => {
     expect(await jwtCallback({ token: { sessionVersion: 1 }, trigger: "update" } as never)).toBeNull();
+  });
+});
+
+describe("credentials rate limiting", () => {
+  const user = { id: "user-1", name: "Ana", email: "ana@example.com", passwordHash: "hash", sessionVersion: 0 };
+
+  it("checks limits with the normalized email and request headers before the lookup", async () => {
+    vi.mocked(assertLoginAllowed).mockRejectedValueOnce(new Error("rate limited"));
+    const limited = new Request("https://example.com/api/auth/callback/credentials", { headers: { "x-real-ip": "203.0.113.7" } });
+
+    await expect(authorize({ email: " ANA@example.com ", password: "secure-password-123" }, limited)).rejects.toThrow("rate limited");
+
+    expect(assertLoginAllowed).toHaveBeenCalledWith("ana@example.com", limited.headers);
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(verifyPassword).not.toHaveBeenCalled();
+  });
+
+  it("clears the account counter only after a successful login", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(user as never);
+    vi.mocked(verifyPassword).mockResolvedValueOnce(false);
+    await expect(authorize({ email: "ana@example.com", password: "wrong-password" }, request)).resolves.toBeNull();
+    expect(clearLoginAttempts).not.toHaveBeenCalled();
+
+    vi.mocked(verifyPassword).mockResolvedValueOnce(true);
+    await expect(authorize({ email: "ana@example.com", password: "secure-password-123" }, request)).resolves.toMatchObject({ id: "user-1" });
+    expect(clearLoginAttempts).toHaveBeenCalledWith("ana@example.com");
   });
 });
 

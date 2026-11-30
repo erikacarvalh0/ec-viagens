@@ -226,3 +226,12 @@ model EmailVerificationToken {
 
   @@index([userId, createdAt])
 }
+
+/// Fixed-window counters for abuse protection. Keys are hashed, never raw emails or IPs.
+model RateLimitBucket {
+  key         String   @id
+  windowStart DateTime
+  count       Int
+
+  @@index([windowStart])
+}

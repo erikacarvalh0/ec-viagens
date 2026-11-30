@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 
 import { authorizeGoogleSignIn } from "@/features/auth/google-account";
 import { consumeGoogleLinkIntent } from "@/features/auth/google-link";
+import { assertLoginAllowed, clearLoginAttempts } from "@/features/auth/login-rate-limit";
 import { loginSchema } from "@/features/auth/schemas";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
@@ -26,12 +27,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "E-mail", type: "email" },
         password: { label: "Senha", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const parsed = loginSchema.safeParse(credentials);
 
         if (!parsed.success) {
           return null;
         }
+
+        // Counted before the user lookup and scrypt so blocked attempts stay cheap.
+        await assertLoginAllowed(parsed.data.email, request.headers);
 
         const user = await prisma.user.findUnique({
           where: { email: parsed.data.email },
@@ -49,6 +53,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!matches) {
           return null;
         }
+
+        await clearLoginAttempts(parsed.data.email);
 
         return {
           sessionVersion: user.sessionVersion,
