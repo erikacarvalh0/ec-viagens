@@ -88,16 +88,36 @@ describe("Asaas webhook reconciliation", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it("rejects a mismatched payment reference", async () => {
+  it("reports a mismatched payment reference without touching the charge", async () => {
     await expect(
       reconcileAsaasEvent({
         id: "evt-3",
         event: "PAYMENT_RECEIVED",
         payment: { ...payment, id: "different" },
       }),
-    ).rejects.toThrow("Payment reference mismatch");
+    ).resolves.toBe("mismatched");
 
     expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("reports a payment with no local charge as unmatched", async () => {
+    mocks.findFirst.mockResolvedValueOnce(null);
+
+    await expect(reconcileAsaasEvent({
+      id: "evt-unknown", event: "PAYMENT_RECEIVED", payment: { ...payment, id: "pay-unknown", externalReference: null },
+    })).resolves.toBe("unmatched");
+
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [null],
+    [{}],
+    [{ id: "evt-4", event: "PAYMENT_RECEIVED" }],
+    [{ id: "evt-5", event: "PAYMENT_RECEIVED", payment: { id: "pay-1", value: -1 } }],
+  ])("reports malformed events as invalid: %j", async (input) => {
+    await expect(reconcileAsaasEvent(input)).resolves.toBe("invalid");
+    expect(mocks.findFirst).not.toHaveBeenCalledWith(expect.anything());
   });
 
   it("does not downgrade an already paid charge to overdue", async () => {

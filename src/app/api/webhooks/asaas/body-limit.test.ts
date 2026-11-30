@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 const mocks=vi.hoisted(()=>({reconcile:vi.fn()}));
-vi.mock("@/features/payments/webhook",()=>({reconcileAsaasEvent:mocks.reconcile}));
+vi.mock("@/features/payments/webhook",()=>({reconcileAsaasEvent:mocks.reconcile,UNRECONCILED_RESULTS:[]}));
 import { POST } from "./route";
 afterEach(()=>{vi.unstubAllEnvs();vi.clearAllMocks();});
 describe("Asaas webhook request size limit",()=>{

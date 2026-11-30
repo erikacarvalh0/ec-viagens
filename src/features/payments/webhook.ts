@@ -24,8 +24,19 @@ const eventStatuses: Record<string, ChargeStatus> = {
   PAYMENT_RESTORED: "PENDING",
 };
 
+/**
+ * Outcomes that are final for this event. The caller answers them with HTTP 200
+ * so Asaas does not retry; only thrown errors (e.g. the database being down)
+ * should be retried.
+ */
+export const UNRECONCILED_RESULTS = ["invalid", "unmatched", "mismatched", "divergent"] as const;
+
 export async function reconcileAsaasEvent(input: unknown) {
-  const event = webhookSchema.parse(input);
+  const parsed = webhookSchema.safeParse(input);
+  if (!parsed.success) {
+    return "invalid" as const;
+  }
+  const event = parsed.data;
   const status = eventStatuses[event.event];
 
   if (!status) {
@@ -44,7 +55,7 @@ export async function reconcileAsaasEvent(input: unknown) {
   });
 
   if (!charge) {
-    throw new Error("Charge not found for payment.");
+    return "unmatched" as const;
   }
 
   if (
@@ -52,7 +63,7 @@ export async function reconcileAsaasEvent(input: unknown) {
     (event.payment.externalReference &&
       event.payment.externalReference !== charge.id)
   ) {
-    throw new Error("Payment reference mismatch.");
+    return "mismatched" as const;
   }
 
   try {

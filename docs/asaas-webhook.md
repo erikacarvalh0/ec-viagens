@@ -15,8 +15,31 @@ Subscribe to payment events, including `PAYMENT_CONFIRMED`,
 `PAYMENT_REFUNDED`, and `PAYMENT_RESTORED`.
 
 Event IDs are stored uniquely in `PaymentEvent` to make retries idempotent.
-A successful webhook returns HTTP 200; database errors return HTTP 500 so
-Asaas can retry. Unsupported events return HTTP 200 without modifying charges.
+
+### Responses
+
+Asaas retries every non-2xx answer and pauses the whole webhook queue after
+repeated failures, so a single event that can never succeed must not block the
+ones behind it. Only transient failures (for example the database being
+unavailable) return **HTTP 500** so Asaas retries them. Everything else returns
+**HTTP 200** with a `result`:
+
+| `result` | Meaning | Charge changed? |
+| --- | --- | --- |
+| `processed` | Applied (or deliberately ignored by the reconciliation policy below) | Maybe |
+| `duplicate` | This event ID was already handled | No |
+| `ignored` | Event type the app does not handle | No |
+| `divergent` | `payment.value` is missing or differs from the local amount; recorded as `PAYMENT_AMOUNT_MISMATCH` in `PaymentEvent` | No |
+| `unmatched` | No local charge has this payment ID or `externalReference` | No |
+| `mismatched` | The payment ID and `externalReference` point at different charges | No |
+| `invalid` | The body is not JSON or not a payment event | No |
+
+`divergent`, `unmatched`, `mismatched` and `invalid` also log a
+`payment_webhook_unreconciled` warning with the request ID, the result and the
+Asaas event and payment IDs (never the payload, which can hold customer data).
+Investigate those in the Asaas dashboard. Missing or wrong
+`asaas-access-token` still returns 401, and an unset `ASAAS_WEBHOOK_TOKEN`
+returns 503: those are configuration errors to fix, not events to skip.
 
 ### Reconciliation policy (finance--task-12)
 
