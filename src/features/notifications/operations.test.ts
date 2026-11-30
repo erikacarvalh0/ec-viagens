@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpectedError } from "@/lib/errors";
+
 const mocks = vi.hoisted(() => ({
   admin: vi.fn(),
   findFirst: vi.fn(),
@@ -63,7 +65,7 @@ describe("notification review", () => {
   });
 
   it("blocks non-admin users", async () => {
-    mocks.admin.mockRejectedValue(new Error("Forbidden"));
+    mocks.admin.mockRejectedValue(new ExpectedError("Forbidden"));
     expect((await resolveNotificationReview("trip-1", "notification-1")).error).not.toBe("");
     expect(mocks.updateMany).not.toHaveBeenCalled();
   });

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
 import type { ActionState } from "@/lib/action-state";
+import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import {
@@ -20,7 +21,7 @@ async function validateTarget(tripId: string, memberId: string) {
   });
 
   if (!target) {
-    throw new Error("Member not found in this trip.");
+    throw new ExpectedError("Member not found in this trip.");
   }
 }
 
@@ -51,7 +52,8 @@ export async function assignResponsibility(
       },
       update: { description: parsed.data.description },
     });
-  } catch {
+  } catch (error) {
+    logUnexpectedError("responsibilities.assignResponsibility", error);
     return { error: "Apenas administradoras podem atribuir títulos nesta viagem." };
   }
 
@@ -79,7 +81,8 @@ export async function removeResponsibility(
         member: { tripId },
       },
     });
-  } catch {
+  } catch (error) {
+    logUnexpectedError("responsibilities.removeResponsibility", error);
     return { error: "Não foi possível remover este título." };
   }
 

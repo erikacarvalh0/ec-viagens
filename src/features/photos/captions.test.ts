@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpectedError } from "@/lib/errors";
+
 const mocks = vi.hoisted(() => ({
   member: vi.fn(),
   findFirst: vi.fn(),
@@ -63,7 +65,7 @@ describe("photo captions", () => {
   });
 
   it("blocks unauthenticated members", async () => {
-    mocks.member.mockRejectedValue(new Error("Forbidden"));
+    mocks.member.mockRejectedValue(new ExpectedError("Forbidden"));
     expect((await updatePhotoCaption("trip-1", "photo-1", "new")).success).toBeUndefined();
     expect(mocks.updateMany).not.toHaveBeenCalled();
   });

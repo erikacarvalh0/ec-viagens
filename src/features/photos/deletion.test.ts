@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpectedError } from "@/lib/errors";
+
 const mocks = vi.hoisted(() => ({
   member: vi.fn(),
   findFirst: vi.fn(),
@@ -56,7 +58,7 @@ describe("trip photo deletion", () => {
   });
 
   it("does not remove storage or metadata if trip membership is denied", async () => {
-    mocks.member.mockRejectedValueOnce(new Error("Forbidden"));
+    mocks.member.mockRejectedValueOnce(new ExpectedError("Forbidden"));
     expect((await deleteTripPhoto("trip-1", "photo-1")).success).toBeUndefined();
     expect(mocks.removeObject).not.toHaveBeenCalled();
     expect(mocks.deleteMany).not.toHaveBeenCalled();

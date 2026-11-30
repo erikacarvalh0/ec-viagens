@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { EmailNotVerifiedError } from "@/features/auth/verified-email";
 import type { ActionState } from "@/lib/action-state";
+import { logUnexpectedError } from "@/lib/errors";
 
 import {
   acceptInvitation,
@@ -30,7 +31,8 @@ export async function generateInvitation(
     revalidatePath(`/trips/${tripId}/members`);
 
     return { error: "", invitationUrl };
-  } catch {
+  } catch (error) {
+    logUnexpectedError("members.generateInvitation", error);
     return { error: "Only trip administrators can create invitations." };
   }
 }
@@ -46,7 +48,8 @@ export async function updateMemberRole(
     revalidatePath(`/trips/${tripId}/members`);
 
     return { error: "" };
-  } catch {
+  } catch (error) {
+    logUnexpectedError("members.updateMemberRole", error);
     return {
       error: "Unable to change this role. The last administrator cannot be demoted.",
     };
@@ -62,6 +65,7 @@ export async function redeemInvitation(
   try {
     tripId = await acceptInvitation(token);
   } catch (error) {
+    logUnexpectedError("members.redeemInvitation", error);
     if (error instanceof EmailNotVerifiedError) {
       return { error: "Seu e-mail não foi confirmado. Entre novamente com o Google para aceitar o convite." };
     }

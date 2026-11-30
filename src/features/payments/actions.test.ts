@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpectedError } from "@/lib/errors";
+
 const mocks = vi.hoisted(() => ({
   requireTripAdmin: vi.fn(),
   requireTripMember: vi.fn(),
@@ -57,12 +59,29 @@ describe("payment plan actions", () => {
   });
 
   it("rejects non-admins", async () => {
-    mocks.requireTripAdmin.mockRejectedValue(new Error("Forbidden"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.requireTripAdmin.mockRejectedValue(new ExpectedError("Forbidden"));
 
     const result = await createPaymentPlan("trip-a", { error: "" }, form());
 
     expect(result.error).not.toBe("");
     expect(mocks.create).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it("logs unexpected database failures and shows a generic message", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.create.mockRejectedValueOnce(new Error("connection lost"));
+
+    const result = await createPaymentPlan("trip-a", { error: "" }, form());
+
+    expect(result.error).toBe("Não foi possível criar o plano. Verifique suas permissões.");
+    expect(JSON.parse(String(log.mock.calls[0][0]))).toMatchObject({
+      event: "unexpected_error",
+      context: "payments.createPaymentPlan",
+    });
+    log.mockRestore();
   });
 
   it("rejects invalid values without database writes", async () => {

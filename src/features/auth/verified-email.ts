@@ -1,6 +1,7 @@
+import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-export class EmailNotVerifiedError extends Error {
+export class EmailNotVerifiedError extends ExpectedError {
   constructor() {
     super("Email address is not verified.");
     this.name = "EmailNotVerifiedError";

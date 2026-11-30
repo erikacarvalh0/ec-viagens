@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireTripAdmin } from "@/features/members/permissions";
 import type { ActionState } from "@/lib/action-state";
 import { calendarDateToUtcNoon } from "@/lib/dates";
+import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { createAsaasCustomer, createAsaasPayment } from "./asaas";
@@ -81,7 +82,8 @@ export async function issueCharge(
         paymentUrl: payment.invoiceUrl,
       },
     });
-  } catch {
+  } catch (error) {
+    logUnexpectedError("payments.issueCharge", error);
     return {
       error: "Não foi possível emitir a cobrança. Verifique a configuração do Asaas e as cobranças pendentes antes de tentar novamente.",
     };

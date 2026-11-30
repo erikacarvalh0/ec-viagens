@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { isPrismaError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
@@ -25,7 +26,9 @@ export async function updateProfile(draft: ProfileDraft) {
     revalidatePath("/settings/notifications");
     revalidatePath("/dashboard");
     return { success: true, error: "" };
-  } catch {
+  } catch (error) {
+    // A duplicate WhatsApp number is expected; anything else is logged.
+    if (!isPrismaError(error, "P2002")) logUnexpectedError("profile.updateProfile", error);
     return { success: false, error: "Não foi possível atualizar o perfil. Verifique se o WhatsApp já está cadastrado." };
   }
 }

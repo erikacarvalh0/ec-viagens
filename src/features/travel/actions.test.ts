@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpectedError } from "@/lib/errors";
+
 const mocks = vi.hoisted(() => ({
   requireTripMember: vi.fn(),
   update: vi.fn(),
@@ -93,7 +95,7 @@ describe("travel details actions", () => {
   });
 
   it("rejects access to another trip", async () => {
-    mocks.requireTripMember.mockRejectedValue(new Error("Access denied"));
+    mocks.requireTripMember.mockRejectedValue(new ExpectedError("Access denied"));
 
     const result = await saveTravelDetails("trip-b", { error: "" }, makeForm());
 

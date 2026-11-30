@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -47,10 +48,11 @@ describe("member profile", () => {
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
-  it("rejects unauthenticated updates", async () => {
-    mocks.userId.mockRejectedValue(new Error("Unauthorized"));
-    const result = await updateProfile({ name: "Ana", city: "", state: "", whatsapp: "" });
-    expect(result.error).toBeTruthy();
+  it("sends unauthenticated updates to the login page", async () => {
+    mocks.userId.mockImplementation(async () => redirect("/login"));
+    await expect(
+      updateProfile({ name: "Ana", city: "", state: "", whatsapp: "" }),
+    ).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });
     expect(mocks.update).not.toHaveBeenCalled();
   });
 });

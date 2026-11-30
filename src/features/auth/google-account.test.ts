@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const user = vi.hoisted(() => ({ findUnique: vi.fn(), create: vi.fn() }));
@@ -52,9 +53,23 @@ describe("Google sign-in authorization", () => {
     expect(user.create.mock.calls[0][0].data.name).toBe("ana@example.com");
   });
 
-  it("reports a failure when account creation races or fails", async () => {
-    user.create.mockRejectedValueOnce(new Error("P2002"));
+  it("reports a failure without logging when account creation races", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    user.create.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+      code: "P2002",
+      clientVersion: "test",
+    }));
     await expect(authorizeGoogleSignIn(identity)).resolves.toBe(GOOGLE_REDIRECTS.failed);
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it("reports and logs a failure when account creation fails unexpectedly", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    user.create.mockRejectedValueOnce(new Error("connection lost"));
+    await expect(authorizeGoogleSignIn(identity)).resolves.toBe(GOOGLE_REDIRECTS.failed);
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 
 });

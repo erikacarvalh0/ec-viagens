@@ -5,6 +5,7 @@ import { photosEnabled } from "./availability";
 import { revalidatePath } from "next/cache";
 
 import { requireTripMember } from "@/features/members/permissions";
+import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 export async function updatePhotoCaption(tripId: string, photoId: string, caption: string) {
@@ -33,7 +34,8 @@ export async function updatePhotoCaption(tripId: string, photoId: string, captio
     if (result.count !== 1) return { error: "A foto já foi removida." };
     revalidatePath(`/trips/${tripId}/photos`);
     return { success: true, error: "" };
-  } catch {
+  } catch (error) {
+    logUnexpectedError("photos.updatePhotoCaption", error);
     return { error: "Não foi possível atualizar a legenda." };
   }
 }

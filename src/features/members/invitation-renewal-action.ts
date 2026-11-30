@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { logUnexpectedError } from "@/lib/errors";
+
 import { renewInvitation } from "./invitation-renewal";
 
 export async function renewExpiredInvitation(tripId: string, invitationId: string): Promise<{
@@ -15,7 +17,8 @@ export async function renewExpiredInvitation(tripId: string, invitationId: strin
     const invitationUrl = new URL(`/invite/${token}`, baseUrl).toString();
     revalidatePath(`/trips/${tripId}/members`);
     return { error: "", invitationUrl };
-  } catch {
+  } catch (error) {
+    logUnexpectedError("members.renewExpiredInvitation", error);
     return { error: "Não foi possível renovar este convite expirado." };
   }
 }

@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { notFound } from "next/navigation";
 
+import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
@@ -37,7 +38,7 @@ export async function requireTripMember(tripId: string) {
   const member = await findTripMembership(tripId, userId);
 
   if (!member) {
-    throw new Error("Trip not found or access denied.");
+    throw new ExpectedError("Trip not found or access denied.");
   }
 
   return member;
@@ -47,7 +48,7 @@ export async function requireTripAdmin(tripId: string) {
   const member = await requireTripMember(tripId);
 
   if (member.role !== "ADMIN") {
-    throw new Error("Administrator permissions required.");
+    throw new ExpectedError("Administrator permissions required.");
   }
 
   return member;
@@ -67,7 +68,7 @@ export async function changeMemberRole(
       });
 
       if (!target) {
-        throw new Error("Member not found.");
+        throw new ExpectedError("Member not found.");
       }
 
       // Recheck the actor within the transaction to avoid stale permissions.
@@ -76,7 +77,7 @@ export async function changeMemberRole(
       });
 
       if (currentActor?.role !== "ADMIN") {
-        throw new Error("Administrator permissions required.");
+        throw new ExpectedError("Administrator permissions required.");
       }
 
       if (target.role === nextRole) {
@@ -89,7 +90,7 @@ export async function changeMemberRole(
         });
 
         if (adminCount <= 1) {
-          throw new Error("A trip must have at least one administrator.");
+          throw new ExpectedError("A trip must have at least one administrator.");
         }
       }
 

@@ -2,6 +2,7 @@ import { photosEnabled } from "@/features/photos/availability";
 import { findTripMembership } from "@/features/members/permissions";
 import { downloadPrivatePhoto } from "@/features/photos/storage";
 import { auth } from "@/lib/auth";
+import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -39,7 +40,8 @@ export async function GET(
         } : {}),
       },
     });
-  } catch {
+  } catch (error) {
+    logUnexpectedError("api.photos.download", error);
     return new Response("Storage unavailable", { status: 502 });
   }
 }

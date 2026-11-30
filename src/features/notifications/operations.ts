@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 export async function resolveNotificationReview(
@@ -42,7 +43,8 @@ export async function resolveNotificationReview(
 
     revalidatePath(`/trips/${tripId}/payments/notifications`);
     return { error: "", success: true };
-  } catch {
+  } catch (error) {
+    logUnexpectedError("notifications.resolveNotificationReview", error);
     return { error: "Não foi possível concluir a revisão." };
   }
 }
