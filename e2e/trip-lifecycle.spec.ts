@@ -1,22 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { randomUUID } from "node:crypto";
+import { e2eDatabase, signInAs } from "./session";
 
-test("creates, edits, archives and restores a trip", async ({ page }) => {
+test("creates, edits, archives and restores a trip", async ({ page, context }) => {
   test.setTimeout(90000);
-  const email = `trip-${randomUUID()}@example.test`;
-  const password = "trip-password-12345";
   const name = "Viagem E2E";
   const edited = "Viagem E2E atualizada";
-  await page.goto("/register");
-  await page.getByLabel("Nome").fill("Trip Browser Test");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Cadastrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/login\?registered=1/);
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  const db = e2eDatabase();
+  await signInAs(context, db, "trip", "Trip Browser Test");
+  await db.$disconnect();
+  await page.goto("/dashboard");
   await page.getByRole("button", { name: "Nova viagem", exact: true }).click();
   await page.getByLabel("Nome da viagem *").fill(name);
   await page.getByRole("button", { name: "Criar viagem", exact: true }).click();

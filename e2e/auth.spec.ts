@@ -1,41 +1,60 @@
 import { expect, test } from "@playwright/test";
 
-test("anonymous visitors are redirected from dashboard to login", async ({ page }) => {
+import { e2eDatabase, signInAs } from "./session";
+
+test("anonymous visitors are redirected from dashboard to Google login", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
-  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Entrar com Google" })).toBeVisible();
+  await expect(page.getByLabel("Senha")).toHaveCount(0);
 });
 
-test("registration and login navigation preserve the safe callback", async ({ page }) => {
-  await page.goto("/login?callbackUrl=%2Fdashboard");
-  await page.getByRole("link", { name: "Cadastrar", exact: true }).click();
-  await expect(page.getByLabel("Nome")).toBeVisible();
-  await expect(page.getByLabel("E-mail")).toBeVisible();
-  await expect(page.getByLabel("Senha")).toBeVisible();
-  await page.getByRole("link", { name: "Entrar", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+test("the old registration page keeps a safe invitation callback", async ({ page }) => {
+  const invite = `/invite/${"a".repeat(64)}`;
+  await page.goto(`/register?callbackUrl=${encodeURIComponent(invite)}`);
+  await expect(page).toHaveURL(`/login?callbackUrl=${encodeURIComponent(invite)}`);
+  await page.goto("/register?callbackUrl=https%3A%2F%2Fevil.example");
+  await expect(page).toHaveURL(/\/login$/);
 });
 
-test("registers, rejects invalid credentials, signs in and signs out", async ({ page }) => {
-  const email = `e2e-${crypto.randomUUID()}@example.test`;
-  const password = "e2e-password-12345";
-  await page.goto("/register");
-  await page.getByLabel("Nome").fill("Browser Test");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Cadastrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/login\?registered=1/);
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill("wrong-password");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.locator("form").getByRole("alert")).toContainText("E-mail ou senha inválidos.");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: "Nossas viagens" })).toBeVisible();
-  await page.getByRole("button", { name: "Sair", exact: true }).click();
-  await expect(page).toHaveURL(/\/login(?:\?|$)/);
-  await page.goto("/dashboard");
-  await expect(page).toHaveURL(/\/login(?:\?|$)/);
+test("Entrar com Google starts OAuth at Google", async ({ page }) => {
+  await page.route("https://accounts.google.com/**", route => route.abort());
+  const authorize = page.waitForRequest(request => request.url().startsWith("https://accounts.google.com/"));
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Entrar com Google" }).click();
+  const url = new URL((await authorize).url());
+  expect(url.searchParams.get("client_id")).toBe("e2e-google-client-id");
+  expect(url.searchParams.get("redirect_uri")).toBe("http://127.0.0.1:3100/api/auth/callback/google");
+  expect(url.searchParams.get("code_challenge_method")).toBe("S256");
+});
+
+test("a signed-in user reaches the dashboard and signs out", async ({ page, context }) => {
+  const db = e2eDatabase();
+  const user = await signInAs(context, db, "auth");
+  try {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { name: "Nossas viagens" })).toBeVisible();
+    await page.getByRole("button", { name: "Sair", exact: true }).click();
+    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+  } finally {
+    await db.user.delete({ where: { id: user.id } });
+    await db.$disconnect();
+  }
+});
+
+test("a revoked session is signed out", async ({ page, context }) => {
+  const db = e2eDatabase();
+  const user = await signInAs(context, db, "auth-revoked");
+  try {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { name: "Nossas viagens" })).toBeVisible();
+    await db.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+  } finally {
+    await db.user.delete({ where: { id: user.id } });
+    await db.$disconnect();
+  }
 });
