@@ -1,9 +1,18 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 
-import { reconcileAsaasEvent } from "@/features/payments/webhook";
+import { UNRECONCILED_RESULTS, reconcileAsaasEvent } from "@/features/payments/webhook";
 
 export const runtime = "nodejs";
 const MAX_WEBHOOK_BYTES = 1024 * 1024;
+
+/** Asaas identifiers only; the payload may hold customer data and is never logged. */
+function eventIds(payload: unknown) {
+  const event = payload as { id?: unknown; payment?: { id?: unknown } } | null;
+  return {
+    eventId: typeof event?.id === "string" ? event.id : null,
+    paymentId: typeof event?.payment?.id === "string" ? event.payment.id : null,
+  };
+}
 
 function validToken(actual: string | null, expected: string) {
   if (!actual) {
@@ -55,18 +64,18 @@ export async function POST(request: Request) {
     body += decoder.decode();
     payload = JSON.parse(body);
   } catch {
-    return Response.json({ error: "Invalid JSON." }, { status: 400 });
+    payload = null;
   }
 
+  // Asaas retries every non-2xx answer and pauses the whole queue after repeated
+  // failures, so events that can never succeed get 200 plus a log for follow-up.
   try {
-    const result = await reconcileAsaasEvent(payload);
-    return Response.json({ result });
-  } catch (error) {
-    // Invalid events should not be retried; transient DB errors should.
-    if (error instanceof Error && error.name === "ZodError") {
-      return Response.json({ error: "Invalid event." }, { status: 400 });
+    const result = payload === null ? "invalid" : await reconcileAsaasEvent(payload);
+    if ((UNRECONCILED_RESULTS as readonly string[]).includes(result)) {
+      console.warn(JSON.stringify({ event: "payment_webhook_unreconciled", requestId, result, ...eventIds(payload) }));
     }
-
+    return Response.json({ result });
+  } catch {
     console.warn(JSON.stringify({ event: "payment_reconciliation_failed", requestId, status: 500, durationMs: Date.now() - startedAt }));
     return Response.json({ error: "Reconciliation failed." }, { status: 500, headers: { "X-Request-Id": requestId } });
   }
