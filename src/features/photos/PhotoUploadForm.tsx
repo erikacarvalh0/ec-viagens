@@ -77,7 +77,7 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
           src={previewUrl}
           alt="Pré-visualização da foto selecionada"
           width={240}
-          style={{ maxWidth: "100%", height: "auto" }}
+          className="photo-image"
         />
       )}
       <FormFeedback error={selectionError} />

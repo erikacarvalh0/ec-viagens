@@ -77,7 +77,7 @@ export default async function TripPhotosPage({
               loading="lazy"
               width={360}
               height={360}
-              style={{ maxWidth: "100%", height: "auto" }}
+              className="photo-image"
             />
             <p><a href={`/api/trips/${tripId}/photos/${photo.id}`} target="_blank" rel="noopener noreferrer">Ver foto maior</a></p>
             <p><a href={`/api/trips/${tripId}/photos/${photo.id}?download=1`}>Baixar foto</a></p>
