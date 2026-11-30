@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { photosEnabled } from "@/features/photos/availability";
 import Link from "next/link";
 
@@ -26,9 +27,7 @@ export default async function TripOverviewPage({ params }: PageProps) {
   const summary = buildTripOverview({ memberCount, photoCount, charges });
   return (
     <main className="members-page">
-      <Link href="/dashboard">← Voltar às viagens</Link>
-      <p className="eyebrow">VISÃO GERAL</p>
-      <h1>{membership.trip.name}</h1>
+      <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="VISÃO GERAL" title={membership.trip.name} />
       {membership.trip.archivedAt && <p>Esta viagem está arquivada. Os dados continuam disponíveis.</p>}
       {isAdmin && <ArchiveTripButton tripId={tripId} archived={Boolean(membership.trip.archivedAt)} />}
       <p>{isAdmin ? "Resumo da viagem" : "Resumo da viagem e dos seus pagamentos"}</p>

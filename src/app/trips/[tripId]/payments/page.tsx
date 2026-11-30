@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
 import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { ChargeForm } from "@/features/payments/ChargeForm";
@@ -38,9 +39,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
 
   return (
     <main className="members-page">
-      <Link href="/dashboard">← Voltar às viagens</Link>
-      <p className="eyebrow">FINANCEIRO</p>
-      <h1>{membership.trip.name}</h1>
+      <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="FINANCEIRO" title={membership.trip.name} />
       <p>Planos de pagamento da viagem</p>
 
       {membership.role === "ADMIN" && (

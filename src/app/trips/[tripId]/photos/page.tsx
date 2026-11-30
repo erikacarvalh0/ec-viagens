@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { photosEnabled } from "@/features/photos/availability";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -43,9 +44,7 @@ export default async function TripPhotosPage({
 
   return (
     <main className="members-page">
-      <Link href="/dashboard">← Voltar às viagens</Link>
-      <p className="eyebrow">GALERIA</p>
-      <h1>Fotos de {membership.trip.name}</h1>
+      <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="GALERIA" title={`Fotos de ${membership.trip.name}`} />
       <p>As fotos são privadas e acessíveis somente às participantes desta viagem.</p>
       <PhotoUploadForm tripId={tripId} />
       <form method="get" action={`/trips/${tripId}/photos`}>

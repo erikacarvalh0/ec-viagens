@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/PageHeader";
 import { toDateInputValue } from "@/lib/dates";
 
 import { getTripMemberOrNotFound } from "@/features/members/permissions";
@@ -13,9 +13,7 @@ export default async function EditTripPage({ params }: PageProps) {
   const trip = membership.trip;
   return (
     <main className="members-page">
-      <Link href={`/trips/${tripId}/overview`}>← Voltar à viagem</Link>
-      <p className="eyebrow">ADMINISTRAÇÃO</p>
-      <h1>Editar {trip.name}</h1>
+      <PageHeader backHref={`/trips/${tripId}/overview`} backLabel="Voltar à viagem" eyebrow="ADMINISTRAÇÃO" title={`Editar ${trip.name}`} />
       <EditTripForm
         tripId={tripId}
         initial={{

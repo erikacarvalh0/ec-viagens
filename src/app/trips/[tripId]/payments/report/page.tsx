@@ -1,5 +1,5 @@
-import Link from "next/link";
 
+import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
 import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { buildFinancialReport } from "@/features/payments/report";
@@ -33,9 +33,7 @@ export default async function TripFinancialReportPage({ params }: PageProps) {
 
   return (
     <main className="members-page">
-      <Link href={`/trips/${tripId}/payments`}>← Voltar aos pagamentos</Link>
-      <p className="eyebrow">RELATÓRIO FINANCEIRO</p>
-      <h1>{membership.trip.name}</h1>
+      <PageHeader backHref={`/trips/${tripId}/payments`} backLabel="Voltar aos pagamentos" eyebrow="RELATÓRIO FINANCEIRO" title={membership.trip.name} />
       <p>Resumo das cobranças registradas nesta viagem.</p>
 
       <section className="payment-plans" aria-label="Resumo financeiro">

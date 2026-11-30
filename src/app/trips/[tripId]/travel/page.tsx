@@ -1,5 +1,5 @@
-import Link from "next/link";
 
+import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
 import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { getCoordinationGroups } from "@/features/travel/coordination";
@@ -68,9 +68,7 @@ export default async function TravelPage({ params }: PageProps) {
 
   return (
     <main className="members-page">
-      <Link href={`/trips/${tripId}/members`}>← Participantes</Link>
-      <p className="eyebrow">TRANSPORTE</p>
-      <h1>{current.trip.name}</h1>
+      <PageHeader backHref={`/trips/${tripId}/members`} backLabel="Participantes" eyebrow="TRANSPORTE" title={current.trip.name} />
       <TravelForm isAdmin={current.role === "ADMIN"} profile={profile} tripId={tripId} />
 
       <p>Ofertas de carona: {rideCounts.outbound} para ida e {rideCounts.return} para volta.</p>

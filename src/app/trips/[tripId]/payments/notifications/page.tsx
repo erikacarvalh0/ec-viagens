@@ -1,5 +1,5 @@
-import Link from "next/link";
 
+import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
 import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { ReviewButton } from "@/features/notifications/ReviewButton";
@@ -44,9 +44,7 @@ export default async function TripNotificationsPage({ params }: PageProps) {
 
   return (
     <main className="members-page">
-      <Link href={`/trips/${tripId}/payments`}>← Voltar aos pagamentos</Link>
-      <p className="eyebrow">WHATSAPP</p>
-      <h1>Lembretes de {membership.trip.name}</h1>
+      <PageHeader backHref={`/trips/${tripId}/payments`} backLabel="Voltar aos pagamentos" eyebrow="WHATSAPP" title={`Lembretes de ${membership.trip.name}`} />
       <p>
         Acompanhamento dos últimos 100 lembretes. “Aceito pela Meta”
         não significa que a mensagem foi entregue.
