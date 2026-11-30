@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
+import { requireVerifiedEmail } from "@/features/auth/verified-email";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
@@ -58,6 +59,9 @@ export async function acceptInvitation(token: string) {
   if (invitation.trip?.archivedAt) {
     throw new Error("Archived trips cannot accept new invitations.");
   }
+
+  // Only confirmed addresses may join a trip and receive its charges.
+  await requireVerifiedEmail(userId);
 
   await prisma.$transaction(async (transaction) => {
     // An invitation may be read while a trip is still active, then archived

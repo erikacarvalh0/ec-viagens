@@ -28,6 +28,11 @@ test("only one of two authenticated users can redeem an invitation", async ({ br
       await page.getByRole("button", { name: "Entrar", exact: true }).click();
       await expect(page).toHaveURL(/\/dashboard$/);
       await page.goto(base + "/invite/" + token);
+      await expect(page.getByRole("status")).toContainText("Confirme seu e-mail");
+      await expect(page.getByRole("button", { name: "Aceitar convite" })).toHaveCount(0);
+      // Email delivery is not available in E2E; mark the address as confirmed directly.
+      await db.user.update({ where: { email: emails[i] }, data: { emailVerifiedAt: new Date() } });
+      await page.reload();
       await expect(page.getByRole("button", { name: "Aceitar convite" })).toBeVisible();
     }
     await Promise.all(pages.map(page => page.getByRole("button", { name: "Aceitar convite" }).click()));

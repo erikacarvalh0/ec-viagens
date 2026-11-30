@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  requireVerifiedEmail: vi.fn(),
   requireTripAdmin: vi.fn(),
   requireUserId: vi.fn(),
   create: vi.fn(),
@@ -10,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
 }));
 
+vi.mock("@/features/auth/verified-email", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/auth/verified-email")>()),
+  requireVerifiedEmail: mocks.requireVerifiedEmail,
+}));
 vi.mock("@/lib/session", () => ({
   requireUserId: mocks.requireUserId,
 }));
@@ -133,6 +138,17 @@ describe("trip invitations", () => {
       "This invitation has already been used.",
     );
 
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it("requires a verified email before claiming the invitation", async () => {
+    const { EmailNotVerifiedError } = await import("@/features/auth/verified-email");
+    mocks.requireVerifiedEmail.mockRejectedValueOnce(new EmailNotVerifiedError());
+
+    await expect(acceptInvitation(validToken)).rejects.toBeInstanceOf(EmailNotVerifiedError);
+
+    expect(mocks.requireVerifiedEmail).toHaveBeenCalledWith("user-b");
+    expect(mocks.updateMany).not.toHaveBeenCalled();
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 });
