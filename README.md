@@ -34,8 +34,10 @@ To move to another revision, update `DS_REVISION` in
 `scripts/update-design-system.mjs`, run `npm run ds:update` (requires Yarn),
 then `npm install` and commit the tarball and lockfile together.
 
-`src/design-system/primitives` is a separate, older vendored snapshot (see
-`src/design-system/UPSTREAM.md`). New UI should prefer `@erikacarvalho/react`.
+`src/design-system/primitives` is a separate vendored snapshot (see
+`src/design-system/UPSTREAM.md`). App code imports its components from
+`@/design-system`; the usage rules, including when a raw `<button>` is fine and
+why `@erikacarvalho/react` is not imported directly yet, are in that file.
 
 ## Available functionality
 

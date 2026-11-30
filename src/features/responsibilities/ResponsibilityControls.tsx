@@ -2,7 +2,9 @@
 
 import { useActionState } from "react";
 
-import { Button, Input, Select } from "@/design-system";
+import { FormFeedback } from "@/components/FormFeedback";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Input, Select } from "@/design-system";
 
 import {
   assignResponsibility,
@@ -25,17 +27,17 @@ function RemoveTitle({
   title: Title["title"];
 }) {
   const action = removeResponsibility.bind(null, tripId, memberId);
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction] = useActionState(
     async (previous: { error: string }) => action(previous, title),
     { error: "" },
   );
 
   return (
     <form action={formAction}>
-      <Button disabled={pending} size="sm" type="submit" variant="secondary">
+      <SubmitButton size="sm" variant="secondary">
         Remover {responsibilityLabels[title].toLowerCase()}
-      </Button>
-      {state.error && <small role="alert">{state.error}</small>}
+      </SubmitButton>
+      <FormFeedback compact error={state.error} />
     </form>
   );
 }
@@ -50,7 +52,7 @@ export function ResponsibilityControls({
   titles: Title[];
 }) {
   const action = assignResponsibility.bind(null, tripId, memberId);
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction] = useActionState(
     async (previous: { error: string }, formData: FormData) =>
       action(previous, {
         title: String(formData.get("title")) as Title["title"],
@@ -77,10 +79,10 @@ export function ResponsibilityControls({
             placeholder="Ex.: organizar horários e pontos de encontro"
           />
         </label>
-        <Button disabled={pending} size="sm" type="submit">
-          {pending ? "Salvando..." : "Salvar função"}
-        </Button>
-        {state.error && <small role="alert">{state.error}</small>}
+        <SubmitButton pendingLabel="Salvando..." size="sm">
+          Salvar função
+        </SubmitButton>
+        <FormFeedback compact error={state.error} />
       </form>
 
       {titles.map((entry) => (

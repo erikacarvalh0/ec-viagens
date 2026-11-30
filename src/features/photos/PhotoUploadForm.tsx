@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { EcdsButton as Button } from "@/design-system/ecds-v1";
+import { FormFeedback } from "@/components/FormFeedback";
+import { Button } from "@/design-system";
 
 import { validateSelectedPhoto } from "./upload-client";
 
@@ -76,10 +77,10 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
           src={previewUrl}
           alt="Pré-visualização da foto selecionada"
           width={240}
-          style={{ maxWidth: "100%", height: "auto" }}
+          className="photo-image"
         />
       )}
-      {selectionError && <p role="alert">{selectionError}</p>}
+      <FormFeedback error={selectionError} />
       <label>
         Legenda (opcional)
         <input type="text" name="caption" maxLength={200} disabled={pending} />
@@ -87,7 +88,7 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
       <Button type="submit" disabled={pending || !selectedFile || Boolean(selectionError)}>
         {pending ? "Enviando..." : "Adicionar foto"}
       </Button>
-      {message && <p role="status">{message}</p>}
+      <FormFeedback success={message} />
     </form>
   );
 }

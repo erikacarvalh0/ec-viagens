@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { FormFeedback } from "@/components/FormFeedback";
 import { Button } from "@/design-system";
 
 import { setTripArchived } from "./archiving";
@@ -32,7 +33,7 @@ export function ArchiveTripButton({ tripId, archived }: { tripId: string; archiv
       >
         {pending ? "Salvando..." : archived ? "Restaurar viagem" : "Arquivar viagem"}
       </Button>
-      {error && <p role="alert">{error}</p>}
+      <FormFeedback error={error} />
     </div>
   );
 }

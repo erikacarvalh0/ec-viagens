@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 
+import { FormFeedback } from "@/components/FormFeedback";
 import { Button } from "@/design-system";
 
 import { updateProfile } from "./profile";
@@ -46,8 +47,7 @@ export function ProfileForm({ initial }: { initial: ProfileDraft }) {
       <input id="profile-whatsapp" type="tel" inputMode="numeric" value={values.whatsapp}
         placeholder="5511999999999" disabled={pending}
         onChange={(event) => setField("whatsapp", event.target.value)} />
-      {error && <p role="alert">{error}</p>}
-      {saved && <p role="status">Perfil atualizado com sucesso.</p>}
+      <FormFeedback error={error} success={saved && "Perfil atualizado com sucesso."} />
       <Button type="submit" disabled={pending}>{pending ? "Salvando..." : "Salvar perfil"}</Button>
     </form>
   );
