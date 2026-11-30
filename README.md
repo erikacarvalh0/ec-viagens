@@ -8,7 +8,8 @@ TypeScript, Prisma 6, PostgreSQL, Auth.js, Sass and Vitest.
 Requires Node.js 22+, npm and PostgreSQL.
 
 ```bash
-npm install
+npm ci
+npm run setup:ds
 cp .env.example .env
 # Configure DATABASE_URL and AUTH_SECRET.
 npm run db:generate
@@ -17,6 +18,10 @@ npm run dev
 ```
 
 Generate a local secret with `openssl rand -base64 32`. Never commit secrets.
+
+Dependencies are locked by `package-lock.json`. Use `npm ci` for a clean,
+reproducible install; when changing dependencies, run `npm install <pkg>` and
+commit the updated lockfile in the same pull request.
 
 ## Available functionality
 
