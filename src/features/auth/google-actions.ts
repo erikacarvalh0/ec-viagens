@@ -26,7 +26,7 @@ export async function linkGoogleAccount(): Promise<void> {
 export async function unlinkGoogleAccount(): Promise<void> {
   const userId = await requireUserId();
   const result = await prisma.user.updateMany({
-    where: { id: userId, googleSubject: { not: null }, NOT: { passwordHash: "" } },
+    where: { id: userId, googleSubject: { not: null }, passwordHash: { not: null } },
     data: { googleSubject: null },
   });
   redirect(`/settings/profile?google=${result.count === 1 ? "unlinked" : "failed"}`);

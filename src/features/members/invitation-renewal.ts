@@ -28,7 +28,6 @@ export async function renewInvitation(tripId: string, invitationId: string): Pro
     await transaction.invitation.create({
       data: {
         tripId,
-        whatsapp: invitation.whatsapp,
         tokenHash: createHash("sha256").update(token).digest("hex"),
         expiresAt: new Date(now.getTime() + LIFETIME_MS),
       },

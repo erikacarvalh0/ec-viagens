@@ -28,7 +28,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("password reset co
   const before = await db.user.findUniqueOrThrow({where:{id:userId}});
   await completePasswordReset({token,password:"secure-new-password-123"});
   const user = await db.user.findUniqueOrThrow({where:{id:userId}});
-  expect(await verifyPassword("secure-new-password-123",user.passwordHash)).toBe(true);
+  expect(await verifyPassword("secure-new-password-123",user.passwordHash ?? "")).toBe(true);
   expect(user.sessionVersion).toBe(before.sessionVersion + 1);
   const stored = await db.passwordResetToken.findUniqueOrThrow({where:{tokenHash:hashPasswordResetToken(token)}});
   expect(stored.usedAt).toBeInstanceOf(Date);

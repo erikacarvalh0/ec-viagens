@@ -58,7 +58,7 @@ describe("Google actions", () => {
     mocks.updateMany.mockResolvedValueOnce({ count: 1 });
     await expect(unlinkGoogleAccount()).rejects.toThrow("redirect:/settings/profile?google=unlinked");
     expect(mocks.updateMany).toHaveBeenCalledWith({
-      where: { id: "user-1", googleSubject: { not: null }, NOT: { passwordHash: "" } },
+      where: { id: "user-1", googleSubject: { not: null }, passwordHash: { not: null } },
       data: { googleSubject: null },
     });
 

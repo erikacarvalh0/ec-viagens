@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { Card } from "@/design-system";
 import { AcceptInvitation } from "@/features/members/AcceptInvitation";
+import { isEmailVerified } from "@/features/auth/verified-email";
 import { getInvitation } from "@/features/members/invitations";
 import { auth } from "@/lib/auth";
 
@@ -23,6 +24,8 @@ export default async function InvitationPage({ params }: PageProps) {
   }
 
   const session = await auth();
+  const userId = session?.user?.id;
+  const verified = userId ? await isEmailVerified(userId) : false;
 
   return (
     <main className="auth-page">
@@ -31,8 +34,14 @@ export default async function InvitationPage({ params }: PageProps) {
         <h1>Você foi convidada ♡</h1>
         <p>Participe da viagem {invitation.trip.name}.</p>
 
-        {session?.user?.id ? (
+        {userId && verified ? (
           <AcceptInvitation token={token} />
+        ) : userId ? (
+          <p role="status">
+            Confirme seu e-mail para aceitar o convite. Abra o link que enviamos
+            ou <Link href="/settings/profile">reenvie a confirmação em Meu perfil</Link>,
+            depois volte a este convite.
+          </p>
         ) : (
           <p>
             <Link href={`/login?callbackUrl=${encodeURIComponent(

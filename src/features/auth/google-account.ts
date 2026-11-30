@@ -57,7 +57,7 @@ export async function authorizeGoogleSignIn(
   const name = typeof identity.name === "string" && identity.name.trim() ? identity.name.trim().slice(0, 100) : email;
   try {
     await prisma.user.create({
-      data: { googleSubject: subject, email, name, passwordHash: "", emailVerifiedAt: new Date() },
+      data: { googleSubject: subject, email, name, emailVerifiedAt: new Date() },
     });
     return true;
   } catch {

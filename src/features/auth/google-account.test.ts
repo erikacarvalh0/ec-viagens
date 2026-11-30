@@ -45,9 +45,9 @@ describe("Google sign-in authorization", () => {
       googleSubject: "google-sub-1",
       email: "ana@example.com",
       name: "Ana",
-      passwordHash: "",
       emailVerifiedAt: expect.any(Date),
     } });
+    expect(user.create.mock.calls[0][0].data).not.toHaveProperty("passwordHash");
   });
 
   it("falls back to the email when Google has no usable name", async () => {

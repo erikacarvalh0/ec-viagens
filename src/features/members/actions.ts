@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { EmailNotVerifiedError } from "@/features/auth/verified-email";
+
 import {
   acceptInvitation,
   createInvitation,
@@ -64,7 +66,10 @@ export async function redeemInvitation(
 
   try {
     tripId = await acceptInvitation(token);
-  } catch {
+  } catch (error) {
+    if (error instanceof EmailNotVerifiedError) {
+      return { error: "Confirme seu e-mail antes de aceitar o convite. Você pode reenviar a confirmação em Meu perfil." };
+    }
     return { error: "This invitation has expired, was used, or is invalid." };
   }
 

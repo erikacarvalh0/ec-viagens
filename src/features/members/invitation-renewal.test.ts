@@ -18,7 +18,7 @@ describe("invitation renewal", () => {
     vi.clearAllMocks();
     mocks.requireTripAdmin.mockResolvedValue({ id: "admin" });
     mocks.findFirst.mockResolvedValue({
-      id: "invite-a", tripId: "trip-a", whatsapp: "", status: "PENDING",
+      id: "invite-a", tripId: "trip-a", status: "PENDING",
       expiresAt: new Date(Date.now() - 60_000),
     });
     mocks.updateMany.mockResolvedValue({ count: 1 });
@@ -36,7 +36,7 @@ describe("invitation renewal", () => {
     });
     expect(mocks.create).toHaveBeenCalledWith({
       data: {
-        tripId: "trip-a", whatsapp: "", tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        tripId: "trip-a", tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
         expiresAt: expect.any(Date),
       },
     });
@@ -57,7 +57,7 @@ describe("invitation renewal", () => {
 
   it("does not renew an invitation that has not expired", async () => {
     mocks.findFirst.mockResolvedValue({
-      id: "invite-a", whatsapp: "", status: "PENDING", expiresAt: new Date(Date.now() + 60_000),
+      id: "invite-a", status: "PENDING", expiresAt: new Date(Date.now() + 60_000),
     });
     await expect(renewInvitation("trip-a", "invite-a")).rejects.toThrow("expired invitation");
     expect(mocks.create).not.toHaveBeenCalled();
