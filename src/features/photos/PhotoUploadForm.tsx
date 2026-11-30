@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import { FormFeedback } from "@/components/FormFeedback";
 import { Button } from "@/design-system";
 
 import { validateSelectedPhoto } from "./upload-client";
@@ -79,7 +80,7 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
           style={{ maxWidth: "100%", height: "auto" }}
         />
       )}
-      {selectionError && <p role="alert">{selectionError}</p>}
+      <FormFeedback error={selectionError} />
       <label>
         Legenda (opcional)
         <input type="text" name="caption" maxLength={200} disabled={pending} />
@@ -87,7 +88,7 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
       <Button type="submit" disabled={pending || !selectedFile || Boolean(selectionError)}>
         {pending ? "Enviando..." : "Adicionar foto"}
       </Button>
-      {message && <p role="status">{message}</p>}
+      <FormFeedback success={message} />
     </form>
   );
 }

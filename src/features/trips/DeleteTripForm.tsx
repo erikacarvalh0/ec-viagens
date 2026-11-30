@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { FormFeedback } from "@/components/FormFeedback";
 import { Button } from "@/design-system";
 
 import { deleteEmptyTrip } from "./deletion";
@@ -40,7 +41,7 @@ export function DeleteTripForm({ tripId }: { tripId: string }) {
           autoComplete="off"
           disabled={pending}
         />
-        {error && <p role="alert">{error}</p>}
+        <FormFeedback error={error} />
         <Button type="submit" disabled={pending || confirmation !== "EXCLUIR"}>
           {pending ? "Excluindo..." : "Excluir viagem permanentemente"}
         </Button>

@@ -2,7 +2,9 @@
 
 import { useActionState } from "react";
 
-import { Button, Card, Input, Select } from "@/design-system";
+import { FormFeedback } from "@/components/FormFeedback";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Card, Input, Select } from "@/design-system";
 
 import { issueCharge } from "./charges";
 
@@ -16,7 +18,7 @@ export function ChargeForm({
   members: Array<{ id: string; name: string }>;
 }) {
   const action = issueCharge.bind(null, tripId);
-  const [state, formAction, pending] = useActionState(action, { error: "" });
+  const [state, formAction] = useActionState(action, { error: "" });
 
   return (
     <Card padding="lg">
@@ -45,11 +47,10 @@ export function ChargeForm({
           Data de vencimento
           <Input name="dueAt" required type="date" />
         </label>
-        {state.error && <p role="alert">{state.error}</p>}
-        {state.success && <p role="status">Cobrança emitida com sucesso!</p>}
-        <Button disabled={pending || !plans.length || !members.length} type="submit">
-          {pending ? "Emitindo..." : "Gerar cobrança no Asaas"}
-        </Button>
+        <FormFeedback error={state.error} success={state.success && "Cobrança emitida com sucesso!"} />
+        <SubmitButton disabled={!plans.length || !members.length} pendingLabel="Emitindo...">
+          Gerar cobrança no Asaas
+        </SubmitButton>
       </form>
     </Card>
   );

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
+import { FormFeedback } from "@/components/FormFeedback";
 import { Button } from "@/design-system";
 
 import { saveTripChanges } from "./editing";
@@ -53,8 +54,7 @@ export function EditTripForm({ tripId, initial }: { tripId: string; initial: Tri
       <label htmlFor="edit-trip-map">Link do mapa (HTTPS)</label>
       <input id="edit-trip-map" type="url" value={values.mapUrl}
         onChange={(event) => update("mapUrl", event.target.value)} disabled={pending} />
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
+      <FormFeedback error={error} success={message} />
       <Button type="submit" disabled={pending}>{pending ? "Salvando..." : "Salvar alterações"}</Button>
     </form>
   );

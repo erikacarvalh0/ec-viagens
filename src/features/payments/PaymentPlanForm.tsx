@@ -2,13 +2,15 @@
 
 import { useActionState } from "react";
 
-import { Button, Card, Input, Select } from "@/design-system";
+import { FormFeedback } from "@/components/FormFeedback";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Card, Input, Select } from "@/design-system";
 
 import { createPaymentPlan } from "./actions";
 
 export function PaymentPlanForm({ tripId }: { tripId: string }) {
   const action = createPaymentPlan.bind(null, tripId);
-  const [state, formAction, pending] = useActionState(action, { error: "" });
+  const [state, formAction] = useActionState(action, { error: "" });
 
   return (
     <Card padding="lg">
@@ -47,11 +49,8 @@ export function PaymentPlanForm({ tripId }: { tripId: string }) {
             ))}
           </Select>
         </label>
-        {state.error && <p role="alert">{state.error}</p>}
-        {state.success && <p role="status">Plano criado com sucesso!</p>}
-        <Button disabled={pending} type="submit">
-          {pending ? "Criando..." : "Criar plano"}
-        </Button>
+        <FormFeedback error={state.error} success={state.success && "Plano criado com sucesso!"} />
+        <SubmitButton pendingLabel="Criando...">Criar plano</SubmitButton>
       </form>
     </Card>
   );

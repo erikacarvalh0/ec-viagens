@@ -2,7 +2,9 @@
 
 import { useActionState } from "react";
 
-import { Button, Card, Input, Select } from "@/design-system";
+import { FormFeedback } from "@/components/FormFeedback";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Card, Input, Select } from "@/design-system";
 
 import { saveTravelDetails } from "./actions";
 
@@ -55,7 +57,7 @@ export function TravelForm({
   profile: TravelProfile;
 }) {
   const action = saveTravelDetails.bind(null, tripId);
-  const [state, formAction, pending] = useActionState(action, { error: "" });
+  const [state, formAction] = useActionState(action, { error: "" });
 
   return (
     <Card padding="lg">
@@ -105,11 +107,8 @@ export function TravelForm({
           ))}
         </fieldset>
 
-        {state.error && <p role="alert">{state.error}</p>}
-        {state.success && <p role="status">Informações salvas!</p>}
-        <Button disabled={pending} type="submit">
-          {pending ? "Salvando..." : "Salvar informações"}
-        </Button>
+        <FormFeedback error={state.error} success={state.success && "Informações salvas!"} />
+        <SubmitButton pendingLabel="Salvando...">Salvar informações</SubmitButton>
       </form>
     </Card>
   );

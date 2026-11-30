@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 
+import { FormFeedback } from "@/components/FormFeedback";
 import { Button } from "@/design-system";
 
 import { updateReminderConsent } from "./consent";
@@ -31,7 +32,7 @@ export function ConsentForm({ initialConsent }: { initialConsent: boolean }) {
       <Button type="submit" disabled={pending}>
         {pending ? "Salvando..." : "Salvar preferência"}
       </Button>
-      {message && <p role="status">{message}</p>}
+      <FormFeedback success={message} />
     </form>
   );
 }
