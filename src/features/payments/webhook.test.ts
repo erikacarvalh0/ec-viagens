@@ -183,4 +183,60 @@ describe("Asaas webhook reconciliation", () => {
     expect(mocks.updateCharge).toHaveBeenCalledTimes(1);
   });
 
+  // Asaas sends payment.value in BRL as a JSON decimal; charges store cents.
+  it.each([
+    [125.5, 12550],
+    [0.1 + 0.2, 30],
+    [10.15, 1015],
+    [1.15, 115],
+    [0.07, 7],
+    [0, 0],
+    [99999.99, 9999999],
+  ])("accepts %s BRL as a match for %s cents", async (value, amountCents) => {
+    mocks.findCurrent.mockResolvedValueOnce({
+      id: "charge-a", asaasPaymentId: "pay-123", amountCents,
+      status: "PENDING", paidAt: null,
+    });
+
+    expect(await reconcileAsaasEvent({
+      id: "evt-rounding", event: "PAYMENT_RECEIVED", payment: { ...payment, value },
+    })).toBe("processed");
+    expect(mocks.updateCharge).toHaveBeenCalledWith({
+      where: { id: "charge-a" },
+      data: expect.objectContaining({ status: "PAID" }),
+    });
+  });
+
+  it("accepts the value issueCharge sends (amountCents / 100) for every cent up to R$ 1.000,00", async () => {
+    for (let amountCents = 0; amountCents <= 100_000; amountCents += 1) {
+      mocks.findCurrent.mockResolvedValueOnce({
+        id: "charge-a", asaasPaymentId: "pay-123", amountCents,
+        status: "PENDING", paidAt: null,
+      });
+      const value = JSON.parse(JSON.stringify(amountCents / 100)) as number;
+      const result = await reconcileAsaasEvent({
+        id: `evt-${amountCents}`, event: "PAYMENT_RECEIVED", payment: { ...payment, value },
+      });
+      if (result !== "processed") {
+        expect({ amountCents, value, result }).toEqual({ amountCents, value, result: "processed" });
+      }
+    }
+  });
+
+  it.each([
+    [125.5, 1255],
+    [1.005, 100],
+    [125.505, 12550],
+  ])("flags %s BRL against %s cents as divergent", async (value, amountCents) => {
+    mocks.findCurrent.mockResolvedValueOnce({
+      id: "charge-a", asaasPaymentId: "pay-123", amountCents,
+      status: "PENDING", paidAt: null,
+    });
+
+    expect(await reconcileAsaasEvent({
+      id: "evt-rounding-mismatch", event: "PAYMENT_RECEIVED", payment: { ...payment, value },
+    })).toBe("divergent");
+    expect(mocks.updateCharge).not.toHaveBeenCalled();
+  });
+
 });
