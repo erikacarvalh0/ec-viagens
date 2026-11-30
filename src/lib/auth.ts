@@ -2,6 +2,8 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 
+import { authorizeGoogleSignIn } from "@/features/auth/google-account";
+import { consumeGoogleLinkIntent } from "@/features/auth/google-link";
 import { assertLoginAllowed, clearLoginAttempts } from "@/features/auth/login-rate-limit";
 import { loginSchema } from "@/features/auth/schemas";
 import { prisma } from "@/lib/prisma";
@@ -16,6 +18,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
   providers: [
     ...(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET ? [Google] : []),
@@ -65,23 +68,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async signIn({ account, profile }) {
       if (account?.provider !== "google") return account?.provider === "credentials";
-      if (profile?.email_verified !== true || typeof profile.email !== "string" || !account.providerAccountId) return false;
-      const existing = await prisma.user.findUnique({ where: { googleSubject: account.providerAccountId } });
-      if (existing) return true;
-      const email = profile.email.trim().toLowerCase();
-      // Never silently link an existing password account by email.
-      if (await prisma.user.findUnique({ where: { email } })) return false;
-      try {
-        await prisma.user.create({ data: {
-          googleSubject: account.providerAccountId,
-          email,
-          name: typeof profile.name === "string" && profile.name.trim() ? profile.name : email,
-          emailVerifiedAt: new Date(),
-        } });
-        return true;
-      } catch {
-        return false;
-      }
+      const linkUserId = await consumeGoogleLinkIntent(async () => (await auth())?.user?.id);
+      return authorizeGoogleSignIn({
+        subject: account.providerAccountId,
+        email: profile?.email,
+        emailVerified: profile?.email_verified,
+        name: profile?.name,
+      }, linkUserId);
     },
     async jwt({ token, user, account }) {
       if (account?.provider === "google") {
