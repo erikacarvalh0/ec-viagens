@@ -6,14 +6,11 @@ import { getCoordinationGroups } from "@/features/travel/coordination";
 import { countRideDirections } from "@/features/travel/ride-counts";
 import { TravelForm } from "@/features/travel/TravelForm";
 import { RideOfferList } from "@/features/travel/RideOfferList";
+import { toDateInputValue } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
 type PageProps = { params: Promise<{ tripId: string }> };
-
-function dateInput(value: Date | null | undefined) {
-  return value ? value.toISOString().slice(0, 10) : "";
-}
 
 export default async function TravelPage({ params }: PageProps) {
   const { tripId } = await params;
@@ -49,10 +46,10 @@ export default async function TravelPage({ params }: PageProps) {
     city: current.user.city ?? "",
     state: current.user.state ?? "",
     whatsapp: current.user.whatsapp ?? "",
-    outboundAt: dateInput(current.travel?.outboundAt),
+    outboundAt: toDateInputValue(current.travel?.outboundAt),
     outboundPeriod: current.travel?.outboundPeriod ?? "",
     outboundOrigin: current.travel?.outboundOrigin ?? "",
-    returnAt: dateInput(current.travel?.returnAt),
+    returnAt: toDateInputValue(current.travel?.returnAt),
     returnPeriod: current.travel?.returnPeriod ?? "",
     returnOrigin: current.travel?.returnOrigin ?? "",
     transportMode: current.travel?.transportMode ?? "",

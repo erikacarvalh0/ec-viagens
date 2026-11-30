@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import { calendarDateToUtcNoon } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 import { createAsaasCustomer, createAsaasPayment } from "./asaas";
@@ -15,7 +16,7 @@ const chargeInputSchema = z.object({
   memberId: z.string().min(1),
   dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 }).refine((input) => {
-  const date = new Date(`${input.dueAt}T12:00:00Z`);
+  const date = calendarDateToUtcNoon(input.dueAt);
   return !Number.isNaN(date.getTime()) &&
     date.toISOString().slice(0, 10) === input.dueAt;
 }, { path: ["dueAt"], message: "Data de vencimento inválida." });
@@ -60,7 +61,7 @@ export async function issueCharge(
         paymentPlanId: plan.id,
         memberId: member.id,
         amountCents: plan.amountCents,
-        dueAt: new Date(`${parsed.data.dueAt}T12:00:00Z`),
+        dueAt: calendarDateToUtcNoon(parsed.data.dueAt),
         status: "PENDING",
       },
     });

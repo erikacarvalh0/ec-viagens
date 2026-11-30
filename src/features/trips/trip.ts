@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { calendarDateToUtcNoon } from "@/lib/dates";
+
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
@@ -59,7 +61,7 @@ export type Trip = TripDraft & {
 
 export function formatTripDates(trip: Trip): string {
   function formatDate(value: string): string {
-    return new Date(`${value}T12:00:00Z`).toLocaleDateString("pt-BR", {
+    return calendarDateToUtcNoon(value).toLocaleDateString("pt-BR", {
       day: "2-digit",
       month: "short",
       year: "numeric",

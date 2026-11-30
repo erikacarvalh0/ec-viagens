@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import { calendarDateToUtcNoon } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 import { tripDraftSchema, type TripDraft } from "./trip";
@@ -14,8 +15,8 @@ export async function saveTripChanges(tripId: string, draft: TripDraft) {
     where: { id: tripId, memberships: { some: { userId: actor.userId, role: "ADMIN" } } },
     data: {
       name: validated.name,
-      startsAt: validated.startsAt ? new Date(`${validated.startsAt}T12:00:00Z`) : null,
-      endsAt: validated.endsAt ? new Date(`${validated.endsAt}T12:00:00Z`) : null,
+      startsAt: validated.startsAt ? calendarDateToUtcNoon(validated.startsAt) : null,
+      endsAt: validated.endsAt ? calendarDateToUtcNoon(validated.endsAt) : null,
       locationName: validated.locationName || null,
       mapUrl: validated.mapUrl || null,
     },

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripMember } from "@/features/members/permissions";
+import { calendarDateToUtcNoon } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 import { adminTravelDetailsSchema, travelDetailsSchema } from "./schema";
@@ -78,10 +79,10 @@ export async function saveTravelDetails(
       });
 
       const data = {
-        outboundAt: travel.outboundAt ? new Date(`${travel.outboundAt}T12:00:00Z`) : null,
+        outboundAt: travel.outboundAt ? calendarDateToUtcNoon(travel.outboundAt) : null,
         outboundPeriod: travel.outboundPeriod || null,
         outboundOrigin: travel.outboundOrigin || null,
-        returnAt: travel.returnAt ? new Date(`${travel.returnAt}T12:00:00Z`) : null,
+        returnAt: travel.returnAt ? calendarDateToUtcNoon(travel.returnAt) : null,
         returnPeriod: travel.returnPeriod || null,
         returnOrigin: travel.returnOrigin || null,
         transportMode: travel.transportMode || null,

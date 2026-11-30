@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { toDateInputValue } from "@/lib/dates";
 import { requireUserId } from "@/lib/session";
 
 import { requireTripAdmin } from "@/features/members/permissions";
@@ -7,10 +8,6 @@ import { EditTripForm } from "@/features/trips/EditTripForm";
 import { DeleteTripForm } from "@/features/trips/DeleteTripForm";
 
 type PageProps = { params: Promise<{ tripId: string }> };
-
-function toDateInput(date: Date | null) {
-  return date?.toISOString().slice(0, 10) ?? "";
-}
 
 export default async function EditTripPage({ params }: PageProps) {
   const { tripId } = await params;
@@ -26,8 +23,8 @@ export default async function EditTripPage({ params }: PageProps) {
         tripId={tripId}
         initial={{
           name: trip.name,
-          startsAt: toDateInput(trip.startsAt),
-          endsAt: toDateInput(trip.endsAt),
+          startsAt: toDateInputValue(trip.startsAt),
+          endsAt: toDateInputValue(trip.endsAt),
           locationName: trip.locationName ?? "",
           mapUrl: trip.mapUrl ?? "",
         }}

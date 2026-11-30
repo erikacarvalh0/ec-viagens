@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { calendarDateToUtcNoon } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
@@ -15,10 +16,10 @@ export async function createTrip(draft: TripDraft) {
     data: {
       name: validated.name,
       startsAt: validated.startsAt
-        ? new Date(`${validated.startsAt}T12:00:00Z`)
+        ? calendarDateToUtcNoon(validated.startsAt)
         : null,
       endsAt: validated.endsAt
-        ? new Date(`${validated.endsAt}T12:00:00Z`)
+        ? calendarDateToUtcNoon(validated.endsAt)
         : null,
       locationName: validated.locationName || null,
       mapUrl: validated.mapUrl || null,
