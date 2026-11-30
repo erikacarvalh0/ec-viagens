@@ -2,8 +2,7 @@
 
 import { useActionState } from "react";
 
-import { Card, Input, Select } from "@/design-system";
-import { EcdsButton as Button } from "@/design-system/ecds-v1";
+import { Button, Card, Input, Select } from "@/design-system";
 
 import { createPaymentPlan } from "./actions";
 

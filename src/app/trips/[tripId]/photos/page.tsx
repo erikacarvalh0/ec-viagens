@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUserId } from "@/lib/session";
 
-import { Card } from "@/design-system";
+import { Button, Card } from "@/design-system";
 import { requireTripMember } from "@/features/members/permissions";
 import { PhotoUploadForm } from "@/features/photos/PhotoUploadForm";
 import { DeletePhotoButton } from "@/features/photos/DeletePhotoButton";
@@ -63,7 +63,7 @@ export default async function TripPhotosPage({
           <option value="">Todas as fotos</option>
           <option value="yes">Somente fotos com legenda</option>
         </select>
-        <button type="submit">Filtrar fotos</button>
+        <Button type="submit">Filtrar fotos</Button>
         <Link href={`/trips/${tripId}/photos`}>Limpar filtros</Link>
       </form>
       <section className="payment-plans">
