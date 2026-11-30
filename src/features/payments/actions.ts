@@ -3,19 +3,16 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import type { ActionState } from "@/lib/action-state";
 import { prisma } from "@/lib/prisma";
 
 import { paymentPlanSchema } from "./schema";
 
-export type PaymentActionState = { error: string; success?: boolean };
-
 export async function createPaymentPlan(
   tripId: string,
-  previous: PaymentActionState,
+  _previous: ActionState,
   formData: FormData,
-): Promise<PaymentActionState> {
-  void previous;
-
+): Promise<ActionState> {
   const parsed = paymentPlanSchema.safeParse({
     name: formData.get("name"),
     amount: formData.get("amount"),

@@ -4,12 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import type { ActionState } from "@/lib/action-state";
 import { calendarDateToUtcNoon } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 import { createAsaasCustomer, createAsaasPayment } from "./asaas";
-
-export type ChargeActionState = { error: string; success?: boolean };
 
 const chargeInputSchema = z.object({
   planId: z.string().min(1),
@@ -23,11 +22,9 @@ const chargeInputSchema = z.object({
 
 export async function issueCharge(
   tripId: string,
-  previous: ChargeActionState,
+  _previous: ActionState,
   formData: FormData,
-): Promise<ChargeActionState> {
-  void previous;
-
+): Promise<ActionState> {
   const parsed = chargeInputSchema.safeParse({
     planId: formData.get("planId"),
     memberId: formData.get("memberId"),

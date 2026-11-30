@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { EmailNotVerifiedError } from "@/features/auth/verified-email";
+import type { ActionState } from "@/lib/action-state";
 
 import {
   acceptInvitation,
@@ -11,16 +12,12 @@ import {
 } from "./invitations";
 import { changeMemberRole } from "./permissions";
 
-export type MemberActionState = {
-  error: string;
-  invitationUrl?: string;
-};
+export type MemberActionState = ActionState & { invitationUrl?: string };
 
 export async function generateInvitation(
   tripId: string,
-  previous: MemberActionState,
+  _previous: MemberActionState,
 ): Promise<MemberActionState> {
-  void previous;
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
 
   if (!baseUrl) {
@@ -42,9 +39,8 @@ export async function updateMemberRole(
   tripId: string,
   memberId: string,
   role: "ADMIN" | "MEMBER",
-  previous: MemberActionState,
+  _previous: MemberActionState,
 ): Promise<MemberActionState> {
-  void previous;
   try {
     await changeMemberRole(tripId, memberId, role);
     revalidatePath(`/trips/${tripId}/members`);
@@ -59,9 +55,8 @@ export async function updateMemberRole(
 
 export async function redeemInvitation(
   token: string,
-  previous: MemberActionState,
+  _previous: MemberActionState,
 ): Promise<MemberActionState> {
-  void previous;
   let tripId: string;
 
   try {

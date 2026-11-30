@@ -3,14 +3,13 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import type { ActionState } from "@/lib/action-state";
 import { prisma } from "@/lib/prisma";
 
 import {
   responsibilitySchema,
   type ResponsibilityInput,
 } from "./schema";
-
-export type ResponsibilityActionState = { error: string };
 
 async function validateTarget(tripId: string, memberId: string) {
   await requireTripAdmin(tripId);
@@ -28,11 +27,9 @@ async function validateTarget(tripId: string, memberId: string) {
 export async function assignResponsibility(
   tripId: string,
   memberId: string,
-  previous: ResponsibilityActionState,
+  _previous: ActionState,
   input: ResponsibilityInput,
-): Promise<ResponsibilityActionState> {
-  void previous;
-
+): Promise<ActionState> {
   const parsed = responsibilitySchema.safeParse(input);
 
   if (!parsed.success) {
@@ -65,11 +62,9 @@ export async function assignResponsibility(
 export async function removeResponsibility(
   tripId: string,
   memberId: string,
-  previous: ResponsibilityActionState,
+  _previous: ActionState,
   title: ResponsibilityInput["title"],
-): Promise<ResponsibilityActionState> {
-  void previous;
-
+): Promise<ActionState> {
   if (!responsibilitySchema.shape.title.safeParse(title).success) {
     return { error: "Título inválido." };
   }

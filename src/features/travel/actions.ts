@@ -3,12 +3,11 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripMember } from "@/features/members/permissions";
+import type { ActionState } from "@/lib/action-state";
 import { calendarDateToUtcNoon } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 import { adminTravelDetailsSchema, travelDetailsSchema } from "./schema";
-
-export type TravelActionState = { error: string; success?: boolean };
 
 const checkboxKeys = [
   "needsRide",
@@ -21,11 +20,9 @@ const checkboxKeys = [
 
 export async function saveTravelDetails(
   tripId: string,
-  previous: TravelActionState,
+  _previous: ActionState,
   formData: FormData,
-): Promise<TravelActionState> {
-  void previous;
-
+): Promise<ActionState> {
   let membership: Awaited<ReturnType<typeof requireTripMember>>;
 
   try {

@@ -3,16 +3,15 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import type { ActionState } from "@/lib/action-state";
 import { prisma } from "@/lib/prisma";
 
 import { findAsaasPaymentByReference } from "./asaas";
 
-type RecoveryResult = { error: string; success?: boolean };
-
 export async function recoverCharge(
   tripId: string,
   chargeId: string,
-): Promise<RecoveryResult> {
+): Promise<ActionState> {
   try {
     await requireTripAdmin(tripId);
 
