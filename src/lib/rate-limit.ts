@@ -12,18 +12,20 @@ export function rateLimitKey(scope: string, identifier: string): string {
 /**
  * Atomically counts one hit in a fixed window and reports whether it is allowed.
  * Backed by PostgreSQL so limits hold across serverless instances.
+ * Times are UTC, matching how Prisma stores DateTime in TIMESTAMP columns,
+ * so the window works regardless of the database session time zone.
  */
 export async function consumeRateLimit(key: string, rule: RateLimitRule): Promise<boolean> {
   const rows = await prisma.$queryRaw<{ count: number }[]>`
     INSERT INTO "RateLimitBucket" ("key", "windowStart", "count")
-    VALUES (${key}, now(), 1)
+    VALUES (${key}, timezone('UTC', now()), 1)
     ON CONFLICT ("key") DO UPDATE SET
       "count" = CASE
-        WHEN "RateLimitBucket"."windowStart" <= now() - make_interval(secs => ${rule.windowSeconds}) THEN 1
+        WHEN "RateLimitBucket"."windowStart" <= timezone('UTC', now()) - make_interval(secs => ${rule.windowSeconds}) THEN 1
         ELSE "RateLimitBucket"."count" + 1
       END,
       "windowStart" = CASE
-        WHEN "RateLimitBucket"."windowStart" <= now() - make_interval(secs => ${rule.windowSeconds}) THEN now()
+        WHEN "RateLimitBucket"."windowStart" <= timezone('UTC', now()) - make_interval(secs => ${rule.windowSeconds}) THEN timezone('UTC', now())
         ELSE "RateLimitBucket"."windowStart"
       END
     RETURNING "count"`;
