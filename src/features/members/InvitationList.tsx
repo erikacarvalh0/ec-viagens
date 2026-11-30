@@ -2,8 +2,10 @@
 
 import { useState, useTransition } from "react";
 
+import { FormFeedback } from "@/components/FormFeedback";
 import { Button, Card } from "@/design-system";
 
+import { InvitationShareLink } from "./InvitationShareLink";
 import { revokeInvitation } from "./invitation-management";
 import { renewExpiredInvitation } from "./invitation-renewal-action";
 
@@ -25,11 +27,9 @@ export function InvitationList({ tripId, invitations }: { tripId: string; invita
       <h2>Convites gerados</h2>
       <p>Os links são individuais e não podem ser recuperados após a geração.</p>
       {renewedUrl && (
-        <div className="member-invitation__link">
+        <InvitationShareLink url={renewedUrl}>
           <p>Seu novo link foi gerado. Copie e compartilhe agora: ele não poderá ser recuperado depois.</p>
-          <a href={renewedUrl}>{renewedUrl}</a>
-          <a href={`https://wa.me/?text=${encodeURIComponent(`Você foi convidada para uma viagem! ${renewedUrl}`)}`} target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</a>
-        </div>
+        </InvitationShareLink>
       )}
       {invitations.length === 0 ? <p>Nenhum convite gerado ainda.</p> : (
         <ul>
@@ -85,7 +85,7 @@ export function InvitationList({ tripId, invitations }: { tripId: string; invita
           })}
         </ul>
       )}
-      {error && <p role="alert">{error}</p>}
+      <FormFeedback error={error} />
     </Card>
   );
 }
