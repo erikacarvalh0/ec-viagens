@@ -17,8 +17,9 @@ export function InvitationControl({ tripId }: { tripId: string }) {
     <Card className="member-invitation" padding="md">
       <h2>Convidar participante</h2>
       <p>
-        Gere um link individual e compartilhe pelo WhatsApp. Cada link é
-        válido por sete dias e pode ser utilizado uma única vez.
+        Gere um link individual e envie para a participante pelo WhatsApp ou
+        pelo canal que preferir. Cada link é válido por sete dias e pode ser
+        utilizado uma única vez.
       </p>
 
       <form action={formAction}>
