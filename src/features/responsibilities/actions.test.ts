@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpectedError } from "@/lib/errors";
+
 const mocks = vi.hoisted(() => ({
   requireTripAdmin: vi.fn(),
   findFirst: vi.fn(),
@@ -61,7 +63,7 @@ describe("trip-scoped responsibilities", () => {
   });
 
   it("rejects assignment when actor is not an admin", async () => {
-    mocks.requireTripAdmin.mockRejectedValue(new Error("Forbidden"));
+    mocks.requireTripAdmin.mockRejectedValue(new ExpectedError("Forbidden"));
 
     const result = await assignResponsibility(
       "trip-a",
@@ -89,7 +91,7 @@ describe("trip-scoped responsibilities", () => {
   });
 
   it("does not remove a title when the actor is not an admin", async () => {
-    mocks.requireTripAdmin.mockRejectedValueOnce(new Error("Forbidden"));
+    mocks.requireTripAdmin.mockRejectedValueOnce(new ExpectedError("Forbidden"));
     const result = await removeResponsibility("trip-a", "member-a", { error: "" }, "ORGANIZER");
     expect(result.error).not.toBe("");
     expect(mocks.deleteMany).not.toHaveBeenCalled();

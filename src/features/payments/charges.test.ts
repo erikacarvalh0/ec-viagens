@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpectedError } from "@/lib/errors";
+
 const mocks = vi.hoisted(() => ({
   requireTripAdmin: vi.fn(),
   findPlan: vi.fn(),
@@ -80,7 +82,7 @@ describe("charge issuing", () => {
   });
 
   it("rejects non-administrators before calling Asaas", async () => {
-    mocks.requireTripAdmin.mockRejectedValue(new Error("Forbidden"));
+    mocks.requireTripAdmin.mockRejectedValue(new ExpectedError("Forbidden"));
 
     const result = await issueCharge("trip-a", { error: "" }, form());
 

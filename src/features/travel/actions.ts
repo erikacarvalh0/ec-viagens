@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripMember } from "@/features/members/permissions";
+import type { ActionState } from "@/lib/action-state";
+import { calendarDateToUtcNoon } from "@/lib/dates";
+import { ExpectedError, isPrismaError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { adminTravelDetailsSchema, travelDetailsSchema } from "./schema";
-
-export type TravelActionState = { error: string; success?: boolean };
 
 const checkboxKeys = [
   "needsRide",
@@ -20,16 +21,15 @@ const checkboxKeys = [
 
 export async function saveTravelDetails(
   tripId: string,
-  previous: TravelActionState,
+  _previous: ActionState,
   formData: FormData,
-): Promise<TravelActionState> {
-  void previous;
-
+): Promise<ActionState> {
   let membership: Awaited<ReturnType<typeof requireTripMember>>;
 
   try {
     membership = await requireTripMember(tripId);
-  } catch {
+  } catch (error) {
+    logUnexpectedError("travel.saveTravelDetails", error);
     return { error: "Você não participa desta viagem." };
   }
 
@@ -65,7 +65,7 @@ export async function saveTravelDetails(
         select: { id: true },
       });
       if (!activeMembership) {
-        throw new Error("Trip membership no longer active.");
+        throw new ExpectedError("Trip membership no longer active.");
       }
 
       await transaction.user.update({
@@ -78,10 +78,10 @@ export async function saveTravelDetails(
       });
 
       const data = {
-        outboundAt: travel.outboundAt ? new Date(`${travel.outboundAt}T12:00:00Z`) : null,
+        outboundAt: travel.outboundAt ? calendarDateToUtcNoon(travel.outboundAt) : null,
         outboundPeriod: travel.outboundPeriod || null,
         outboundOrigin: travel.outboundOrigin || null,
-        returnAt: travel.returnAt ? new Date(`${travel.returnAt}T12:00:00Z`) : null,
+        returnAt: travel.returnAt ? calendarDateToUtcNoon(travel.returnAt) : null,
         returnPeriod: travel.returnPeriod || null,
         returnOrigin: travel.returnOrigin || null,
         transportMode: travel.transportMode || null,
@@ -99,7 +99,8 @@ export async function saveTravelDetails(
         update: data,
       });
     });
-  } catch {
+  } catch (error) {
+    if (!isPrismaError(error, "P2002")) logUnexpectedError("travel.saveTravelDetails", error);
     return { error: "Não foi possível salvar. Confira se o WhatsApp já está cadastrado." };
   }
 

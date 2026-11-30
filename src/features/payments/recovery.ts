@@ -3,16 +3,16 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import type { ActionState } from "@/lib/action-state";
+import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { findAsaasPaymentByReference } from "./asaas";
 
-type RecoveryResult = { error: string; success?: boolean };
-
 export async function recoverCharge(
   tripId: string,
   chargeId: string,
-): Promise<RecoveryResult> {
+): Promise<ActionState> {
   try {
     await requireTripAdmin(tripId);
 
@@ -74,7 +74,8 @@ export async function recoverCharge(
 
     revalidatePath(`/trips/${tripId}/payments`);
     return { error: "", success: true };
-  } catch {
+  } catch (error) {
+    logUnexpectedError("payments.recoverCharge", error);
     return {
       error: "Não foi possível consultar o Asaas. Tente novamente mais tarde.",
     };

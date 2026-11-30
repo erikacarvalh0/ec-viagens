@@ -1,3 +1,4 @@
+import { isPrismaError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 export type GoogleIdentity = {
@@ -42,7 +43,8 @@ export async function authorizeGoogleSignIn(identity: GoogleIdentity): Promise<t
       data: { googleSubject: subject, email, name, emailVerifiedAt: new Date() },
     });
     return true;
-  } catch {
+  } catch (error) {
+    if (!isPrismaError(error, "P2002")) logUnexpectedError("auth.authorizeGoogleSignIn", error);
     return GOOGLE_REDIRECTS.failed;
   }
 }

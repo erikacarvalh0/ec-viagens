@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { reconcileWhatsAppStatuses } from "@/features/notifications/delivery";
 
@@ -71,11 +71,24 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid signature." }, { status: 401 });
   }
 
+  let body: unknown;
   try {
-    const body: unknown = JSON.parse(rawBody);
-    const updated = await reconcileWhatsAppStatuses(body);
-    return Response.json({ updated });
+    body = JSON.parse(rawBody);
   } catch {
     return Response.json({ error: "Unable to process callback." }, { status: 400 });
+  }
+
+  try {
+    const updated = await reconcileWhatsAppStatuses(body);
+    return Response.json({ updated });
+  } catch (error) {
+    // Invalid callbacks should not be retried; transient DB errors should.
+    if (error instanceof Error && error.name === "ZodError") {
+      return Response.json({ error: "Unable to process callback." }, { status: 400 });
+    }
+
+    const requestId = randomUUID();
+    console.warn(JSON.stringify({ event: "whatsapp_reconciliation_failed", requestId, status: 500 }));
+    return Response.json({ error: "Reconciliation failed." }, { status: 500, headers: { "X-Request-Id": requestId } });
   }
 }

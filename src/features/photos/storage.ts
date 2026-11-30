@@ -54,8 +54,8 @@ async function s3Request(method: Method, key: string, bytes?: Uint8Array, conten
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),
     });
-  } catch {
-    throw new Error("S3 request failed.");
+  } catch (error) {
+    throw new Error("S3 request failed.", { cause: error });
   }
 
   if (!response.ok) throw new Error(`S3 returned HTTP ${response.status}.`);

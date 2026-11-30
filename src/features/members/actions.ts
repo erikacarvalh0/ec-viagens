@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { EmailNotVerifiedError } from "@/features/auth/verified-email";
+import type { ActionState } from "@/lib/action-state";
+import { logUnexpectedError } from "@/lib/errors";
 
 import {
   acceptInvitation,
@@ -11,20 +13,16 @@ import {
 } from "./invitations";
 import { changeMemberRole } from "./permissions";
 
-export type MemberActionState = {
-  error: string;
-  invitationUrl?: string;
-};
+export type MemberActionState = ActionState & { invitationUrl?: string };
 
 export async function generateInvitation(
   tripId: string,
-  previous: MemberActionState,
+  _previous: MemberActionState,
 ): Promise<MemberActionState> {
-  void previous;
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
 
   if (!baseUrl) {
-    return { error: "Configure NEXT_PUBLIC_APP_URL before sharing invitations." };
+    return { error: "Configure NEXT_PUBLIC_APP_URL para compartilhar convites." };
   }
 
   try {
@@ -33,8 +31,9 @@ export async function generateInvitation(
     revalidatePath(`/trips/${tripId}/members`);
 
     return { error: "", invitationUrl };
-  } catch {
-    return { error: "Only trip administrators can create invitations." };
+  } catch (error) {
+    logUnexpectedError("members.generateInvitation", error);
+    return { error: "Apenas administradoras podem criar convites nesta viagem." };
   }
 }
 
@@ -42,35 +41,35 @@ export async function updateMemberRole(
   tripId: string,
   memberId: string,
   role: "ADMIN" | "MEMBER",
-  previous: MemberActionState,
+  _previous: MemberActionState,
 ): Promise<MemberActionState> {
-  void previous;
   try {
     await changeMemberRole(tripId, memberId, role);
     revalidatePath(`/trips/${tripId}/members`);
 
     return { error: "" };
-  } catch {
+  } catch (error) {
+    logUnexpectedError("members.updateMemberRole", error);
     return {
-      error: "Unable to change this role. The last administrator cannot be demoted.",
+      error: "Não foi possível alterar o papel. A última administradora não pode deixar de ser admin.",
     };
   }
 }
 
 export async function redeemInvitation(
   token: string,
-  previous: MemberActionState,
+  _previous: MemberActionState,
 ): Promise<MemberActionState> {
-  void previous;
   let tripId: string;
 
   try {
     tripId = await acceptInvitation(token);
   } catch (error) {
+    logUnexpectedError("members.redeemInvitation", error);
     if (error instanceof EmailNotVerifiedError) {
       return { error: "Seu e-mail não foi confirmado. Entre novamente com o Google para aceitar o convite." };
     }
-    return { error: "This invitation has expired, was used, or is invalid." };
+    return { error: "Este convite expirou, já foi usado ou é inválido." };
   }
 
   revalidatePath(`/trips/${tripId}/members`);

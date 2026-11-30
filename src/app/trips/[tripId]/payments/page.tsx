@@ -1,29 +1,19 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { Card } from "@/design-system";
+import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { ChargeForm } from "@/features/payments/ChargeForm";
 import { ReminderButton } from "@/features/notifications/ReminderButton";
 import { RecoveryButton } from "@/features/payments/RecoveryButton";
 import { PaymentPlanForm } from "@/features/payments/PaymentPlanForm";
 import { formatBRL } from "@/features/payments/schema";
 import { prisma } from "@/lib/prisma";
-import { requireUserId } from "@/lib/session";
 
 type PageProps = { params: Promise<{ tripId: string }> };
 
 export default async function TripPaymentsPage({ params }: PageProps) {
   const { tripId } = await params;
-  const userId = await requireUserId();
-
-  const membership = await prisma.tripMember.findUnique({
-    where: { tripId_userId: { tripId, userId } },
-    include: { trip: true },
-  });
-
-  if (!membership) {
-    notFound();
-  }
+  const membership = await getTripMemberOrNotFound(tripId);
 
   const plans = await prisma.paymentPlan.findMany({
     where: { tripId },

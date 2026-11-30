@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import type { ActionState } from "@/lib/action-state";
+import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import {
   responsibilitySchema,
   type ResponsibilityInput,
 } from "./schema";
-
-export type ResponsibilityActionState = { error: string };
 
 async function validateTarget(tripId: string, memberId: string) {
   await requireTripAdmin(tripId);
@@ -21,18 +21,16 @@ async function validateTarget(tripId: string, memberId: string) {
   });
 
   if (!target) {
-    throw new Error("Member not found in this trip.");
+    throw new ExpectedError("Member not found in this trip.");
   }
 }
 
 export async function assignResponsibility(
   tripId: string,
   memberId: string,
-  previous: ResponsibilityActionState,
+  _previous: ActionState,
   input: ResponsibilityInput,
-): Promise<ResponsibilityActionState> {
-  void previous;
-
+): Promise<ActionState> {
   const parsed = responsibilitySchema.safeParse(input);
 
   if (!parsed.success) {
@@ -54,7 +52,8 @@ export async function assignResponsibility(
       },
       update: { description: parsed.data.description },
     });
-  } catch {
+  } catch (error) {
+    logUnexpectedError("responsibilities.assignResponsibility", error);
     return { error: "Apenas administradoras podem atribuir títulos nesta viagem." };
   }
 
@@ -65,11 +64,9 @@ export async function assignResponsibility(
 export async function removeResponsibility(
   tripId: string,
   memberId: string,
-  previous: ResponsibilityActionState,
+  _previous: ActionState,
   title: ResponsibilityInput["title"],
-): Promise<ResponsibilityActionState> {
-  void previous;
-
+): Promise<ActionState> {
   if (!responsibilitySchema.shape.title.safeParse(title).success) {
     return { error: "Título inválido." };
   }
@@ -84,7 +81,8 @@ export async function removeResponsibility(
         member: { tripId },
       },
     });
-  } catch {
+  } catch (error) {
+    logUnexpectedError("responsibilities.removeResponsibility", error);
     return { error: "Não foi possível remover este título." };
   }
 

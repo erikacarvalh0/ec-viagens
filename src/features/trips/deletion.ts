@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 export async function deleteEmptyTrip(tripId: string, confirmation: string) {
@@ -17,7 +18,7 @@ export async function deleteEmptyTrip(tripId: string, confirmation: string) {
       where: { id: actor.id, tripId, role: "ADMIN" },
       select: { id: true },
     });
-    if (!permitted) throw new Error("Administrator permissions required.");
+    if (!permitted) throw new ExpectedError("Administrator permissions required.");
     const [photoCount, chargeCount] = await Promise.all([
       tx.photo.count({ where: { tripId } }),
       tx.charge.count({ where: { plan: { tripId } } }),

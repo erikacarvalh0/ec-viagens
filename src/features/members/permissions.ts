@@ -1,17 +1,44 @@
 import { Prisma } from "@prisma/client";
+import { notFound } from "next/navigation";
 
+import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
-export async function requireTripMember(tripId: string) {
-  const userId = await requireUserId();
-  const member = await prisma.tripMember.findUnique({
+/** The user's membership in a trip (with the trip), or null when they are not a member. */
+export function findTripMembership(tripId: string, userId: string) {
+  return prisma.tripMember.findUnique({
     where: { tripId_userId: { tripId, userId } },
     include: { trip: true },
   });
+}
+
+/**
+ * For pages: the signed-in user's membership in a trip. Renders the 404 page
+ * when they are not a member, or not an administrator when `adminOnly` is set,
+ * so pages do not reveal which trips exist.
+ */
+export async function getTripMemberOrNotFound(
+  tripId: string,
+  { adminOnly = false }: { adminOnly?: boolean } = {},
+) {
+  const userId = await requireUserId();
+  const member = await findTripMembership(tripId, userId);
+
+  if (!member || (adminOnly && member.role !== "ADMIN")) {
+    notFound();
+  }
+
+  return member;
+}
+
+/** For server actions: like getTripMemberOrNotFound, but throws instead of rendering a page. */
+export async function requireTripMember(tripId: string) {
+  const userId = await requireUserId();
+  const member = await findTripMembership(tripId, userId);
 
   if (!member) {
-    throw new Error("Trip not found or access denied.");
+    throw new ExpectedError("Trip not found or access denied.");
   }
 
   return member;
@@ -21,7 +48,7 @@ export async function requireTripAdmin(tripId: string) {
   const member = await requireTripMember(tripId);
 
   if (member.role !== "ADMIN") {
-    throw new Error("Administrator permissions required.");
+    throw new ExpectedError("Administrator permissions required.");
   }
 
   return member;
@@ -41,7 +68,7 @@ export async function changeMemberRole(
       });
 
       if (!target) {
-        throw new Error("Member not found.");
+        throw new ExpectedError("Member not found.");
       }
 
       // Recheck the actor within the transaction to avoid stale permissions.
@@ -50,7 +77,7 @@ export async function changeMemberRole(
       });
 
       if (currentActor?.role !== "ADMIN") {
-        throw new Error("Administrator permissions required.");
+        throw new ExpectedError("Administrator permissions required.");
       }
 
       if (target.role === nextRole) {
@@ -63,7 +90,7 @@ export async function changeMemberRole(
         });
 
         if (adminCount <= 1) {
-          throw new Error("A trip must have at least one administrator.");
+          throw new ExpectedError("A trip must have at least one administrator.");
         }
       }
 

@@ -5,6 +5,7 @@ import { photosEnabled } from "./availability";
 import { revalidatePath } from "next/cache";
 
 import { requireTripMember } from "@/features/members/permissions";
+import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { deletePrivatePhoto } from "./storage";
@@ -39,7 +40,8 @@ export async function deleteTripPhoto(tripId: string, photoId: string) {
 
     revalidatePath(`/trips/${tripId}/photos`);
     return { error: "", success: true };
-  } catch {
+  } catch (error) {
+    logUnexpectedError("photos.deleteTripPhoto", error);
     return { error: "Não foi possível excluir a foto." };
   }
 }

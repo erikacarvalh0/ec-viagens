@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ExpectedError } from "@/lib/errors";
+
 const mocks = vi.hoisted(() => ({
   admin: vi.fn(),
   findFirst: vi.fn(),
@@ -57,7 +59,7 @@ describe("payment reminder scheduling", () => {
   });
 
   it("blocks non-admin users", async () => {
-    mocks.admin.mockRejectedValue(new Error("Forbidden"));
+    mocks.admin.mockRejectedValue(new ExpectedError("Forbidden"));
 
     const result = await schedulePaymentReminder("trip-1", "charge-1");
 

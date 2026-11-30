@@ -4,29 +4,28 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import type { ActionState } from "@/lib/action-state";
+import { calendarDateToUtcNoon } from "@/lib/dates";
+import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { createAsaasCustomer, createAsaasPayment } from "./asaas";
-
-export type ChargeActionState = { error: string; success?: boolean };
 
 const chargeInputSchema = z.object({
   planId: z.string().min(1),
   memberId: z.string().min(1),
   dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 }).refine((input) => {
-  const date = new Date(`${input.dueAt}T12:00:00Z`);
+  const date = calendarDateToUtcNoon(input.dueAt);
   return !Number.isNaN(date.getTime()) &&
     date.toISOString().slice(0, 10) === input.dueAt;
 }, { path: ["dueAt"], message: "Data de vencimento inválida." });
 
 export async function issueCharge(
   tripId: string,
-  previous: ChargeActionState,
+  _previous: ActionState,
   formData: FormData,
-): Promise<ChargeActionState> {
-  void previous;
-
+): Promise<ActionState> {
   const parsed = chargeInputSchema.safeParse({
     planId: formData.get("planId"),
     memberId: formData.get("memberId"),
@@ -60,7 +59,7 @@ export async function issueCharge(
         paymentPlanId: plan.id,
         memberId: member.id,
         amountCents: plan.amountCents,
-        dueAt: new Date(`${parsed.data.dueAt}T12:00:00Z`),
+        dueAt: calendarDateToUtcNoon(parsed.data.dueAt),
         status: "PENDING",
       },
     });
@@ -83,7 +82,8 @@ export async function issueCharge(
         paymentUrl: payment.invoiceUrl,
       },
     });
-  } catch {
+  } catch (error) {
+    logUnexpectedError("payments.issueCharge", error);
     return {
       error: "Não foi possível emitir a cobrança. Verifique a configuração do Asaas e as cobranças pendentes antes de tentar novamente.",
     };

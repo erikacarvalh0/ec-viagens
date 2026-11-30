@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { requireVerifiedEmail } from "@/features/auth/verified-email";
+import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
@@ -15,7 +16,7 @@ function hashToken(token: string): string {
 export async function createInvitation(tripId: string) {
   const membership = await requireTripAdmin(tripId);
   if (membership.trip?.archivedAt) {
-    throw new Error("Archived trips cannot accept new invitations.");
+    throw new ExpectedError("Archived trips cannot accept new invitations.");
   }
 
   const token = randomBytes(32).toString("hex");
@@ -52,11 +53,11 @@ export async function acceptInvitation(token: string) {
     invitation.status !== "PENDING" ||
     invitation.expiresAt <= new Date()
   ) {
-    throw new Error("This invitation is invalid or expired.");
+    throw new ExpectedError("This invitation is invalid or expired.");
   }
 
   if (invitation.trip?.archivedAt) {
-    throw new Error("Archived trips cannot accept new invitations.");
+    throw new ExpectedError("Archived trips cannot accept new invitations.");
   }
 
   // Only confirmed addresses may join a trip and receive its charges.
@@ -71,7 +72,7 @@ export async function acceptInvitation(token: string) {
         select: { archivedAt: true },
       });
       if (!trip || trip.archivedAt) {
-        throw new Error("Archived trips cannot accept new invitations.");
+        throw new ExpectedError("Archived trips cannot accept new invitations.");
       }
     }
 
@@ -85,7 +86,7 @@ export async function acceptInvitation(token: string) {
     });
 
     if (claimed.count !== 1) {
-      throw new Error("This invitation has already been used.");
+      throw new ExpectedError("This invitation has already been used.");
     }
 
     await transaction.tripMember.upsert({

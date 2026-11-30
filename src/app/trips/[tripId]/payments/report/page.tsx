@@ -1,27 +1,17 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { Card } from "@/design-system";
+import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { buildFinancialReport } from "@/features/payments/report";
 import { financialReportCsv } from "@/features/payments/export";
 import { formatBRL } from "@/features/payments/schema";
 import { prisma } from "@/lib/prisma";
-import { requireUserId } from "@/lib/session";
 
 type PageProps = { params: Promise<{ tripId: string }> };
 
 export default async function TripFinancialReportPage({ params }: PageProps) {
   const { tripId } = await params;
-  const userId = await requireUserId();
-
-  const membership = await prisma.tripMember.findUnique({
-    where: { tripId_userId: { tripId, userId } },
-    include: { trip: true },
-  });
-
-  if (!membership || membership.role !== "ADMIN") {
-    notFound();
-  }
+  const membership = await getTripMemberOrNotFound(tripId, { adminOnly: true });
 
   const [charges, members] = await Promise.all([
     prisma.charge.findMany({

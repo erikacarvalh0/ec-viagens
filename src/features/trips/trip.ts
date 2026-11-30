@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { calendarDateToUtcNoon } from "@/lib/dates";
+
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
@@ -51,6 +53,17 @@ export const tripDraftSchema = z
 
 export type TripDraft = z.infer<typeof tripDraftSchema>;
 
+/** Maps a validated draft to the trip columns it controls (empty fields become null). */
+export function tripDraftToData(draft: TripDraft) {
+  return {
+    name: draft.name,
+    startsAt: draft.startsAt ? calendarDateToUtcNoon(draft.startsAt) : null,
+    endsAt: draft.endsAt ? calendarDateToUtcNoon(draft.endsAt) : null,
+    locationName: draft.locationName || null,
+    mapUrl: draft.mapUrl || null,
+  };
+}
+
 export type Trip = TripDraft & {
   id: string;
   createdAt: string;
@@ -59,7 +72,7 @@ export type Trip = TripDraft & {
 
 export function formatTripDates(trip: Trip): string {
   function formatDate(value: string): string {
-    return new Date(`${value}T12:00:00Z`).toLocaleDateString("pt-BR", {
+    return calendarDateToUtcNoon(value).toLocaleDateString("pt-BR", {
       day: "2-digit",
       month: "short",
       year: "numeric",

@@ -1,11 +1,12 @@
 import { photosEnabled } from "@/features/photos/availability";
 import { randomUUID } from "node:crypto";
 
-import { requireTripMember } from "@/features/members/permissions";
+import { findTripMembership } from "@/features/members/permissions";
 import { deletePrivatePhoto, uploadPrivatePhoto } from "@/features/photos/storage";
 import { optimizePhoto } from "@/features/photos/optimization";
 import { MAX_PHOTO_BYTES, validatePhotoUpload } from "@/features/photos/validation";
 import { auth } from "@/lib/auth";
+import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -15,13 +16,10 @@ type Context = { params: Promise<{ tripId: string }> };
 export async function POST(request: Request, context: Context) {
   if (!photosEnabled()) return new Response("Not found", { status: 404 });
   const { tripId } = await context.params;
-  if (!(await auth())?.user?.id) return new Response("Unauthorized", { status: 401 });
-  let member: Awaited<ReturnType<typeof requireTripMember>>;
-  try {
-    member = await requireTripMember(tripId);
-  } catch {
-    return Response.json({ error: "Acesso negado." }, { status: 403 });
-  }
+  const userId = (await auth())?.user?.id;
+  if (!userId) return new Response("Unauthorized", { status: 401 });
+  const member = await findTripMembership(tripId, userId);
+  if (!member) return Response.json({ error: "Acesso negado." }, { status: 403 });
 
   const declaredSize = Number(request.headers.get("content-length") ?? 0);
   if (declaredSize > MAX_PHOTO_BYTES + 4096) {
@@ -67,9 +65,9 @@ export async function POST(request: Request, context: Context) {
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  let contentType: string;
   try {
-    contentType = validatePhotoUpload(bytes, file.type);
+    // Rejects anything that is not a real JPEG or PNG; the stored copy is re-encoded below.
+    validatePhotoUpload(bytes, file.type);
   } catch {
     return Response.json({ error: "Envie uma imagem JPEG ou PNG válida." }, { status: 400 });
   }
@@ -98,7 +96,8 @@ export async function POST(request: Request, context: Context) {
       },
     });
     return Response.json({ id: photo.id }, { status: 201 });
-  } catch {
+  } catch (error) {
+    logUnexpectedError("api.photos.upload", error);
     // Best-effort cleanup, including PUT requests whose outcome was uncertain.
     if (attemptedThumbnail) await deletePrivatePhoto(thumbnailKey).catch(() => undefined);
     if (attemptedOriginal) await deletePrivatePhoto(key).catch(() => undefined);

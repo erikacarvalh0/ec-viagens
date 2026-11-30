@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { tripDraftSchema } from "./trip";
+import { tripDraftSchema, tripDraftToData } from "./trip";
 
 const draft = {
   name: "Encontrão 2027",
@@ -39,5 +39,17 @@ describe("trip validation", () => {
         mapUrl: "http://example.com/map",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("trip draft mapping", () => {
+  it("stores dates at noon UTC and empty optional fields as null", () => {
+    expect(tripDraftToData({ ...draft, startsAt: "", locationName: "" })).toEqual({
+      name: "Encontrão 2027",
+      startsAt: null,
+      endsAt: new Date("2027-01-15T12:00:00Z"),
+      locationName: null,
+      mapUrl: null,
+    });
   });
 });

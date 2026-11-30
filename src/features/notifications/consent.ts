@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
@@ -38,7 +39,8 @@ export async function updateReminderConsent(consent: boolean) {
     }
     revalidatePath("/settings/notifications");
     return { error: "", success: true };
-  } catch {
+  } catch (error) {
+    logUnexpectedError("notifications.updateReminderConsent", error);
     return { error: "Não foi possível atualizar sua preferência." };
   }
 }

@@ -1,3 +1,4 @@
+import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { sendPaymentReminderTemplate } from "./whatsapp";
@@ -71,7 +72,8 @@ export async function dispatchDuePaymentReminders() {
         },
       });
       processed++;
-    } catch {
+    } catch (error) {
+      logUnexpectedError("notifications.dispatchDuePaymentReminders", error);
       // Unknown delivery outcome. Require manual reconciliation before retry.
       await prisma.notification.update({
         where: { id: notification.id },
