@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ExternalServiceError } from "@/lib/errors";
+
 import { createAsaasCustomer, createAsaasPayment } from "./asaas";
 
 afterEach(() => {
@@ -12,7 +14,7 @@ describe("Asaas API client", () => {
     vi.stubEnv("ASAAS_API_KEY", "");
 
     await expect(
-      createAsaasCustomer({ name: "Ana", email: "ana@example.com" }),
+      createAsaasCustomer({ name: "Ana", email: "ana@example.com", cpfCnpj: "52998224725" }),
     ).rejects.toThrow("ASAAS_API_KEY");
   });
 
@@ -28,9 +30,15 @@ describe("Asaas API client", () => {
     const id = await createAsaasCustomer({
       name: "Ana",
       email: "ana@example.com",
+      cpfCnpj: "52998224725",
     });
 
     expect(id).toBe("cus_123");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      name: "Ana",
+      email: "ana@example.com",
+      cpfCnpj: "52998224725",
+    });
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api-sandbox.asaas.com/v3/customers",
       expect.objectContaining({
@@ -61,5 +69,35 @@ describe("Asaas API client", () => {
         externalReference: "charge-a",
       }),
     );
+  });
+
+  it("reports the HTTP status and Asaas error codes without their descriptions", async () => {
+    vi.stubEnv("ASAAS_API_KEY", "test-key");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        errors: [{ code: "invalid_cpfCnpj", description: "O CPF 529.982.247-25 é inválido." }],
+      }),
+    }));
+
+    const error = await createAsaasCustomer({ name: "Ana", email: "ana@example.com", cpfCnpj: "52998224725" })
+      .catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ExternalServiceError);
+    expect((error as ExternalServiceError).details).toEqual({ status: 400, codes: ["invalid_cpfCnpj"] });
+    expect(JSON.stringify((error as ExternalServiceError).details)).not.toContain("529");
+  });
+
+  it("still reports the status when the error body is not JSON", async () => {
+    vi.stubEnv("ASAAS_API_KEY", "test-key");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => { throw new SyntaxError("Unexpected token"); },
+    }));
+
+    await expect(createAsaasCustomer({ name: "Ana", email: "ana@example.com", cpfCnpj: "52998224725" }))
+      .rejects.toMatchObject({ details: { status: 401, codes: [] } });
   });
 });

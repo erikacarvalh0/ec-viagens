@@ -10,6 +10,18 @@ export class ExpectedError extends Error {
   override name = "ExpectedError";
 }
 
+/**
+ * A failure reported by an external API. `details` is logged, so it must only
+ * hold non-personal data: the HTTP status and the provider's error codes.
+ */
+export class ExternalServiceError extends Error {
+  override name = "ExternalServiceError";
+
+  constructor(message: string, readonly details: { status?: number; codes?: string[] } = {}) {
+    super(message);
+  }
+}
+
 export function isPrismaError(error: unknown, code: string): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
 }
@@ -33,6 +45,7 @@ export function logUnexpectedError(context: string, error: unknown): void {
     context,
     name: error instanceof Error ? error.name : typeof error,
     code: error instanceof Prisma.PrismaClientKnownRequestError ? error.code : undefined,
+    details: error instanceof ExternalServiceError ? error.details : undefined,
     stack: error instanceof Error
       ? error.stack?.split("\n").slice(1, 6).map((line) => line.trim())
       : undefined,

@@ -1,6 +1,10 @@
+import { ExternalServiceError } from "@/lib/errors";
+
 type CustomerInput = {
   name: string;
   email: string;
+  /** 11 digits; required by Asaas. */
+  cpfCnpj: string;
 };
 
 type PaymentInput = {
@@ -11,6 +15,22 @@ type PaymentInput = {
 };
 
 type PaymentResponse = { id: string; invoiceUrl: string };
+
+/**
+ * Asaas error bodies look like `{ errors: [{ code, description }] }`. Only the
+ * codes are kept: descriptions can echo submitted data such as a CPF.
+ */
+async function asaasErrorCodes(response: Response): Promise<string[]> {
+  try {
+    const body = (await response.json()) as { errors?: Array<{ code?: unknown }> };
+    return (body.errors ?? [])
+      .map((error) => error.code)
+      .filter((code): code is string => typeof code === "string")
+      .slice(0, 5);
+  } catch {
+    return [];
+  }
+}
 
 async function asaasPost<T>(path: string, body: object): Promise<T> {
   const apiKey = process.env.ASAAS_API_KEY;
@@ -40,7 +60,10 @@ async function asaasPost<T>(path: string, body: object): Promise<T> {
   }
 
   if (!response.ok) {
-    throw new Error(`Asaas API request failed (HTTP ${response.status}).`);
+    throw new ExternalServiceError(`Asaas API request failed (HTTP ${response.status}).`, {
+      status: response.status,
+      codes: await asaasErrorCodes(response),
+    });
   }
 
   return (await response.json()) as T;
@@ -100,7 +123,10 @@ export async function findAsaasPaymentByReference(reference: string) {
   }
 
   if (!response.ok) {
-    throw new Error(`Asaas payment lookup failed (HTTP ${response.status}).`);
+    throw new ExternalServiceError(`Asaas payment lookup failed (HTTP ${response.status}).`, {
+      status: response.status,
+      codes: await asaasErrorCodes(response),
+    });
   }
 
   const result = (await response.json()) as { data?: AsaasPaymentLookup[] };

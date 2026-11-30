@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { notFound, redirect } from "next/navigation";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ExpectedError, isPrismaError, logUnexpectedError } from "./errors";
+import { ExpectedError, ExternalServiceError, isPrismaError, logUnexpectedError } from "./errors";
 
 function caught(fn: () => never): unknown {
   try {
@@ -36,6 +36,22 @@ describe("logUnexpectedError", () => {
       code: "P2002",
     });
     expect(JSON.stringify(event)).not.toContain("11999990000");
+  });
+
+  it("logs the status and codes of external service errors", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    logUnexpectedError(
+      "payments.issueCharge",
+      new ExternalServiceError("Asaas rejected 529.982.247-25", { status: 400, codes: ["invalid_cpfCnpj"] }),
+    );
+
+    const event = JSON.parse(String(log.mock.calls[0][0]));
+    expect(event).toMatchObject({
+      name: "ExternalServiceError",
+      details: { status: 400, codes: ["invalid_cpfCnpj"] },
+    });
+    expect(JSON.stringify(event)).not.toContain("529.982.247-25");
   });
 
   it("does not log expected errors", () => {

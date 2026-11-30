@@ -38,6 +38,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     adminId = admin.id;
     const participant = await prisma.user.create({ data: {
       name: "Finance Participant", email: `participant-${suffix}@example.test`, googleSubject: `google-participant-${suffix}`,
+      cpf: "52998224725",
     } });
     participantId = participant.id;
     const trip = await prisma.trip.create({ data: { name: "Finance integration" } });
@@ -70,7 +71,9 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
       expect(init?.headers).toMatchObject({ access_token: "integration-test-key" });
       const body = JSON.parse(String(init?.body));
       if (String(url) === "https://api-sandbox.asaas.com/v3/customers") {
-        expect(body).toEqual({ name: "Finance Participant", email: `participant-${suffix}@example.test` });
+        expect(body).toEqual({
+          name: "Finance Participant", email: `participant-${suffix}@example.test`, cpfCnpj: "52998224725",
+        });
         return Response.json({ id: `cus_${suffix}` });
       }
       expect(String(url)).toBe("https://api-sandbox.asaas.com/v3/payments");
@@ -91,6 +94,8 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     expect(await issueCharge(tripId, { error: "" }, form)).toEqual({ error: "", success: true });
     expect(revalidatePath).toHaveBeenCalledWith(`/trips/${tripId}/payments`);
     expect(provider).toHaveBeenCalledTimes(2);
+    await expect(prisma.user.findUniqueOrThrow({ where: { id: participantId } }))
+      .resolves.toMatchObject({ asaasCustomerId: `cus_${suffix}` });
     const charge = await prisma.charge.findUniqueOrThrow({ where: { asaasPaymentId: paymentId } });
     expect(charge.paymentUrl).toBe(paymentUrl);
 

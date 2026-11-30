@@ -32,7 +32,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
   const participants = membership.role === "ADMIN"
     ? await prisma.tripMember.findMany({
         where: { tripId },
-        select: { id: true, user: { select: { name: true } } },
+        select: { id: true, user: { select: { name: true, cpf: true } } },
         orderBy: { user: { name: "asc" } },
       })
     : [];
@@ -55,7 +55,11 @@ export default async function TripPaymentsPage({ params }: PageProps) {
         <ChargeForm
           tripId={tripId}
           plans={plans.map((plan) => ({ id: plan.id, name: plan.name }))}
-          members={participants.map((member) => ({ id: member.id, name: member.user.name }))}
+          members={participants.map((member) => ({
+            id: member.id,
+            name: member.user.name,
+            hasCpf: Boolean(member.user.cpf),
+          }))}
         />
       )}
 

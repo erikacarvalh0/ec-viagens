@@ -63,6 +63,10 @@ model User {
   state       String?
   whatsapp    String?      @unique
   paymentReminderConsentAt DateTime?
+  /// 11 digits, no punctuation. Asaas requires it to create the customer for a charge.
+  cpf String?
+  /// Asaas customer reused across charges; cleared when the CPF changes.
+  asaasCustomerId String? @unique
   memberships TripMember[]
   photos      Photo[]
   emailVerifiedAt DateTime?
