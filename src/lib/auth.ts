@@ -70,7 +70,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           googleSubject: account.providerAccountId,
           email,
           name: typeof profile.name === "string" && profile.name.trim() ? profile.name : email,
-          passwordHash: "",
           emailVerifiedAt: new Date(),
         } });
         return true;

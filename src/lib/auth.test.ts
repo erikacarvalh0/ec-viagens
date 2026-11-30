@@ -8,12 +8,13 @@ import { prisma } from "@/lib/prisma";
 vi.mock("next-auth", () => ({ default: vi.fn(() => ({})) }));
 vi.mock("next-auth/providers/credentials", () => ({ default: vi.fn((config) => config) }));
 vi.mock("@/lib/password", () => ({ verifyPassword: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: vi.fn() } } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: vi.fn(), create: vi.fn() } } }));
 
 import "./auth";
 
 const authorize = vi.mocked(Credentials).mock.calls[0][0].authorize!;
 const jwtCallback = (vi.mocked(NextAuth).mock.calls[0][0] as NextAuthConfig).callbacks!.jwt!;
+const signInCallback = (vi.mocked(NextAuth).mock.calls[0][0] as NextAuthConfig).callbacks!.signIn!;
 const request = new Request("https://example.com/api/auth/callback/credentials");
 
 describe("credentials input bounds", () => {
@@ -84,5 +85,21 @@ describe("session revocation", () => {
 
   it("rejects tokens without an authenticated user id", async () => {
     expect(await jwtCallback({ token: { sessionVersion: 1 }, trigger: "update" } as never)).toBeNull();
+  });
+});
+
+describe("Google account creation", () => {
+  it("creates Google-only users without a password hash", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.user.create).mockResolvedValue({} as never);
+
+    await expect(signInCallback({
+      account: { provider: "google", providerAccountId: "google-sub-1" },
+      profile: { email: "Ana@Example.com", email_verified: true, name: "Ana" },
+    } as never)).resolves.toBe(true);
+
+    const data = vi.mocked(prisma.user.create).mock.calls[0][0].data;
+    expect(data).toMatchObject({ googleSubject: "google-sub-1", email: "ana@example.com" });
+    expect(data).not.toHaveProperty("passwordHash");
   });
 });

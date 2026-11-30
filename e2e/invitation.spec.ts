@@ -14,7 +14,7 @@ test("only one of two authenticated users can redeem an invitation", async ({ br
   const token = randomBytes(32).toString("hex");
   const pages = await Promise.all(emails.map(() => browser.newPage()));
   try {
-    await db.invitation.create({ data: { tripId: trip.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 600000), whatsapp: "" } });
+    await db.invitation.create({ data: { tripId: trip.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 600000) } });
     for (const [i, page] of pages.entries()) {
       const base = "http://127.0.0.1:3100";
       await page.goto(base + "/register");
