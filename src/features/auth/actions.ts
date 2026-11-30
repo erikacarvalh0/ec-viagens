@@ -1,7 +1,7 @@
 "use server";
 
 import { Prisma } from "@prisma/client";
-import { AuthError } from "next-auth";
+import { AuthError, CredentialsSignin } from "next-auth";
 import { redirect } from "next/navigation";
 
 import { signIn, signOut } from "@/lib/auth";
@@ -82,6 +82,10 @@ export async function login(
       redirect: false,
     });
   } catch (error) {
+    if (error instanceof CredentialsSignin && error.code === "rate_limited") {
+      return { error: "Muitas tentativas de login. Aguarde 15 minutos e tente novamente." };
+    }
+
     if (error instanceof AuthError) {
       return { error: "E-mail ou senha inválidos." };
     }

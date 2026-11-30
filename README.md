@@ -20,7 +20,7 @@ Generate a local secret with `openssl rand -base64 32`. Never commit secrets.
 
 ## Available functionality
 
-- Email/password registration, login, authenticated sessions and profile editing.
+- Email/password registration, rate-limited login, authenticated sessions and profile editing.
 - Signup email verification with single-use links and authenticated resend.
 - Member-only trips, admin editing, safe empty-trip deletion, archive/restore.
 - Active and archived trip history; membership and historical access are retained.
@@ -55,7 +55,7 @@ necessary before production.
 
 ## Production readiness backlog
 
-- Public password reset requests and broader rate limiting.
+- Public password reset requests (login attempts are already rate limited; see `docs/login-rate-limit.md`).
 - Database-backed integration tests and browser E2E coverage.
 - Security, privacy/LGPD and authorization audit.
 - Observability, production deployment and operations documentation.
