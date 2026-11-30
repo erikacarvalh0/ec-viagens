@@ -1,0 +1,43 @@
+// Design tokens, element defaults and typography shared by every screen.
+
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap");
+
+:root {
+  --app-bg: #fbfaff;
+  --app-ink: #292635;
+  --app-muted: #827e91;
+  --app-line: #eae7f2;
+  --app-danger: #b12b54;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font-family: "DM Sans", sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.eyebrow {
+  color: var(--ec-primary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.7px;
+}
+
+.muted {
+  color: var(--app-muted);
+  font-size: 13px;
+}
