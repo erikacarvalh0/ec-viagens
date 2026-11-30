@@ -12,42 +12,24 @@ export const GOOGLE_REDIRECTS = {
   unverified: "/login?error=GoogleUnverified",
   emailInUse: "/login?error=GoogleEmailInUse",
   failed: "/login?error=GoogleFailed",
-  linkInUse: "/settings/profile?google=in-use",
-  linkFailed: "/settings/profile?google=failed",
 } as const;
 
 /**
  * Decides whether a Google sign-in may proceed. Returns true to continue or a
  * redirect path to refuse.
  *
- * - A known Google subject signs in to its linked account.
- * - With an explicit link intent from a signed-in user (`linkUserId`), the
- *   subject is attached to that account.
- * - Otherwise a new account is created, but an existing account with the same
- *   email is never linked silently: its owner must link from "Meu perfil".
+ * - A known Google subject signs in to its account.
+ * - Otherwise a new account is created. An existing account with the same
+ *   email but no Google identity is never taken over by email alone.
  */
-export async function authorizeGoogleSignIn(
-  identity: GoogleIdentity,
-  linkUserId: string | null,
-): Promise<true | string> {
+export async function authorizeGoogleSignIn(identity: GoogleIdentity): Promise<true | string> {
   const { subject } = identity;
   if (identity.emailVerified !== true || typeof identity.email !== "string" || !subject) {
-    return linkUserId ? GOOGLE_REDIRECTS.linkFailed : GOOGLE_REDIRECTS.unverified;
+    return GOOGLE_REDIRECTS.unverified;
   }
 
   const linked = await prisma.user.findUnique({ where: { googleSubject: subject }, select: { id: true } });
-  if (linked) {
-    if (linkUserId && linked.id !== linkUserId) return GOOGLE_REDIRECTS.linkInUse;
-    return true;
-  }
-
-  if (linkUserId) {
-    const attached = await prisma.user.updateMany({
-      where: { id: linkUserId, googleSubject: null },
-      data: { googleSubject: subject },
-    }).catch(() => ({ count: 0 }));
-    return attached.count === 1 ? true : GOOGLE_REDIRECTS.linkFailed;
-  }
+  if (linked) return true;
 
   const email = identity.email.trim().toLowerCase();
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {

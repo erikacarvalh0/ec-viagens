@@ -545,24 +545,7 @@ button {
   color: var(--ec-primary);
 }
 
-.auth-form {
-  display: grid;
-  gap: 12px;
-  margin: 24px 0;
-}
-
-.auth-form label {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.auth-form p {
-  color: #b12b54;
-  font-size: 12px;
-}
-
-.auth-card > p[role="alert"],
-.google-account p[role="alert"] {
+.auth-card > p[role="alert"] {
   color: #b12b54;
 }
 
@@ -592,27 +575,6 @@ button {
 .auth-google__button:focus-visible {
   outline: 2px solid var(--ec-primary);
   outline-offset: 2px;
-}
-
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 20px 0 0;
-}
-
-.auth-divider::before,
-.auth-divider::after {
-  flex: 1;
-  height: 1px;
-  background: var(--app-line);
-  content: "";
-}
-
-.google-account {
-  display: grid;
-  gap: 8px;
-  margin: 24px 0;
 }
 
 .dashboard-actions {

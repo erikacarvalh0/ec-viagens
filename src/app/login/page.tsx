@@ -6,8 +6,8 @@ import { googleSignInEnabled } from "@/features/auth/google";
 export default function LoginPage() {
   return (
     <main className="auth-page">
-      <Suspense fallback={<p>Carregando formulário...</p>}>
-        <AuthForm googleEnabled={googleSignInEnabled()} mode="login" />
+      <Suspense fallback={<p>Carregando...</p>}>
+        <AuthForm googleEnabled={googleSignInEnabled()} />
       </Suspense>
     </main>
   );

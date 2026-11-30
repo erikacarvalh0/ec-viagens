@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { Card } from "@/design-system";
 import { AcceptInvitation } from "@/features/members/AcceptInvitation";
-import { isEmailVerified } from "@/features/auth/verified-email";
+import { loginHref } from "@/features/auth/redirects";
 import { getInvitation } from "@/features/members/invitations";
 import { auth } from "@/lib/auth";
 
@@ -25,7 +25,6 @@ export default async function InvitationPage({ params }: PageProps) {
 
   const session = await auth();
   const userId = session?.user?.id;
-  const verified = userId ? await isEmailVerified(userId) : false;
 
   return (
     <main className="auth-page">
@@ -34,23 +33,12 @@ export default async function InvitationPage({ params }: PageProps) {
         <h1>Você foi convidada ♡</h1>
         <p>Participe da viagem {invitation.trip.name}.</p>
 
-        {userId && verified ? (
+        {userId ? (
           <AcceptInvitation token={token} />
-        ) : userId ? (
-          <p role="status">
-            Confirme seu e-mail para aceitar o convite. Abra o link que enviamos
-            ou <Link href="/settings/profile">reenvie a confirmação em Meu perfil</Link>,
-            depois volte a este convite.
-          </p>
         ) : (
           <p>
-            <Link href={`/login?callbackUrl=${encodeURIComponent(
-              `/invite/${token}`,
-            )}`}>
-              Entre na sua conta
-            </Link>{" "}
-            para aceitar o convite. Ainda não tem uma conta?{" "}
-            <Link href={`/register?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`}>Cadastre-se</Link>.
+            <Link href={loginHref(`/invite/${token}`)}>Entre com sua conta Google</Link>{" "}
+            para aceitar o convite. Se for sua primeira vez, a conta é criada na hora.
           </p>
         )}
       </Card>

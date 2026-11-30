@@ -1,14 +1,13 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 
-import { AuthForm } from "@/features/auth/AuthForm";
-import { googleSignInEnabled } from "@/features/auth/google";
+import { loginHref } from "@/features/auth/redirects";
 
-export default function RegisterPage() {
-  return (
-    <main className="auth-page">
-      <Suspense fallback={<p>Carregando formulário...</p>}>
-        <AuthForm googleEnabled={googleSignInEnabled()} mode="register" />
-      </Suspense>
-    </main>
-  );
+/** Accounts are created on the first Google sign-in; old links land on /login. */
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackUrl?: string | string[] }>;
+}) {
+  const { callbackUrl } = await searchParams;
+  redirect(loginHref(typeof callbackUrl === "string" ? callbackUrl : ""));
 }

@@ -68,7 +68,7 @@ export async function redeemInvitation(
     tripId = await acceptInvitation(token);
   } catch (error) {
     if (error instanceof EmailNotVerifiedError) {
-      return { error: "Confirme seu e-mail antes de aceitar o convite. Você pode reenviar a confirmação em Meu perfil." };
+      return { error: "Seu e-mail não foi confirmado. Entre novamente com o Google para aceitar o convite." };
     }
     return { error: "This invitation has expired, was used, or is invalid." };
   }
