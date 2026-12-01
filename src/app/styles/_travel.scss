@@ -47,3 +47,16 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+// The legs offered, under "Ofereço carona".
+.travel-form fieldset.travel-form__legs {
+  gap: 10px;
+  margin: -4px 0 0 26px;
+  padding: 12px 14px;
+  border-style: dashed;
+}
+
+.travel-form__legs legend {
+  font-size: 13px;
+  font-weight: 600;
+}

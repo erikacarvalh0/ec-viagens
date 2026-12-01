@@ -79,6 +79,47 @@ test("the travel form validates each field on blur and fills in the origins", as
   }
 });
 
+test("offering a ride asks which legs, without an error before there is a chance to answer", async ({ page, context }) => {
+  const db = e2eDatabase();
+  const user = await signInAs(context, db, "travel-offer", "Olga Oferece");
+  const trip = await db.trip.create({ data: { name: "Ride offer E2E", slug: `ride-offer-e2e-${randomUUID()}` } });
+  try {
+    // An admin, so the other fields may stay blank.
+    await db.tripMember.create({ data: { tripId: trip.id, userId: user.id, role: "ADMIN" } });
+    await page.goto(`/trips/${trip.slug}/travel`);
+    const legs = page.getByRole("group", { name: "Em quais trechos?" });
+    const error = page.getByText("Escolha pelo menos um trecho para oferecer carona.");
+    await expect(legs).toHaveCount(0);
+
+    await page.getByLabel("Ofereço carona", { exact: true }).check();
+    await expect(legs.getByLabel("Na ida")).toBeVisible();
+    // Moving on from the checkbox is not an error yet.
+    await page.getByLabel("Quero compartilhar Uber").check();
+    await expect(error).toHaveCount(0);
+
+    // Saving without a leg is.
+    await page.getByRole("button", { name: "Salvar informações" }).click();
+    await expect(error).toBeVisible();
+    expect(await db.travelInfo.count({ where: { member: { userId: user.id } } })).toBe(0);
+
+    await legs.getByLabel("Na volta").check();
+    await expect(error).toHaveCount(0);
+    await page.getByRole("button", { name: "Salvar informações" }).click();
+    await expect(page.getByText("Informações salvas!")).toBeVisible();
+    await expect.poll(() => db.travelInfo.findFirst({
+      where: { member: { userId: user.id } },
+      select: { offersRide: true, rideOutbound: true, rideReturn: true },
+    })).toEqual({ offersRide: true, rideOutbound: false, rideReturn: true });
+
+    await page.getByLabel("Ofereço carona", { exact: true }).uncheck();
+    await expect(legs).toHaveCount(0);
+  } finally {
+    await db.trip.delete({ where: { id: trip.id } });
+    await db.user.delete({ where: { id: user.id } });
+    await db.$disconnect();
+  }
+});
+
 test("ride lists show the person's own choices and, to admins, everyone's", async ({ browser }) => {
   test.setTimeout(60000);
   const db = e2eDatabase();
