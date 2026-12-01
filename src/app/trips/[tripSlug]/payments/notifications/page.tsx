@@ -9,8 +9,8 @@ type PageProps = { params: Promise<{ tripSlug: string }> };
 
 const labels: Record<string, string> = {
   PENDING: "Agendado",
-  PROCESSING: "Em processamento",
-  SENT: "Aceito pela Meta",
+  PROCESSING: "Em envio",
+  SENT: "Enviado",
   DELIVERED: "Entregue",
   READ: "Lido",
   CANCELLED: "Cancelado",
@@ -45,10 +45,10 @@ export default async function TripNotificationsPage({ params }: PageProps) {
 
   return (
     <main className="members-page">
-      <PageHeader backHref={`/trips/${tripSlug}/payments`} backLabel="Voltar aos pagamentos" eyebrow="WHATSAPP" title={`Lembretes de ${membership.trip.name}`} />
+      <PageHeader backHref={`/trips/${tripSlug}/payments`} backLabel="Voltar aos pagamentos" eyebrow="E-MAIL" title={`Lembretes de ${membership.trip.name}`} />
       <p>
-        Acompanhamento dos últimos 100 lembretes. “Aceito pela Meta”
-        não significa que a mensagem foi entregue.
+        Acompanhamento dos últimos 100 lembretes. “Enviado” significa que o
+        Resend aceitou o e-mail; se ele não chegou, confira no painel do Resend.
       </p>
 
       <section className="payment-plans">
@@ -63,14 +63,14 @@ export default async function TripNotificationsPage({ params }: PageProps) {
             </p>
             {notification.sentAt && (
               <p>
-                Aceito em: {notification.sentAt.toLocaleString("pt-BR", {
+                Enviado em: {notification.sentAt.toLocaleString("pt-BR", {
                   timeZone: "America/Sao_Paulo",
                 })}
               </p>
             )}
             {notification.status === "REVIEW_REQUIRED" && (
               <>
-                <p>Confira a mensagem na Meta antes de concluir a revisão.</p>
+                <p>Confira no painel do Resend se o e-mail saiu antes de concluir a revisão.</p>
                 <ReviewButton tripId={tripId} notificationId={notification.id} />
               </>
             )}

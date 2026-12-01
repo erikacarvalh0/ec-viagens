@@ -59,7 +59,7 @@ stale status:
 - payments Asaas no longer lists are cancelled; when all are gone the charge is
   cancelled;
 - `paymentUrl` moves from the link to the next unpaid installment's invoice,
-  which is what the page and WhatsApp reminders open;
+  which is what the page and e-mail reminders open;
 - on the first purchase the link is deactivated (Asaas cannot delete a link
   with payments), so it cannot be paid twice. The call runs inside the
   transaction: if it fails, nothing is saved and Asaas retries the event.

@@ -7,7 +7,6 @@ import { prisma } from "@/lib/prisma";
 
 describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("monthly payment reminders", () => {
   const suffix = randomUUID();
-  const phoneSuffix = String(Math.floor(Math.random() * 10_000)).padStart(4, "0");
   // 09:00 on November 30th in Brazil: reminders set for the 30th and 31st are due.
   const now = new Date("2026-11-30T12:00:00Z");
   const addedLastMonth = new Date("2026-10-30T15:00:00Z");
@@ -16,18 +15,16 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("monthly payment r
   const chargeIds: Record<string, string> = {};
 
   beforeAll(async () => {
-    vi.stubEnv("WHATSAPP_REMINDERS_ENABLED", "true");
+    vi.stubEnv("EMAIL_REMINDERS_ENABLED", "true");
     const trip = await prisma.trip.create({ data: { name: "Reminder integration", slug: `reminder-integration-${suffix}` } });
     tripId = trip.id;
     const plan = await prisma.paymentPlan.create({ data: { tripId, name: "Pacote", amountCents: 30000 } });
 
-    async function participant(key: string, user: { whatsapp?: string | null; consent?: boolean } = {}) {
+    async function participant(key: string, user: { consent?: boolean } = {}) {
       const created = await prisma.user.create({ data: {
         name: key,
         email: `${key}-${suffix}@example.test`,
         googleSubject: `google-${key}-${suffix}`,
-        // WhatsApp numbers are unique per user.
-        whatsapp: user.whatsapp === undefined ? `55119${String(userIds.length).padStart(4, "0")}${phoneSuffix}` : user.whatsapp,
         paymentReminderConsentAt: user.consent === false ? null : new Date("2026-10-01"),
       } });
       userIds.push(created.id);
@@ -56,7 +53,6 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("monthly payment r
     await charge("stopped", { remindersStoppedAt: new Date("2026-11-20") });
     await charge("addedToday", { createdAt: new Date("2026-11-30T10:00:00Z") });
     await charge("noConsent", {}, { consent: false });
-    await charge("noWhatsapp", {}, { whatsapp: null });
   });
 
   afterAll(async () => {
@@ -77,11 +73,13 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("monthly payment r
 
     const queued = await prisma.notification.findMany({
       where: { referenceId: { in: Object.values(chargeIds) } },
-      select: { referenceId: true, scheduledFor: true, status: true },
+      select: { referenceId: true, recipient: true, scheduledFor: true, status: true },
       orderBy: { referenceId: "asc" },
     });
+    const email = { [chargeIds.due]: `due-${suffix}@example.test`, [chargeIds.overdue31]: `overdue31-${suffix}@example.test` };
     expect(queued).toEqual([chargeIds.due, chargeIds.overdue31].sort().map((referenceId) => ({
       referenceId,
+      recipient: email[referenceId],
       scheduledFor: new Date("2026-11-30T15:00:00Z"),
       status: "PENDING",
     })));

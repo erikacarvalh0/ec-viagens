@@ -12,13 +12,13 @@ export function reminderDaysFor(date: string): number[] {
 }
 
 /**
- * Queues today's monthly WhatsApp reminders: one per open charge whose
+ * Queues today's monthly e-mail reminders: one per open charge whose
  * reminder day is today, unless the participant stopped them or does not
- * allow WhatsApp reminders. A paid charge is no longer open, so its reminders
+ * allow e-mail reminders. A paid charge is no longer open, so its reminders
  * stop by themselves. Safe to run twice: a charge gets one reminder per day.
  */
 export async function scheduleMonthlyReminders(now = new Date()) {
-  if (process.env.WHATSAPP_REMINDERS_ENABLED !== "true") {
+  if (process.env.EMAIL_REMINDERS_ENABLED !== "true") {
     // Queuing while sending is off would deliver a backlog of old reminders later.
     return { scheduled: 0, disabled: true };
   }
@@ -38,17 +38,18 @@ export async function scheduleMonthlyReminders(now = new Date()) {
       createdAt: { lt: startOfToday },
       paymentUrl: { not: null },
       plan: { trip: { archivedAt: null } },
-      member: { user: { paymentReminderConsentAt: { not: null }, whatsapp: { not: null } } },
+      member: { user: { paymentReminderConsentAt: { not: null } } },
     },
-    select: { id: true, member: { select: { user: { select: { whatsapp: true } } } } },
+    select: { id: true, member: { select: { user: { select: { email: true } } } } },
   });
 
-  const data = charges.flatMap((charge) => {
-    const whatsapp = charge.member.user.whatsapp;
-    return whatsapp && /^\d{10,15}$/.test(whatsapp)
-      ? [{ recipientWhatsapp: whatsapp, kind: "PAYMENT_REMINDER" as const, referenceId: charge.id, scheduledFor, status: "PENDING" as const }]
-      : [];
-  });
+  const data = charges.map((charge) => ({
+    recipient: charge.member.user.email,
+    kind: "PAYMENT_REMINDER" as const,
+    referenceId: charge.id,
+    scheduledFor,
+    status: "PENDING" as const,
+  }));
   if (!data.length) return { scheduled: 0 };
 
   const { count } = await prisma.notification.createMany({ data, skipDuplicates: true });

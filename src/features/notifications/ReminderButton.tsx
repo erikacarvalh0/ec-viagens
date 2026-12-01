@@ -15,7 +15,7 @@ export function ReminderButton({
     <ActionButton
       action={() => schedulePaymentReminder(tripId, chargeId)}
       pendingLabel="Agendando..."
-      successMessage="Lembrete agendado. O envio ainda não está habilitado."
+      successMessage="Lembrete agendado para amanhã ao meio-dia."
     >
       Agendar lembrete
     </ActionButton>

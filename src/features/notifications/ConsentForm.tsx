@@ -26,9 +26,9 @@ export function ConsentForm({ initialConsent }: { initialConsent: boolean }) {
           checked={consent}
           onChange={(event) => setConsent(event.target.checked)}
         />
-        Autorizo receber lembretes de pagamento desta aplicação pelo WhatsApp.
+        Autorizo receber lembretes de pagamento desta aplicação por e-mail.
       </label>
-      <p>Você pode retirar a autorização a qualquer momento. Não enviamos mensagens nesta etapa.</p>
+      <p>Você pode retirar a autorização a qualquer momento.</p>
       <Button type="submit" disabled={pending}>
         {pending ? "Salvando..." : "Salvar preferência"}
       </Button>

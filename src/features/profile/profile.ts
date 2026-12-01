@@ -23,7 +23,6 @@ export async function updateProfile(draft: ProfileDraft) {
       },
     });
     revalidatePath("/settings/profile");
-    revalidatePath("/settings/notifications");
     revalidatePath("/dashboard");
     return { success: true, error: "" };
   } catch (error) {

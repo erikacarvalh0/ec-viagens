@@ -32,12 +32,11 @@ export async function schedulePaymentReminder(
     }
 
     if (!charge.member.user.paymentReminderConsentAt) {
-      return { error: "A participante ainda não autorizou lembretes pelo WhatsApp." };
+      return { error: "A participante ainda não autorizou lembretes por e-mail." };
     }
 
-    const whatsapp = charge.member.user.whatsapp;
-    if (!whatsapp || !/^\d{10,15}$/.test(whatsapp) || !charge.paymentUrl) {
-      return { error: "A participante precisa de WhatsApp válido e link de pagamento." };
+    if (!charge.paymentUrl) {
+      return { error: "A cobrança ainda não tem link de pagamento." };
     }
 
     // One reminder per charge per calendar day; scheduling is not delivery.
@@ -54,7 +53,7 @@ export async function schedulePaymentReminder(
         },
       },
       create: {
-        recipientWhatsapp: whatsapp,
+        recipient: charge.member.user.email,
         kind: "PAYMENT_REMINDER",
         referenceId: charge.id,
         scheduledFor,
