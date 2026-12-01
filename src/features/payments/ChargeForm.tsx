@@ -1,12 +1,20 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
 import { SubmitButton } from "@/components/SubmitButton";
-import { Card, Input, Select } from "@/design-system";
+import { Button, Card, Input, Select } from "@/design-system";
 
-import { issueCharge } from "./charges";
+import { issueCharges, type IssueChargesState } from "./charges";
+
+type PlanOption = {
+  id: string;
+  name: string;
+  maxInstallments: number;
+  /** Participants with an open or paid charge in this plan, flagged to avoid charging twice by accident. */
+  chargedMemberIds: string[];
+};
 
 export function ChargeForm({
   tripId,
@@ -14,23 +22,41 @@ export function ChargeForm({
   members,
 }: {
   tripId: string;
-  plans: Array<{ id: string; name: string; maxInstallments: number }>;
+  plans: PlanOption[];
   members: Array<{ id: string; name: string }>;
 }) {
-  const action = issueCharge.bind(null, tripId);
-  const [state, formAction] = useActionState(action, { error: "" });
+  const [planId, setPlanId] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [state, formAction] = useActionState(
+    async (previous: IssueChargesState, formData: FormData) => {
+      const result = await issueCharges(tripId, previous, formData);
+      if (result.success && !result.error) setSelected(new Set());
+      return result;
+    },
+    { error: "" },
+  );
+  const charged = new Set(plans.find((plan) => plan.id === planId)?.chargedMemberIds ?? []);
+
+  function toggle(memberId: string, checked: boolean) {
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (checked) next.add(memberId);
+      else next.delete(memberId);
+      return next;
+    });
+  }
 
   return (
     <Card padding="lg">
-      <h2>Emitir cobrança</h2>
+      <h2>Emitir cobranças</h2>
       <p>
-        Gere um link individual no Asaas. A participante escolhe Pix, boleto ou
-        cartão e em quantas vezes pagar, até o limite do plano.
+        Gere um link individual no Asaas para cada participante selecionada. Ela
+        escolhe Pix, boleto ou cartão e em quantas vezes pagar, até o limite do plano.
       </p>
       <form action={formAction} className="payment-plan-form">
         <label>
           Plano de pagamento
-          <Select name="planId" required defaultValue="">
+          <Select name="planId" required value={planId} onChange={(event) => setPlanId(event.target.value)}>
             <option value="">Selecione o plano</option>
             {plans.map((plan) => (
               <option key={plan.id} value={plan.id}>
@@ -39,22 +65,45 @@ export function ChargeForm({
             ))}
           </Select>
         </label>
-        <label>
-          Participante
-          <Select name="memberId" required defaultValue="">
-            <option value="">Selecione a participante</option>
-            {members.map((member) => (
-              <option key={member.id} value={member.id}>{member.name}</option>
-            ))}
-          </Select>
-        </label>
+        <fieldset className="charge-members">
+          <legend>Participantes</legend>
+          <div className="charge-members__actions">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setSelected(new Set(members.map((member) => member.id)))}
+            >
+              Selecionar todas
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+              Limpar seleção
+            </Button>
+          </div>
+          {members.map((member) => (
+            <label key={member.id}>
+              <input
+                type="checkbox"
+                name="memberId"
+                value={member.id}
+                checked={selected.has(member.id)}
+                onChange={(event) => toggle(member.id, event.target.checked)}
+              />
+              {member.name}
+              {charged.has(member.id) && <small>já tem cobrança neste plano</small>}
+            </label>
+          ))}
+        </fieldset>
         <label>
           Data de vencimento
           <Input name="dueAt" required type="date" />
         </label>
-        <FormFeedback error={state.error} success={state.success && "Cobrança emitida com sucesso!"} />
-        <SubmitButton disabled={!plans.length || !members.length} pendingLabel="Emitindo...">
-          Gerar cobrança no Asaas
+        <FormFeedback
+          error={state.error}
+          success={Boolean(state.issued) && (state.issued === 1 ? "1 cobrança emitida." : `${state.issued} cobranças emitidas.`)}
+        />
+        <SubmitButton disabled={!plans.length || !selected.size} pendingLabel="Emitindo...">
+          {selected.size > 1 ? `Gerar ${selected.size} cobranças no Asaas` : "Gerar cobrança no Asaas"}
         </SubmitButton>
       </form>
     </Card>

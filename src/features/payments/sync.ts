@@ -1,7 +1,7 @@
 import type { ChargeInstallment, ChargeStatus, Prisma } from "@prisma/client";
 
 import { calendarDateToUtcNoon } from "@/lib/dates";
-import { ExternalServiceError, isPrismaError } from "@/lib/errors";
+import { isPrismaError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { type AsaasPayment, deactivateAsaasPaymentLink, listAsaasPaymentsForCharge } from "./asaas";
@@ -122,10 +122,7 @@ export async function syncChargeWithAsaas(chargeId: string, event?: SyncEvent): 
       if (charge.asaasPaymentLinkId && !charge.installments.length) {
         // First purchase: close the link so nobody pays it again. Inside the
         // transaction, so a failure rolls back and the webhook retries it.
-        await deactivateAsaasPaymentLink(charge.asaasPaymentLinkId).catch((error: unknown) => {
-          // A link removed in the Asaas panel is already closed.
-          if (!(error instanceof ExternalServiceError && error.details.status === 404)) throw error;
-        });
+        await deactivateAsaasPaymentLink(charge.asaasPaymentLinkId);
       }
 
       for (const installment of installments) {

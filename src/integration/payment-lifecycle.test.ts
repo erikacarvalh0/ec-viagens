@@ -13,7 +13,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import TripPaymentsPage from "@/app/trips/[tripId]/payments/page";
 import { POST } from "@/app/api/webhooks/asaas/route";
-import { issueCharge } from "@/features/payments/charges";
+import { issueCharges } from "@/features/payments/charges";
 import { prisma } from "@/lib/prisma";
 
 describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle with a simulated Asaas provider", () => {
@@ -104,7 +104,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     form.set("planId", planId);
     form.set("memberId", memberId);
     form.set("dueAt", "2027-03-10");
-    expect(await issueCharge(tripId, { error: "" }, form)).toEqual({ error: "", success: true });
+    expect(await issueCharges(tripId, { error: "" }, form)).toEqual({ error: "", success: true, issued: 1 });
     expect(revalidatePath).toHaveBeenCalledWith(`/trips/${tripId}/payments`);
     expect(await prisma.charge.findUniqueOrThrow({ where: { id: chargeId } })).toMatchObject({
       memberId, paymentPlanId: planId, amountCents: 12550, status: "PENDING", asaasPaymentLinkId: linkId, paymentUrl: linkUrl,
