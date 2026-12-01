@@ -1,14 +1,15 @@
 import { MemberManagement } from "@/features/members/MemberManagement";
-import { getTripMemberOrNotFound } from "@/features/members/permissions";
+import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = {
-  params: Promise<{ tripId: string }>;
+  params: Promise<{ tripSlug: string }>;
 };
 
 export default async function TripMembersPage({ params }: PageProps) {
-  const { tripId } = await params;
-  const membership = await getTripMemberOrNotFound(tripId);
+  const { tripSlug } = await params;
+  const membership = await getTripMemberBySlugOrNotFound(tripSlug);
+  const tripId = membership.trip.id;
 
   const members = await prisma.tripMember.findMany({
     where: { tripId },
@@ -44,6 +45,7 @@ export default async function TripMembersPage({ params }: PageProps) {
         })),
       }))}
       tripId={tripId}
+      tripSlug={tripSlug}
       tripName={membership.trip.name}
     />
   );

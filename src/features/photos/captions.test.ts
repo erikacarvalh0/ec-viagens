@@ -31,7 +31,7 @@ describe("photo captions", () => {
       where: { id: "photo-1", tripId: "trip-1" },
       data: { caption: "Praia!" },
     });
-    expect(mocks.revalidate).toHaveBeenCalledWith("/trips/trip-1/photos");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/trips/[tripSlug]/photos", "page");
   });
 
   it("allows a trip administrator to edit captions", async () => {

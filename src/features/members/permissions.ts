@@ -14,16 +14,20 @@ export function findTripMembership(tripId: string, userId: string) {
 }
 
 /**
- * For pages: the signed-in user's membership in a trip. Renders the 404 page
- * when they are not a member, or not an administrator when `adminOnly` is set,
- * so pages do not reveal which trips exist.
+ * For trip pages, addressed by slug: the signed-in user's membership with its
+ * trip. Renders the trip not-found page when the slug does not exist (e.g. the
+ * trip was renamed), the user is not a member, or not an administrator when
+ * `adminOnly` is set, so pages do not reveal which trips exist.
  */
-export async function getTripMemberOrNotFound(
-  tripId: string,
+export async function getTripMemberBySlugOrNotFound(
+  tripSlug: string,
   { adminOnly = false }: { adminOnly?: boolean } = {},
 ) {
   const userId = await requireUserId();
-  const member = await findTripMembership(tripId, userId);
+  const member = await prisma.tripMember.findFirst({
+    where: { userId, trip: { slug: tripSlug } },
+    include: { trip: true },
+  });
 
   if (!member || (adminOnly && member.role !== "ADMIN")) {
     notFound();
@@ -32,7 +36,7 @@ export async function getTripMemberOrNotFound(
   return member;
 }
 
-/** For server actions: like getTripMemberOrNotFound, but throws instead of rendering a page. */
+/** For server actions, which receive the trip ID: throws instead of rendering a page. */
 export async function requireTripMember(tripId: string) {
   const userId = await requireUserId();
   const member = await findTripMembership(tripId, userId);

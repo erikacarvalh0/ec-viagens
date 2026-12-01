@@ -15,14 +15,19 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await page.getByRole("button", { name: `Ver detalhes de ${name}` }).click();
   await page.getByRole("link", { name: "Visão geral da viagem" }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-  await expect(page).toHaveURL(/\/trips\/[^/]+\/overview$/);
-  const overview = page.url();
+  await expect(page).toHaveURL(/\/trips\/viagem-e2e(-\d+)?\/overview$/);
+  const oldOverview = page.url();
   await page.getByRole("link", { name: "Editar dados da viagem" }).click();
   await page.getByLabel("Nome da viagem *").fill(edited);
   await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page).toHaveURL(/\/trips\/viagem-e2e-atualizada(-\d+)?\/edit\?salvo=1$/);
   await expect(page.getByRole("status")).toContainText("Viagem atualizada.");
-  await page.goto(overview);
+  // The old address stops working and points to the user's trips instead.
+  await page.goto(oldOverview);
+  await expect(page.getByRole("heading", { name: "Não encontramos esta viagem" })).toBeVisible();
+  await page.getByRole("link", { name: edited, exact: true }).click();
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
+  const overview = page.url();
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Arquivar viagem", exact: true }).click();
   await expect(page.getByText("Esta viagem está arquivada.")).toBeVisible();

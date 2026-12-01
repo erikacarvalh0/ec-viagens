@@ -65,7 +65,7 @@ describe("charge issuing", () => {
       where: { id: "charge-member-Ana" },
       data: { asaasPaymentLinkId: "link-charge-member-Ana", paymentUrl: "https://asaas/c/charge-member-Ana" },
     });
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/trips/trip-a/payments");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/trips/[tripSlug]/payments", "page");
   });
 
   it("issues one charge per selected participant, a few Asaas requests at a time", async () => {

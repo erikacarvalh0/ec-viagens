@@ -110,7 +110,7 @@ export async function issueCharges(
   }
 
   const issued = members.length - failed.length;
-  if (issued) revalidatePath(`/trips/${tripId}/payments`);
+  if (issued) revalidatePath("/trips/[tripSlug]/payments", "page");
   return {
     error: failed.length
       ? `Não foi possível gerar o link para ${listNames(failed.sort((a, b) => a.localeCompare(b, "pt-BR")))}. Se a cobrança aparecer na lista sem link, use “Gerar link de pagamento” nela.`

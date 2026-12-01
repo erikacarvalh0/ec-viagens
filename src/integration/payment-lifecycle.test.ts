@@ -11,7 +11,7 @@ vi.mock("@/lib/session", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import TripPaymentsPage from "@/app/trips/[tripId]/payments/page";
+import TripPaymentsPage from "@/app/trips/[tripSlug]/payments/page";
 import { POST } from "@/app/api/webhooks/asaas/route";
 import { issueCharges } from "@/features/payments/charges";
 import { prisma } from "@/lib/prisma";
@@ -41,7 +41,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
       name: "Finance Participant", email: `participant-${suffix}@example.test`, googleSubject: `google-participant-${suffix}`,
     } });
     participantId = participant.id;
-    const trip = await prisma.trip.create({ data: { name: "Finance integration" } });
+    const trip = await prisma.trip.create({ data: { name: "Finance integration", slug: `finance-integration-${suffix}` } });
     tripId = trip.id;
     await prisma.tripMember.create({ data: { tripId, userId: adminId, role: "ADMIN" } });
     const member = await prisma.tripMember.create({ data: { tripId, userId: participantId } });
@@ -105,13 +105,13 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     form.set("memberId", memberId);
     form.set("dueAt", "2027-03-10");
     expect(await issueCharges(tripId, { error: "" }, form)).toEqual({ error: "", success: true, issued: 1 });
-    expect(revalidatePath).toHaveBeenCalledWith(`/trips/${tripId}/payments`);
+    expect(revalidatePath).toHaveBeenCalledWith("/trips/[tripSlug]/payments", "page");
     expect(await prisma.charge.findUniqueOrThrow({ where: { id: chargeId } })).toMatchObject({
       memberId, paymentPlanId: planId, amountCents: 12550, status: "PENDING", asaasPaymentLinkId: linkId, paymentUrl: linkUrl,
     });
 
     session.userId = participantId;
-    const renderPage = async () => renderToStaticMarkup(await TripPaymentsPage({ params: Promise.resolve({ tripId }) }));
+    const renderPage = async () => renderToStaticMarkup(await TripPaymentsPage({ params: Promise.resolve({ tripSlug: `finance-integration-${suffix}` }) }));
     const unboughtHtml = await renderPage();
     expect(unboughtHtml).toContain("Pendente");
     expect(unboughtHtml).toContain(`href="${linkUrl}"`);

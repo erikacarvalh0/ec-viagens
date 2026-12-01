@@ -41,7 +41,7 @@ export async function resolveNotificationReview(
       return { error: "O status do lembrete foi alterado. Atualize a página." };
     }
 
-    revalidatePath(`/trips/${tripId}/payments/notifications`);
+    revalidatePath("/trips/[tripSlug]/payments/notifications", "page");
     return { error: "", success: true };
   } catch (error) {
     logUnexpectedError("notifications.resolveNotificationReview", error);

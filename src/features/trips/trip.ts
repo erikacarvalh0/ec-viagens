@@ -66,6 +66,8 @@ export function tripDraftToData(draft: TripDraft) {
 
 export type Trip = TripDraft & {
   id: string;
+  /** Address of the trip pages: /trips/[slug]/... */
+  slug: string;
   createdAt: string;
   archivedAt?: string | null;
 };

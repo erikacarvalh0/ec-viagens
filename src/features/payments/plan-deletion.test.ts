@@ -57,7 +57,7 @@ describe("payment plan deletion", () => {
     expect(mocks.deactivateLink).toHaveBeenCalledWith("link-a");
     expect(mocks.lock).toHaveBeenCalled();
     expect(mocks.deletePlan).toHaveBeenCalledWith({ where: { id: "plan-a" } });
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/trips/trip-a/payments");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/trips/[tripSlug]/payments", "page");
   });
 
   it.each([

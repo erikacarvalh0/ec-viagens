@@ -17,6 +17,7 @@ export default async function DashboardPage() {
 
   const trips: Trip[] = memberships.map(({ trip }) => ({
     id: trip.id,
+    slug: trip.slug,
     name: trip.name,
     startsAt: toDateInputValue(trip.startsAt),
     endsAt: toDateInputValue(trip.endsAt),

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { e2eDatabase, signInAs } from "./session";
 
@@ -7,7 +7,7 @@ test("only one of two authenticated users can redeem an invitation", async ({ br
   test.setTimeout(90000);
   const db = e2eDatabase();
   const userIds: string[] = [];
-  const trip = await db.trip.create({ data: { name: "Concurrent invite E2E" } });
+  const trip = await db.trip.create({ data: { name: "Concurrent invite E2E", slug: `concurrent-invite-e2e-${randomUUID()}` } });
   const token = randomBytes(32).toString("hex");
   const contexts = await Promise.all([0, 1].map(() => browser.newContext()));
   const pages = await Promise.all(contexts.map(context => context.newPage()));

@@ -4,7 +4,7 @@ import { filterTripsByArchive, tripHistoryCopy } from "./history";
 import type { Trip } from "./trip";
 
 const trip = (id: string, archivedAt: string | null): Trip => ({
-  id, name: id, startsAt: "", endsAt: "", locationName: "", mapUrl: "",
+  id, slug: id, name: id, startsAt: "", endsAt: "", locationName: "", mapUrl: "",
   createdAt: "2026-01-01T00:00:00.000Z", archivedAt,
 });
 

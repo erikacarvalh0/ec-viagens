@@ -11,7 +11,7 @@ describe.skipIf(!enabled)("trip membership integration", () => {
   await db.$connect();
   const user = await db.user.create({data:{name:"Member Test",email:"membership-"+suffix+"@example.test",googleSubject:"google-membership-"+suffix}});
   userId = user.id;
-  const trip = await db.trip.create({data:{name:"History Test"}});
+  const trip = await db.trip.create({data:{name:"History Test",slug:"history-test-"+suffix}});
   tripId = trip.id;
  });
  afterAll(async () => {
@@ -30,7 +30,7 @@ describe.skipIf(!enabled)("trip membership integration", () => {
   await expect(db.tripMember.create({data:{tripId,userId,role:"MEMBER"}})).rejects.toMatchObject({code:"P2002"});
  });
  it("isolates memberships between trips", async () => {
-  const otherTrip = await db.trip.create({data:{name:"Other Trip"}});
+  const otherTrip = await db.trip.create({data:{name:"Other Trip",slug:"other-trip-"+suffix}});
   try {
    expect(await db.tripMember.findUnique({where:{tripId_userId:{tripId:otherTrip.id,userId}}})).toBeNull();
    await db.tripMember.create({data:{tripId:otherTrip.id,userId,role:"ADMIN"}});
@@ -44,7 +44,7 @@ describe.skipIf(!enabled)("trip membership integration", () => {
   }
  });
  it("allows only one concurrent membership creation for the same user and trip", async () => {
-  const concurrentTrip = await db.trip.create({data:{name:"Concurrent Membership"}});
+  const concurrentTrip = await db.trip.create({data:{name:"Concurrent Membership",slug:"concurrent-membership-"+suffix}});
   try {
    const create = () => db.tripMember.create({data:{tripId:concurrentTrip.id,userId,role:"MEMBER"}});
    const results = await Promise.allSettled([create(),create()]);

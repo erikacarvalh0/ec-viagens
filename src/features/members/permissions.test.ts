@@ -20,14 +20,14 @@ vi.mock("@/lib/session", () => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    tripMember: { findUnique: mocks.findUnique },
+    tripMember: { findUnique: mocks.findUnique, findFirst: mocks.findFirst },
     $transaction: mocks.transaction,
   },
 }));
 
 import {
   changeMemberRole,
-  getTripMemberOrNotFound,
+  getTripMemberBySlugOrNotFound,
   requireTripAdmin,
   requireTripMember,
 } from "./permissions";
@@ -47,28 +47,28 @@ describe("trip permissions", () => {
     );
   });
 
-  it("looks up the signed-in user's membership with its trip", async () => {
-    const member = { id: "actor", role: "MEMBER", trip: { id: "trip-a" } };
-    mocks.findUnique.mockResolvedValue(member);
+  it("looks up the signed-in user's membership by the trip slug", async () => {
+    const member = { id: "actor", role: "MEMBER", trip: { id: "trip-a", slug: "chapada" } };
+    mocks.findFirst.mockResolvedValue(member);
 
-    await expect(getTripMemberOrNotFound("trip-a")).resolves.toBe(member);
-    expect(mocks.findUnique).toHaveBeenCalledWith({
-      where: { tripId_userId: { tripId: "trip-a", userId: "user-a" } },
+    await expect(getTripMemberBySlugOrNotFound("chapada")).resolves.toBe(member);
+    expect(mocks.findFirst).toHaveBeenCalledWith({
+      where: { userId: "user-a", trip: { slug: "chapada" } },
       include: { trip: true },
     });
   });
 
-  it("renders not found for pages when the user is not a member", async () => {
-    mocks.findUnique.mockResolvedValue(null);
+  it("renders not found for an unknown slug or a trip the user is not part of", async () => {
+    mocks.findFirst.mockResolvedValue(null);
 
-    await expect(getTripMemberOrNotFound("trip-a")).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(getTripMemberBySlugOrNotFound("old-name")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   it("renders not found for admin pages when the user is a regular member", async () => {
-    mocks.findUnique.mockResolvedValue({ id: "actor", role: "MEMBER" });
+    mocks.findFirst.mockResolvedValue({ id: "actor", role: "MEMBER" });
 
     await expect(
-      getTripMemberOrNotFound("trip-a", { adminOnly: true }),
+      getTripMemberBySlugOrNotFound("chapada", { adminOnly: true }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
   });
 

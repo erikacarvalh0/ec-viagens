@@ -22,6 +22,7 @@ type Member = {
 
 type MemberManagementProps = {
   tripId: string;
+  tripSlug: string;
   tripName: string;
   isAdmin: boolean;
   invitations: Array<{ id: string; status: "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED"; expiresAt: string; createdAt: string }>;
@@ -30,6 +31,7 @@ type MemberManagementProps = {
 
 export function MemberManagement({
   tripId,
+  tripSlug,
   tripName,
   isAdmin,
   invitations,
@@ -42,7 +44,7 @@ export function MemberManagement({
         {members.length} {members.length === 1 ? "participante" : "participantes"}
       </p>
 
-      <Link href={`/trips/${tripId}/travel`}>Informações de viagem e caronas</Link>
+      <Link href={`/trips/${tripSlug}/travel`}>Informações de viagem e caronas</Link>
 
       {isAdmin && <InvitationControl tripId={tripId} />}
       {isAdmin && <InvitationList tripId={tripId} invitations={invitations} />}
