@@ -17,6 +17,9 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/trips\/viagem-e2e(-\d+)?\/overview$/);
   const oldOverview = page.url();
+  await page.goto(oldOverview.replace(/\/overview$/, ""));
+  await expect(page).toHaveURL(oldOverview);
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Editar dados da viagem" }).click();
   await page.getByLabel("Nome da viagem *").fill(edited);
   await page.getByRole("button", { name: "Salvar alterações" }).click();
