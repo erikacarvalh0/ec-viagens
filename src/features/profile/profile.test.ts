@@ -42,6 +42,16 @@ describe("member profile", () => {
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["São Paulo", "São Paulo", "Escolha um estado da lista."],
+    ["", "Campinas", "Escolha o estado antes da cidade."],
+    ["RJ", "Campinas", "Escolha uma cidade do estado selecionado."],
+  ])("rejects state %j with city %j", async (state, city, error) => {
+    await expect(updateProfile({ name: "Ana", city, state, whatsapp: "" }))
+      .resolves.toEqual({ success: false, error });
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
   it("rejects missing names", async () => {
     const result = await updateProfile({ name: "", city: "", state: "", whatsapp: "" });
     expect(result.error).toBeTruthy();

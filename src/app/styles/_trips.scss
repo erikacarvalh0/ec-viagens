@@ -282,6 +282,11 @@
   font-weight: 700;
 }
 
+// .form-field already spaces its label from the control.
+.trip-form .form-field label {
+  margin-bottom: 0;
+}
+
 .trip-form__dates {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

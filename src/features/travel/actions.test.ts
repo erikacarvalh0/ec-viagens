@@ -119,6 +119,16 @@ describe("travel details actions", () => {
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 
+  it("rejects a city outside the chosen state without touching the database", async () => {
+    const form = makeForm();
+    form.set("state", "RJ");
+
+    const result = await saveTravelDetails("trip-a", { error: "" }, form);
+
+    expect(result.error).toBe("Escolha uma cidade do estado selecionado.");
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("rejects malformed admin WhatsApp without touching the database", async () => {
     mocks.requireTripMember.mockResolvedValue({
       id: "membership-a",

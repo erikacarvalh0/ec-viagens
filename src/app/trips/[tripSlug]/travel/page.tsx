@@ -6,6 +6,7 @@ import { getCoordinationGroups } from "@/features/travel/coordination";
 import { countRideDirections } from "@/features/travel/ride-counts";
 import { TravelForm } from "@/features/travel/TravelForm";
 import { RideOfferList } from "@/features/travel/RideOfferList";
+import { matchSavedLocation } from "@/features/profile/locations";
 import { toDateInputValue } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
@@ -42,8 +43,8 @@ export default async function TravelPage({ params }: PageProps) {
   const rideCounts = countRideDirections(groups.rideOffers);
 
   const profile = {
-    city: currentUser.city ?? "",
-    state: currentUser.state ?? "",
+    // Older profiles may hold a state or city typed by hand.
+    ...matchSavedLocation(currentUser.state, currentUser.city),
     whatsapp: currentUser.whatsapp ?? "",
     outboundAt: toDateInputValue(currentTravel?.outboundAt),
     outboundPeriod: currentTravel?.outboundPeriod ?? "",
