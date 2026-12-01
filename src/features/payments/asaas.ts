@@ -50,9 +50,12 @@ async function asaasRequest<T>(method: "GET" | "POST" | "PUT", path: string, bod
     throw new Error("ASAAS_API_KEY is not configured.");
   }
 
-  const host = process.env.ASAAS_ENVIRONMENT === "production"
+  const testHost = process.env.NODE_ENV !== "production" && process.env.ASAAS_ENVIRONMENT !== "production" && process.env.ASAAS_E2E_MOCK === "true"
+    ? "http://127.0.0.1:3101"
+    : undefined;
+  const host = testHost ?? (process.env.ASAAS_ENVIRONMENT === "production"
     ? "https://api.asaas.com"
-    : "https://api-sandbox.asaas.com";
+    : "https://api-sandbox.asaas.com");
 
   let response: Response;
   try {
