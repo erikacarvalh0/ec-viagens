@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Card, Input, Select } from "@/design-system";
 
 import { createPaymentPlan } from "./actions";
+import { MAX_INSTALLMENTS } from "./schema";
 
 export function PaymentPlanForm({ tripId }: { tripId: string }) {
   const action = createPaymentPlan.bind(null, tripId);
@@ -15,7 +16,7 @@ export function PaymentPlanForm({ tripId }: { tripId: string }) {
   return (
     <Card padding="lg">
       <h2>Novo plano de pagamento</h2>
-      <p>Defina o valor e, opcionalmente, o dia de vencimento das parcelas.</p>
+      <p>Defina o valor e em até quantas vezes a participante pode parcelar no Pix, boleto ou cartão.</p>
       <form action={formAction} className="payment-plan-form">
         <label>
           Nome do plano
@@ -45,6 +46,16 @@ export function PaymentPlanForm({ tripId }: { tripId: string }) {
             {Array.from({ length: 28 }, (_, index) => index + 1).map((day) => (
               <option key={day} value={day}>
                 Dia {day}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label>
+          Parcelamento
+          <Select defaultValue="1" name="maxInstallments">
+            {Array.from({ length: MAX_INSTALLMENTS }, (_, index) => index + 1).map((count) => (
+              <option key={count} value={count}>
+                {count === 1 ? "À vista" : `Em até ${count}x`}
               </option>
             ))}
           </Select>

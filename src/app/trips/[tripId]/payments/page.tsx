@@ -8,6 +8,7 @@ import { ReminderButton } from "@/features/notifications/ReminderButton";
 import { RecoveryButton } from "@/features/payments/RecoveryButton";
 import { PaymentPlanForm } from "@/features/payments/PaymentPlanForm";
 import { formatBRL } from "@/features/payments/schema";
+import { CHARGE_STATUS_LABELS, chargeProgress } from "@/features/payments/status";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = { params: Promise<{ tripId: string }> };
@@ -24,7 +25,19 @@ export default async function TripPaymentsPage({ params }: PageProps) {
         where: membership.role === "ADMIN"
           ? undefined
           : { memberId: membership.id },
-        select: { id: true, status: true, amountCents: true, asaasPaymentId: true, paymentUrl: true, dueAt: true, member: { select: { user: { select: { name: true } } } } },
+        select: {
+          id: true,
+          status: true,
+          amountCents: true,
+          asaasPaymentLinkId: true,
+          paymentUrl: true,
+          dueAt: true,
+          member: { select: { user: { select: { name: true } } } },
+          installments: {
+            select: { id: true, number: true, amountCents: true, status: true, dueAt: true },
+            orderBy: { number: "asc" },
+          },
+        },
       },
     },
   });
@@ -32,7 +45,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
   const participants = membership.role === "ADMIN"
     ? await prisma.tripMember.findMany({
         where: { tripId },
-        select: { id: true, user: { select: { name: true, cpf: true } } },
+        select: { id: true, user: { select: { name: true } } },
         orderBy: { user: { name: "asc" } },
       })
     : [];
@@ -54,12 +67,8 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       {membership.role === "ADMIN" && (
         <ChargeForm
           tripId={tripId}
-          plans={plans.map((plan) => ({ id: plan.id, name: plan.name }))}
-          members={participants.map((member) => ({
-            id: member.id,
-            name: member.user.name,
-            hasCpf: Boolean(member.user.cpf),
-          }))}
+          plans={plans.map((plan) => ({ id: plan.id, name: plan.name, maxInstallments: plan.maxInstallments }))}
+          members={participants.map((member) => ({ id: member.id, name: member.user.name }))}
         />
       )}
 
@@ -73,30 +82,51 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                 ? `Vencimento previsto: dia ${plan.dueDay}`
                 : "Vencimento a definir"}
             </p>
+            <p>{plan.maxInstallments > 1 ? `Parcelamento em até ${plan.maxInstallments}x` : "Pagamento à vista"}</p>
             {membership.role === "ADMIN" && (
               <p>{plan.charges.length} cobranças cadastradas</p>
             )}
-            {plan.charges.map((charge) => (
-              <div key={charge.id}>
-                <p>
-                  {membership.role === "ADMIN" && `${charge.member.user.name} — `}
-                  {formatBRL(charge.amountCents)} — {charge.status}
-                  {" — "}
-                  {charge.dueAt.toLocaleDateString("pt-BR", { timeZone: "UTC" })}
-                </p>
-                {membership.role === "ADMIN" && !charge.asaasPaymentId && charge.status === "PENDING" && (
-                  <RecoveryButton tripId={tripId} chargeId={charge.id} />
-                )}
-                {membership.role === "ADMIN" && charge.paymentUrl && (charge.status === "PENDING" || charge.status === "OVERDUE") && (
-                  <ReminderButton tripId={tripId} chargeId={charge.id} />
-                )}
-                {charge.paymentUrl && (
-                  <a href={charge.paymentUrl} target="_blank" rel="noopener noreferrer">
-                    Abrir link de pagamento
-                  </a>
-                )}
-              </div>
-            ))}
+            {plan.charges.map((charge) => {
+              const { status } = chargeProgress(charge);
+              const open = status === "PENDING" || status === "OVERDUE";
+              const split = charge.installments.length > 1;
+              return (
+                <div key={charge.id}>
+                  <p>
+                    {membership.role === "ADMIN" && `${charge.member.user.name} — `}
+                    {formatBRL(charge.amountCents)} — {CHARGE_STATUS_LABELS[status]}
+                    {" — vence em "}
+                    {charge.dueAt.toLocaleDateString("pt-BR", { timeZone: "UTC" })}
+                  </p>
+                  {split && (
+                    <ul className="charge-installments">
+                      {charge.installments.map((installment) => (
+                        <li key={installment.id}>
+                          Parcela {installment.number}/{charge.installments.length} — {formatBRL(installment.amountCents)}
+                          {" — "}{CHARGE_STATUS_LABELS[installment.status]} — vence em{" "}
+                          {installment.dueAt.toLocaleDateString("pt-BR", { timeZone: "UTC" })}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {membership.role === "ADMIN" && open && (
+                    <RecoveryButton
+                      tripId={tripId}
+                      chargeId={charge.id}
+                      linked={Boolean(charge.asaasPaymentLinkId) || charge.installments.length > 0}
+                    />
+                  )}
+                  {membership.role === "ADMIN" && charge.paymentUrl && open && (
+                    <ReminderButton tripId={tripId} chargeId={charge.id} />
+                  )}
+                  {charge.paymentUrl && open && (
+                    <a href={charge.paymentUrl} target="_blank" rel="noopener noreferrer">
+                      {split ? "Pagar a próxima parcela" : "Abrir link de pagamento"}
+                    </a>
+                  )}
+                </div>
+              );
+            })}
             {membership.role !== "ADMIN" && (
               <p>
                 {plan.charges.length

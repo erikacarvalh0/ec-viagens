@@ -18,6 +18,7 @@ export async function createPaymentPlan(
     name: formData.get("name"),
     amount: formData.get("amount"),
     dueDay: formData.get("dueDay") ?? "",
+    maxInstallments: formData.get("maxInstallments") ?? undefined,
   });
 
   if (!parsed.success) {

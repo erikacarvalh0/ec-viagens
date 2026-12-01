@@ -7,8 +7,13 @@ import type { ActionState } from "@/lib/action-state";
 import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-import { findAsaasPaymentByReference } from "./asaas";
+import { createChargePaymentLink, deactivateAsaasPaymentLink } from "./asaas";
+import { syncChargeWithAsaas } from "./sync";
 
+/**
+ * Admin fallback for a charge whose link was never saved (Asaas failed while
+ * issuing it) or whose status looks stale (a webhook that never arrived).
+ */
 export async function recoverCharge(
   tripId: string,
   chargeId: string,
@@ -18,58 +23,46 @@ export async function recoverCharge(
 
     const charge = await prisma.charge.findFirst({
       where: { id: chargeId, plan: { tripId } },
+      include: {
+        plan: { include: { trip: { select: { name: true } } } },
+        member: { select: { user: { select: { name: true } } } },
+        _count: { select: { installments: true } },
+      },
     });
 
     if (!charge) {
       return { error: "Cobrança não encontrada nesta viagem." };
     }
 
-    if (charge.asaasPaymentId) {
-      return { error: "Esta cobrança já está vinculada ao Asaas." };
+    if (charge.status === "CANCELLED" || charge.status === "REFUNDED") {
+      return { error: "Esta cobrança foi cancelada ou reembolsada." };
     }
 
-    if (charge.status !== "PENDING") {
-      return { error: "Somente cobranças pendentes podem ser recuperadas." };
-    }
-
-    const payment = await findAsaasPaymentByReference(charge.id);
-
-    if (payment && payment.externalReference !== charge.id) {
-      return { error: "A referência do pagamento no Asaas não corresponde à cobrança." };
-    }
-
-    if (!payment || !payment.invoiceUrl) {
-      return {
-        error: "Nenhum pagamento correspondente foi encontrado no Asaas. Verifique no painel antes de emitir outra cobrança.",
-      };
-    }
-
-    const status = payment.status === "CONFIRMED" || payment.status === "RECEIVED"
-      ? "PAID"
-      : payment.status === "OVERDUE"
-        ? "OVERDUE"
-        : payment.status === "REFUNDED"
-          ? "REFUNDED"
-          : payment.status === "DELETED"
-            ? "CANCELLED"
-            : "PENDING";
-
-    // Claim only an unlinked pending charge to avoid overwriting a
-    // concurrent webhook or a second recovery attempt.
-    const updated = await prisma.charge.updateMany({
-      where: {
-        id: charge.id,
-        status: "PENDING",
-        asaasPaymentId: null,
-      },
-      data: {
-        asaasPaymentId: payment.id,
-        paymentUrl: payment.invoiceUrl,
-        status,
-      },
-    });
-    if (updated.count !== 1) {
-      return { error: "A cobrança foi atualizada por outra operação. Atualize a página." };
+    // Charges from before payment links have payments but no link: only sync them.
+    if (charge.asaasPaymentLinkId || charge._count.installments > 0) {
+      const result = await syncChargeWithAsaas(charge.id);
+      if (result === "divergent") {
+        return { error: "Os valores no Asaas não correspondem à cobrança. Confira no painel do Asaas." };
+      }
+    } else {
+      // If an earlier attempt created a link but never saved it, nobody has its URL, so a new one is safe.
+      const link = await createChargePaymentLink({
+        chargeId: charge.id,
+        amountCents: charge.amountCents,
+        maxInstallments: charge.plan.maxInstallments,
+        tripName: charge.plan.trip.name,
+        planName: charge.plan.name,
+        memberName: charge.member.user.name,
+      });
+      // Claim only an unlinked charge: a concurrent attempt may have linked it first.
+      const claimed = await prisma.charge.updateMany({
+        where: { id: charge.id, asaasPaymentLinkId: null },
+        data: { asaasPaymentLinkId: link.id, paymentUrl: link.url },
+      });
+      if (claimed.count !== 1) {
+        await deactivateAsaasPaymentLink(link.id).catch(() => undefined);
+        return { error: "A cobrança foi atualizada por outra operação. Atualize a página." };
+      }
     }
 
     revalidatePath(`/trips/${tripId}/payments`);
@@ -78,7 +71,7 @@ export async function recoverCharge(
     logUnexpectedError("payments.recoverCharge", error);
     return {
       error: error instanceof ExpectedError
-        ? "Apenas administradoras podem recuperar cobranças."
+        ? "Apenas administradoras podem atualizar cobranças."
         : "Não foi possível consultar o Asaas. Tente novamente mais tarde.",
     };
   }

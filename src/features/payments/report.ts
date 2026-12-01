@@ -3,6 +3,8 @@ type ReportCharge = {
   memberId: string;
   amountCents: number;
   status: "PENDING" | "PAID" | "OVERDUE" | "CANCELLED" | "REFUNDED";
+  /** Installments already paid of a charge that is not fully paid yet. */
+  paidCents?: number;
 };
 
 type MemberBalance = {
@@ -29,7 +31,10 @@ export function buildFinancialReport(charges: ReportCharge[]) {
   };
 
   for (const charge of charges) {
-    if (!Number.isSafeInteger(charge.amountCents) || charge.amountCents < 0) {
+    if (
+      !Number.isSafeInteger(charge.amountCents) || charge.amountCents < 0 ||
+      (charge.paidCents !== undefined && (!Number.isSafeInteger(charge.paidCents) || charge.paidCents < 0))
+    ) {
       throw new Error("Invalid charge amount.");
     }
     if (charge.status === "CANCELLED" || charge.status === "REFUNDED") {
@@ -50,18 +55,19 @@ export function buildFinancialReport(charges: ReportCharge[]) {
     report.expectedCents += charge.amountCents;
     balance.expectedCents += charge.amountCents;
 
-    if (charge.status === "PAID") {
-      report.paidCents += charge.amountCents;
-      balance.paidCents += charge.amountCents;
-    } else {
-      report.outstandingCents += charge.amountCents;
-      balance.outstandingCents += charge.amountCents;
+    const paid = charge.status === "PAID"
+      ? charge.amountCents
+      : Math.min(charge.paidCents ?? 0, charge.amountCents);
+    const outstanding = charge.amountCents - paid;
+    report.paidCents += paid;
+    balance.paidCents += paid;
+    report.outstandingCents += outstanding;
+    balance.outstandingCents += outstanding;
 
-      if (charge.status === "OVERDUE") {
-        report.overdueCents += charge.amountCents;
-      } else {
-        report.pendingCents += charge.amountCents;
-      }
+    if (charge.status === "OVERDUE") {
+      report.overdueCents += outstanding;
+    } else {
+      report.pendingCents += outstanding;
     }
   }
 

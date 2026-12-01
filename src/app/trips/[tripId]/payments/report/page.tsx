@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
 import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { buildFinancialReport } from "@/features/payments/report";
+import { chargeProgress } from "@/features/payments/status";
 import { financialReportCsv } from "@/features/payments/export";
 import { formatBRL } from "@/features/payments/schema";
 import { prisma } from "@/lib/prisma";
@@ -16,7 +17,14 @@ export default async function TripFinancialReportPage({ params }: PageProps) {
   const [charges, members] = await Promise.all([
     prisma.charge.findMany({
       where: { plan: { tripId } },
-      select: { id: true, memberId: true, amountCents: true, status: true },
+      select: {
+        id: true,
+        memberId: true,
+        amountCents: true,
+        status: true,
+        dueAt: true,
+        installments: { select: { amountCents: true, status: true } },
+      },
     }),
     prisma.tripMember.findMany({
       where: { tripId },
@@ -25,7 +33,12 @@ export default async function TripFinancialReportPage({ params }: PageProps) {
     }),
   ]);
 
-  const report = buildFinancialReport(charges);
+  const report = buildFinancialReport(charges.map((charge) => ({
+    id: charge.id,
+    memberId: charge.memberId,
+    amountCents: charge.amountCents,
+    ...chargeProgress(charge),
+  })));
   const csv = financialReportCsv(members.map((member) => ({
     name: member.user.name,
     ...(report.byMember[member.id] ?? { expectedCents: 0, paidCents: 0, outstandingCents: 0 }),

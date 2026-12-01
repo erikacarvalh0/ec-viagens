@@ -30,3 +30,12 @@
   color: var(--ec-primary);
   font-size: 24px;
 }
+
+.charge-installments {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding-left: 18px;
+  color: var(--app-muted);
+  font-size: 13px;
+}

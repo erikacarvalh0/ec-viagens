@@ -5,76 +5,104 @@ import { ExpectedError } from "@/lib/errors";
 const mocks = vi.hoisted(() => ({
   admin: vi.fn(),
   findFirst: vi.fn(),
-  findPayment: vi.fn(),
-  update: vi.fn(),
   updateMany: vi.fn(),
+  createLink: vi.fn(),
+  deactivateLink: vi.fn(),
+  sync: vi.fn(),
   revalidate: vi.fn(),
 }));
 
-vi.mock("@/features/members/permissions", () => ({
-  requireTripAdmin: mocks.admin,
-}));
+vi.mock("@/features/members/permissions", () => ({ requireTripAdmin: mocks.admin }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { charge: { findFirst: mocks.findFirst, update: mocks.update, updateMany: mocks.updateMany } },
+  prisma: { charge: { findFirst: mocks.findFirst, updateMany: mocks.updateMany } },
 }));
 vi.mock("./asaas", () => ({
-  findAsaasPaymentByReference: mocks.findPayment,
+  createChargePaymentLink: mocks.createLink,
+  deactivateAsaasPaymentLink: mocks.deactivateLink,
 }));
+vi.mock("./sync", () => ({ syncChargeWithAsaas: mocks.sync }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 
 import { recoverCharge } from "./recovery";
 
-describe("recovering a charge after an Asaas request failure", () => {
+function charge(overrides: object = {}) {
+  return {
+    id: "charge-a",
+    status: "PENDING",
+    amountCents: 60000,
+    asaasPaymentLinkId: null,
+    plan: { name: "Pacote", maxInstallments: 6, trip: { name: "Chapada" } },
+    member: { user: { name: "Ana" } },
+    _count: { installments: 0 },
+    ...overrides,
+  };
+}
+
+describe("recovering a charge", () => {
   beforeEach(() => {
     mocks.admin.mockResolvedValue({ id: "admin" });
-    mocks.findFirst.mockResolvedValue({
-      id: "charge-a",
-      status: "PENDING",
-      asaasPaymentId: null,
-      paymentUrl: null,
-    });
-    mocks.findPayment.mockResolvedValue({
-      id: "pay-a",
-      externalReference: "charge-a",
-      invoiceUrl: "https://sandbox.asaas.com/i/abc",
-      status: "PENDING",
-    });
-    mocks.update.mockResolvedValue({ id: "charge-a" });
+    mocks.findFirst.mockResolvedValue(charge());
+    mocks.createLink.mockResolvedValue({ id: "link-new", url: "https://sandbox.asaas.com/c/link-new" });
     mocks.updateMany.mockResolvedValue({ count: 1 });
+    mocks.deactivateLink.mockResolvedValue(undefined);
+    mocks.sync.mockResolvedValue("synced");
   });
 
-  it("recovers an existing payment without creating another one", async () => {
-    const result = await recoverCharge("trip-a", "charge-a");
+  it("generates the missing payment link and claims only an unlinked charge", async () => {
+    await expect(recoverCharge("trip-a", "charge-a")).resolves.toEqual({ error: "", success: true });
 
-    expect(result.error).toBe("");
-    expect(mocks.findPayment).toHaveBeenCalledWith("charge-a");
+    expect(mocks.createLink).toHaveBeenCalledWith(expect.objectContaining({ chargeId: "charge-a", maxInstallments: 6 }));
     expect(mocks.updateMany).toHaveBeenCalledWith({
-      where: { id: "charge-a", status: "PENDING", asaasPaymentId: null },
-      data: {
-        asaasPaymentId: "pay-a",
-        paymentUrl: "https://sandbox.asaas.com/i/abc",
-        status: "PENDING",
-      },
+      where: { id: "charge-a", asaasPaymentLinkId: null },
+      data: { asaasPaymentLinkId: "link-new", paymentUrl: "https://sandbox.asaas.com/c/link-new" },
     });
+    expect(mocks.sync).not.toHaveBeenCalled();
   });
 
-  it("does not overwrite a charge linked by a concurrent webhook", async () => {
+  it("closes its new link when a concurrent attempt linked the charge first", async () => {
     mocks.updateMany.mockResolvedValue({ count: 0 });
+
     const result = await recoverCharge("trip-a", "charge-a");
-    expect(result.success).toBeUndefined();
+
     expect(result.error).toContain("outra operação");
+    expect(mocks.deactivateLink).toHaveBeenCalledWith("link-new");
   });
 
-  it("rejects a provider payment with a mismatched reference", async () => {
-    mocks.findPayment.mockResolvedValue({
-      id: "pay-other",
-      externalReference: "another-charge",
-      invoiceUrl: "https://sandbox.asaas.com/i/other",
-      status: "PENDING",
-    });
+  it("refreshes a linked charge from Asaas instead of creating another link", async () => {
+    mocks.findFirst.mockResolvedValue(charge({ asaasPaymentLinkId: "link-a" }));
+
+    await expect(recoverCharge("trip-a", "charge-a")).resolves.toEqual({ error: "", success: true });
+
+    expect(mocks.sync).toHaveBeenCalledWith("charge-a");
+    expect(mocks.createLink).not.toHaveBeenCalled();
+  });
+
+  it("only refreshes charges issued before payment links", async () => {
+    mocks.findFirst.mockResolvedValue(charge({ _count: { installments: 1 } }));
+
+    await recoverCharge("trip-a", "charge-a");
+
+    expect(mocks.sync).toHaveBeenCalledWith("charge-a");
+    expect(mocks.createLink).not.toHaveBeenCalled();
+  });
+
+  it("reports totals that do not match the charge", async () => {
+    mocks.findFirst.mockResolvedValue(charge({ asaasPaymentLinkId: "link-a" }));
+    mocks.sync.mockResolvedValue("divergent");
+
     const result = await recoverCharge("trip-a", "charge-a");
-    expect(result.error).toContain("referência");
-    expect(mocks.updateMany).not.toHaveBeenCalled();
+
+    expect(result.error).toContain("não correspondem");
+  });
+
+  it("leaves cancelled and refunded charges alone", async () => {
+    mocks.findFirst.mockResolvedValue(charge({ status: "REFUNDED" }));
+
+    const result = await recoverCharge("trip-a", "charge-a");
+
+    expect(result.error).not.toBe("");
+    expect(mocks.createLink).not.toHaveBeenCalled();
+    expect(mocks.sync).not.toHaveBeenCalled();
   });
 
   it("prevents access by non-admins", async () => {
@@ -82,38 +110,7 @@ describe("recovering a charge after an Asaas request failure", () => {
 
     const result = await recoverCharge("trip-a", "charge-a");
 
-    expect(result.error).toBe("Apenas administradoras podem recuperar cobranças.");
-    expect(mocks.findPayment).not.toHaveBeenCalled();
-  });
-
-  it("does not recover charges from another trip", async () => {
-    mocks.findFirst.mockResolvedValue(null);
-
-    const result = await recoverCharge("trip-a", "charge-a");
-
-    expect(result.error).not.toBe("");
-    expect(mocks.findPayment).not.toHaveBeenCalled();
-  });
-
-  it("does not issue new payments when Asaas has no matching reference", async () => {
-    mocks.findPayment.mockResolvedValue(null);
-
-    const result = await recoverCharge("trip-a", "charge-a");
-
-    expect(result.error).not.toBe("");
-    expect(mocks.updateMany).not.toHaveBeenCalled();
-  });
-
-  it("does not overwrite already linked charges", async () => {
-    mocks.findFirst.mockResolvedValue({
-      id: "charge-a",
-      asaasPaymentId: "existing",
-      status: "PAID",
-    });
-
-    const result = await recoverCharge("trip-a", "charge-a");
-
-    expect(result.error).not.toBe("");
-    expect(mocks.findPayment).not.toHaveBeenCalled();
+    expect(result.error).toBe("Apenas administradoras podem atualizar cobranças.");
+    expect(mocks.findFirst).not.toHaveBeenCalled();
   });
 });

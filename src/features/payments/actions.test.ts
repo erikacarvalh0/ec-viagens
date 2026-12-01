@@ -54,8 +54,30 @@ describe("payment plan actions", () => {
         name: "Parcela mensal",
         amountCents: 12550,
         dueDay: 10,
+        maxInstallments: 1,
       },
     });
+  });
+
+  it("stores the installment limit chosen for the plan", async () => {
+    const data = form();
+    data.set("maxInstallments", "6");
+
+    await createPaymentPlan("trip-a", { error: "" }, data);
+
+    expect(mocks.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ maxInstallments: 6 }),
+    });
+  });
+
+  it.each(["0", "13", "abc"])("rejects %s installments", async (count) => {
+    const data = form();
+    data.set("maxInstallments", count);
+
+    const result = await createPaymentPlan("trip-a", { error: "" }, data);
+
+    expect(result.error).not.toBe("");
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 
   it("rejects non-admins", async () => {

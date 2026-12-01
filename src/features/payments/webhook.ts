@@ -1,33 +1,45 @@
-import { Prisma, type ChargeStatus } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 
+import { syncChargeWithAsaas } from "./sync";
+
+// Only identifiers are kept: the stored payload must not hold the payer's data.
 const webhookSchema = z.object({
   id: z.string().min(1),
   event: z.string().min(1),
   payment: z.object({
     id: z.string().min(1),
-    value: z.number().finite().nonnegative().optional(),
     externalReference: z.string().nullish(),
-    paymentDate: z.string().nullish(),
-    confirmedDate: z.string().nullish(),
+    paymentLink: z.string().nullish(),
   }),
 });
 
-const eventStatuses: Record<string, ChargeStatus> = {
-  PAYMENT_CONFIRMED: "PAID",
-  PAYMENT_RECEIVED: "PAID",
-  PAYMENT_OVERDUE: "OVERDUE",
-  PAYMENT_DELETED: "CANCELLED",
-  PAYMENT_REFUNDED: "REFUNDED",
-  PAYMENT_RESTORED: "PENDING",
-};
+/** Events that create payments or change their status; views, splits and the like are ignored. */
+const SYNC_EVENTS = new Set([
+  "PAYMENT_CREATED",
+  "PAYMENT_UPDATED",
+  "PAYMENT_CONFIRMED",
+  "PAYMENT_RECEIVED",
+  "PAYMENT_OVERDUE",
+  "PAYMENT_DELETED",
+  "PAYMENT_RESTORED",
+  "PAYMENT_REFUNDED",
+  "PAYMENT_PARTIALLY_REFUNDED",
+  "PAYMENT_REFUND_IN_PROGRESS",
+  "PAYMENT_RECEIVED_IN_CASH_UNDONE",
+  "PAYMENT_CHARGEBACK_REQUESTED",
+  "PAYMENT_CHARGEBACK_DISPUTE",
+  "PAYMENT_AWAITING_CHARGEBACK_REVERSAL",
+  "PAYMENT_DUNNING_REQUESTED",
+  "PAYMENT_DUNNING_RECEIVED",
+]);
 
 /**
  * Outcomes that are final for this event. The caller answers them with HTTP 200
- * so Asaas does not retry; only thrown errors (e.g. the database being down)
- * should be retried.
+ * so Asaas does not retry; only thrown errors (e.g. the database or the Asaas
+ * API being down) should be retried.
  */
 export const UNRECONCILED_RESULTS = ["invalid", "unmatched", "mismatched", "divergent"] as const;
 
@@ -37,21 +49,21 @@ export async function reconcileAsaasEvent(input: unknown) {
     return "invalid" as const;
   }
   const event = parsed.data;
-  const status = eventStatuses[event.event];
 
-  if (!status) {
+  if (!SYNC_EVENTS.has(event.event)) {
     return "ignored" as const;
   }
 
+  const { id: paymentId, externalReference, paymentLink } = event.payment;
   const charge = await prisma.charge.findFirst({
     where: {
       OR: [
-        { asaasPaymentId: event.payment.id },
-        ...(event.payment.externalReference
-          ? [{ id: event.payment.externalReference }]
-          : []),
+        ...(externalReference ? [{ id: externalReference }] : []),
+        ...(paymentLink ? [{ asaasPaymentLinkId: paymentLink }] : []),
+        { installments: { some: { asaasPaymentId: paymentId } } },
       ],
     },
+    select: { id: true, asaasPaymentLinkId: true },
   });
 
   if (!charge) {
@@ -59,102 +71,16 @@ export async function reconcileAsaasEvent(input: unknown) {
   }
 
   if (
-    (charge.asaasPaymentId && charge.asaasPaymentId !== event.payment.id) ||
-    (event.payment.externalReference &&
-      event.payment.externalReference !== charge.id)
+    (externalReference && externalReference !== charge.id) ||
+    (paymentLink && charge.asaasPaymentLinkId && paymentLink !== charge.asaasPaymentLinkId)
   ) {
     return "mismatched" as const;
   }
 
-  try {
-    const result = await prisma.$transaction(async (transaction) => {
-      const current = await transaction.charge.findUniqueOrThrow({
-        where: { id: charge.id },
-      });
-      const remoteValue = event.payment.value;
-      const remoteCents = remoteValue === undefined
-        ? null
-        : Math.round(remoteValue * 100);
-      const amountMismatch = remoteValue === undefined || remoteCents === null ||
-        !Number.isSafeInteger(remoteCents) ||
-        Math.abs(remoteValue * 100 - remoteCents) > 0.000001 ||
-        remoteCents !== current.amountCents;
-
-      // A unique event ID prevents replay and simultaneous duplicate processing.
-      await transaction.paymentEvent.create({
-        data: {
-          chargeId: charge.id,
-          externalEventId: event.id,
-          eventType: amountMismatch ? "PAYMENT_AMOUNT_MISMATCH" : event.event,
-          payload: amountMismatch
-            ? {
-              event,
-              localAmountCents: current.amountCents,
-              remoteAmountCents: Number.isSafeInteger(remoteCents) ? remoteCents : null,
-            } as Prisma.InputJsonValue
-            : event as Prisma.InputJsonValue,
-        },
-      });
-
-      if (amountMismatch) {
-        return "divergent" as const;
-      }
-
-      const terminal = current.status === "REFUNDED" || current.status === "CANCELLED";
-      const downgradePaid = current.status === "PAID" &&
-        (status === "OVERDUE" || status === "PENDING");
-
-      if (terminal && status !== "REFUNDED") {
-        return;
-      }
-
-      if (downgradePaid) {
-        return;
-      }
-
-      const date = event.payment.paymentDate ?? event.payment.confirmedDate;
-      const paidAt = status === "PAID"
-        ? current.paidAt ?? (date && !Number.isNaN(Date.parse(date))
-          ? new Date(date)
-          : new Date())
-        : status === "REFUNDED" || status === "CANCELLED"
-          ? null
-          : current.paidAt;
-
-      await transaction.charge.update({
-        where: { id: charge.id },
-        data: {
-          status,
-          paidAt,
-          ...(!current.asaasPaymentId
-            ? { asaasPaymentId: event.payment.id }
-            : {}),
-        },
-      });
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-
-    if (result === "divergent") {
-      return result;
-    }
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      return "duplicate" as const;
-    }
-
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === "P2002"
-    ) {
-      return "duplicate" as const;
-    }
-
-    throw error;
-  }
-
-  return "processed" as const;
+  const result = await syncChargeWithAsaas(charge.id, {
+    id: event.id,
+    type: event.event,
+    payload: event as Prisma.InputJsonValue,
+  });
+  return result === "synced" ? "processed" as const : result;
 }

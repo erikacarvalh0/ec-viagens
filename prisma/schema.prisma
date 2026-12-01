@@ -63,10 +63,6 @@ model User {
   state       String?
   whatsapp    String?      @unique
   paymentReminderConsentAt DateTime?
-  /// 11 digits, no punctuation. Asaas requires it to create the customer for a charge.
-  cpf String?
-  /// Asaas customer reused across charges; cleared when the CPF changes.
-  asaasCustomerId String? @unique
   memberships TripMember[]
   photos      Photo[]
   emailVerifiedAt DateTime?
@@ -147,6 +143,8 @@ model PaymentPlan {
   name        String
   amountCents Int
   dueDay      Int?
+  /// Highest number of installments the participant can choose on the Asaas payment page.
+  maxInstallments Int @default(1)
   trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   charges     Charge[]
 }
@@ -155,17 +153,36 @@ model Charge {
   id             String        @id @default(cuid())
   paymentPlanId  String
   memberId       String
-  asaasPaymentId String?       @unique
+  /// Asaas payment link; every payment created from it carries this charge's ID as externalReference.
+  asaasPaymentLinkId String?   @unique
   amountCents    Int
   dueAt          DateTime
   paidAt         DateTime?
   status         ChargeStatus  @default(PENDING)
+  /// What the participant should open now: the payment link, then the next unpaid installment.
   paymentUrl     String?
   plan           PaymentPlan   @relation(fields: [paymentPlanId], references: [id], onDelete: Cascade)
   member         TripMember    @relation(fields: [memberId], references: [id])
   events         PaymentEvent[]
+  installments   ChargeInstallment[]
 
   @@index([status, dueAt])
+}
+
+/// One Asaas payment of a charge: a single payment, or one installment chosen by the participant.
+model ChargeInstallment {
+  id             String       @id @default(cuid())
+  chargeId       String
+  asaasPaymentId String       @unique
+  number         Int
+  amountCents    Int
+  dueAt          DateTime
+  status         ChargeStatus
+  paidAt         DateTime?
+  invoiceUrl     String?
+  charge         Charge       @relation(fields: [chargeId], references: [id], onDelete: Cascade)
+
+  @@index([chargeId])
 }
 
 model PaymentEvent {
