@@ -12,7 +12,7 @@ export default defineConfig({
   workers: 1,
   use: { baseURL: "http://127.0.0.1:3100" },
   webServer: [{
-    command: "node e2e/asaas-mock.cjs",
+    command: "node e2e/asaas-mock.mjs",
     url: "http://127.0.0.1:3101/health",
     reuseExistingServer: false,
   }, {
