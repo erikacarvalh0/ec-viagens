@@ -38,7 +38,7 @@ test("admins copy a pending link again and see who accepted", async ({ page, con
     await expect(guest).toHaveURL(/\/members$/);
 
     await page.reload();
-    await expect(page.getByText(/^Aceito por Convidada Teste/)).toBeVisible();
+    await expect(page.getByText(/por Convidada Teste ·/)).toBeVisible();
     await expect(page.locator("summary", { hasText: "Mostrar link" })).toHaveCount(0);
 
     // The used link now shows the unavailable page, the same as an unknown one.

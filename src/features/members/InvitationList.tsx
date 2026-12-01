@@ -3,11 +3,18 @@
 import { useState, useTransition } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
-import { Button, Card } from "@/design-system";
+import { Badge, Button, Card, type BadgeTone } from "@/design-system";
 
 import { InvitationShareLink } from "./InvitationShareLink";
 import { revokeInvitation } from "./invitation-management";
 import { renewExpiredInvitation } from "./invitation-renewal-action";
+
+const INVITATION_STATUS: Record<Invitation["status"], [string, BadgeTone]> = {
+  PENDING: ["Pendente", "warning"],
+  ACCEPTED: ["Aceito", "success"],
+  EXPIRED: ["Expirado", "error"],
+  REVOKED: ["Revogado", "neutral"],
+};
 
 type Invitation = {
   id: string;
@@ -39,16 +46,13 @@ export function InvitationList({ tripId, invitations }: { tripId: string; invita
         <ul>
           {invitations.map((invitation) => {
             const expired = invitation.status === "PENDING" && new Date(invitation.expiresAt).getTime() <= now;
-            const status = expired ? "Expirado" : ({
-              PENDING: "Pendente", ACCEPTED: "Aceito", EXPIRED: "Expirado", REVOKED: "Revogado",
-            } as const)[invitation.status];
+            const [status, tone] = expired ? INVITATION_STATUS.EXPIRED : INVITATION_STATUS[invitation.status];
             return (
               <li key={invitation.id}>
                 <span>
-                  {invitation.status === "ACCEPTED" && invitation.acceptedByName
-                    ? `Aceito por ${invitation.acceptedByName}`
-                    : status}
-                  {" · "}Criado em {new Date(invitation.createdAt).toLocaleDateString("pt-BR")}
+                  <Badge tone={tone}>{status}</Badge>{" "}
+                  {invitation.status === "ACCEPTED" && invitation.acceptedByName && `por ${invitation.acceptedByName} · `}
+                  Criado em {new Date(invitation.createdAt).toLocaleDateString("pt-BR")}
                 </span>
                 {invitation.url && !expired && (
                   <details className="invitation-copy">

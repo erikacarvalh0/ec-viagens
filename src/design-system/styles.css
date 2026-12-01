@@ -1,29 +1,77 @@
+/*
+ * EC Viagens design system: tokens and component styles from the Figma file
+ * "ec-viagens" (page "Design system", collections "EC · Primitivos" and
+ * "EC · Semânticos"). Change values there first, then here.
+ */
 :root {
-  --ec-primary: #7656d6;
-  --ec-primary-hover: #6244ba;
+  /* Color */
+  --ec-primary: #7254cf;
+  --ec-primary-hover: #6143b9;
+  --ec-primary-dark: #3c2b5b;
+  --ec-background: #f7f8fa;
   --ec-surface: #fff;
-  --ec-border: #eae7f2;
-  --ec-focus: 0 0 0 3px #7656d644;
+  --ec-subtle: #f2eefc;
+  --ec-text: #30283e;
+  --ec-muted: #71697d;
+  --ec-disabled: #aaa3b5;
+  --ec-border: #e9e6ef;
+  --ec-control: #9b8bae;
+  --ec-focus-color: #54389f;
+  --ec-success: #276c4d;
+  --ec-success-bg: #e7f4ed;
+  --ec-warning: #8b5e17;
+  --ec-warning-bg: #fff3df;
+  --ec-error: #b33f4b;
+  --ec-error-bg: #fcedef;
+  --ec-inverse-muted: #d3c6e7;
+  --ec-inverse-chip: #584270;
+  --ec-inverse-border: #66517c;
+
+  /* Shape */
+  --ec-radius-xs: 4px;
+  --ec-radius-sm: 6px;
+  --ec-radius-md: 8px;
+  --ec-radius-lg: 12px;
+  --ec-radius-xl: 14px;
+
+  /* Type: Inter is loaded by the root layout into --ec-font-inter. */
+  --ec-font: var(--ec-font-inter, "Inter"), system-ui, sans-serif;
 }
 
+/* Focus: a 2px ring outside the control, in the focus color. */
+.ec-button:focus-visible,
+.ec-checkbox__input:focus-visible {
+  outline: 2px solid var(--ec-focus-color);
+  outline-offset: 2px;
+}
+
+/* Button: 44px high, 13/20 semibold label. */
 .ec-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 1px solid transparent;
-  border-radius: 8px;
-  font: inherit;
-  font-weight: 600;
+  border-radius: var(--ec-radius-md);
+  font: 600 13px/20px var(--ec-font);
+  text-align: center;
   cursor: pointer;
 }
 
-.ec-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.ec-button--sm {
+  min-height: 36px;
+  padding: 0 12px;
 }
 
-.ec-button:focus-visible,
-.ec-input:focus-visible,
-.ec-select:focus-visible {
-  outline: none;
-  box-shadow: var(--ec-focus);
+.ec-button--md {
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.ec-button--lg {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 14px;
 }
 
 .ec-button--primary {
@@ -36,8 +84,12 @@
 }
 
 .ec-button--secondary {
-  background: #f3efff;
+  background: var(--ec-subtle);
   color: var(--ec-primary);
+}
+
+.ec-button--secondary:not(:disabled):hover {
+  border-color: var(--ec-primary);
 }
 
 .ec-button--ghost {
@@ -45,26 +97,59 @@
   color: var(--ec-primary);
 }
 
-.ec-button--sm {
-  padding: 7px 11px;
+.ec-button--ghost:not(:disabled):hover {
+  background: var(--ec-subtle);
 }
 
-.ec-button--md {
-  padding: 10px 16px;
+.ec-button--danger {
+  background: var(--ec-error);
+  color: #fff;
 }
 
-.ec-button--lg {
-  padding: 13px 20px;
+.ec-button--danger:not(:disabled):hover {
+  background: #9a3540;
 }
 
+.ec-button:disabled {
+  border-color: transparent;
+  background: var(--ec-border);
+  color: var(--ec-muted);
+  cursor: not-allowed;
+}
+
+.ec-button--ghost:disabled {
+  background: transparent;
+}
+
+/* Loading keeps the button's colors: it is busy, not unavailable. */
+.ec-button[aria-busy="true"]:disabled {
+  cursor: progress;
+}
+
+.ec-button--primary[aria-busy="true"]:disabled {
+  background: var(--ec-primary);
+  color: #fff;
+}
+
+.ec-button--secondary[aria-busy="true"]:disabled {
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+}
+
+.ec-button--danger[aria-busy="true"]:disabled {
+  background: var(--ec-error);
+  color: #fff;
+}
+
+/* Card */
 .ec-card {
   border: 1px solid var(--ec-border);
-  border-radius: 12px;
+  border-radius: var(--ec-radius-lg);
   background: var(--ec-surface);
 }
 
 .ec-card--sm {
-  padding: 12px;
+  padding: 16px;
 }
 
 .ec-card--md {
@@ -72,20 +157,188 @@
 }
 
 .ec-card--lg {
-  padding: 28px;
+  padding: 24px;
+  border-radius: var(--ec-radius-xl);
 }
 
+/* Input and Select: 44px controls with a 2px focus border. */
 .ec-input,
 .ec-select {
   width: 100%;
-  min-height: 42px;
-  border: 1px solid var(--ec-border);
-  border-radius: 8px;
+  min-height: 44px;
+  border: 1px solid var(--ec-control);
+  border-radius: var(--ec-radius-md);
   padding: 10px 12px;
-  font: inherit;
   background: var(--ec-surface);
+  color: var(--ec-text);
+  font: 400 14px/20px var(--ec-font);
 }
 
-.ec-input--invalid {
-  border-color: #c42b56;
+.ec-input::placeholder {
+  color: var(--ec-muted);
+  opacity: 1;
+}
+
+.ec-input:focus-visible,
+.ec-select:focus-visible {
+  outline: none;
+  border-color: var(--ec-focus-color);
+  box-shadow: inset 0 0 0 1px var(--ec-focus-color);
+}
+
+.ec-input--invalid,
+.ec-input[aria-invalid="true"],
+.ec-select[aria-invalid="true"] {
+  border-color: var(--ec-error);
+}
+
+.ec-input--invalid:focus-visible,
+.ec-input[aria-invalid="true"]:focus-visible,
+.ec-select[aria-invalid="true"]:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--ec-error);
+}
+
+.ec-input:disabled,
+.ec-select:disabled {
+  background: var(--ec-background);
+  color: var(--ec-disabled);
+  cursor: not-allowed;
+}
+
+.ec-select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2371697d' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 4 6 6-6 6'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+/* Checkbox: a 20px box beside its label, in a 44px tap row. */
+.ec-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ec-text);
+  font: 400 13px/20px var(--ec-font);
+  cursor: pointer;
+}
+
+.ec-checkbox__input {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--ec-control);
+  border-radius: var(--ec-radius-xs);
+  background: var(--ec-surface);
+  appearance: none;
+  cursor: pointer;
+}
+
+.ec-checkbox__input:checked {
+  border-color: var(--ec-primary);
+  background: var(--ec-primary)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 7.5 2.8 2.8L11 4.5'/%3E%3C/svg%3E")
+    center no-repeat;
+}
+
+.ec-checkbox:has(.ec-checkbox__input:disabled) {
+  color: var(--ec-disabled);
+  cursor: not-allowed;
+}
+
+.ec-checkbox__input:disabled {
+  border-color: var(--ec-border);
+  cursor: not-allowed;
+}
+
+/* Badge: a state, never an action. Color always comes with its text. */
+.ec-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: var(--ec-radius-sm);
+  font: 600 10px/16px var(--ec-font);
+  white-space: nowrap;
+}
+
+.ec-badge--brand {
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+}
+
+.ec-badge--neutral {
+  background: var(--ec-border);
+  color: var(--ec-muted);
+}
+
+.ec-badge--success {
+  background: var(--ec-success-bg);
+  color: var(--ec-success);
+}
+
+.ec-badge--warning {
+  background: var(--ec-warning-bg);
+  color: var(--ec-warning);
+}
+
+.ec-badge--error {
+  background: var(--ec-error-bg);
+  color: var(--ec-error);
+}
+
+/* Notice: persistent context or feedback, with an optional title. */
+.ec-notice {
+  display: grid;
+  gap: 4px;
+  padding: 16px 20px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
+  color: var(--ec-muted);
+  font: 400 12px/18px var(--ec-font);
+}
+
+.ec-notice > * {
+  margin: 0;
+}
+
+.ec-notice__title {
+  font: 600 13px/20px var(--ec-font);
+}
+
+.ec-notice--info {
+  background: var(--ec-subtle);
+}
+
+.ec-notice--info .ec-notice__title {
+  color: var(--ec-primary);
+}
+
+.ec-notice--warning {
+  background: var(--ec-warning-bg);
+}
+
+.ec-notice--warning .ec-notice__title {
+  color: var(--ec-warning);
+}
+
+.ec-notice--success {
+  background: var(--ec-success-bg);
+}
+
+.ec-notice--success .ec-notice__title {
+  color: var(--ec-success);
+}
+
+.ec-notice--error {
+  background: var(--ec-error-bg);
+}
+
+.ec-notice--error .ec-notice__title {
+  color: var(--ec-error);
 }

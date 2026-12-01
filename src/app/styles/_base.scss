@@ -1,13 +1,12 @@
 // Design tokens, element defaults and typography shared by every screen.
 
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap");
-
+// Older names for the design-system tokens, still used by the partials.
 :root {
-  --app-bg: #fbfaff;
-  --app-ink: #292635;
-  --app-muted: #827e91;
-  --app-line: #eae7f2;
-  --app-danger: #b12b54;
+  --app-bg: var(--ec-background);
+  --app-ink: var(--ec-text);
+  --app-muted: var(--ec-muted);
+  --app-line: var(--ec-border);
+  --app-danger: var(--ec-error);
 }
 
 * {
@@ -18,11 +17,13 @@ body {
   margin: 0;
   background: var(--app-bg);
   color: var(--app-ink);
-  font-family: "DM Sans", sans-serif;
+  font: 400 14px/20px var(--ec-font);
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -96,7 +97,7 @@ button {
 
 .city-field__list li:hover,
 .city-field__list li[aria-selected="true"] {
-  background: #f3efff;
+  background: var(--ec-subtle);
   color: var(--ec-primary);
 }
 
@@ -151,10 +152,11 @@ button {
   place-items: center;
   width: 20px;
   height: 20px;
+  min-height: 0;
   padding: 0;
   border: 1px solid currentColor;
   border-radius: 50%;
-  font: 700 11px/1 "DM Sans", sans-serif;
+  font: 700 11px/1 var(--ec-font);
 }
 
 .info-tip__bubble {

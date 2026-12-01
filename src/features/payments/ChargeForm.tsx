@@ -4,7 +4,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
 import { SubmitButton } from "@/components/SubmitButton";
-import { Button, Card, Input, Select } from "@/design-system";
+import { Button, Card, Checkbox, Input, Select } from "@/design-system";
 
 import { issueCharges, type IssueChargesState } from "./charges";
 
@@ -98,17 +98,16 @@ export function ChargeForm({
             </Button>
           </div>
           {members.map((member) => (
-            <label key={member.id}>
-              <input
-                type="checkbox"
-                name="memberId"
-                value={member.id}
-                checked={selected.has(member.id)}
-                onChange={(event) => toggle(member.id, event.target.checked)}
-              />
+            <Checkbox
+              key={member.id}
+              name="memberId"
+              value={member.id}
+              checked={selected.has(member.id)}
+              onChange={(event) => toggle(member.id, event.target.checked)}
+            >
               {member.name}
               {charged.has(member.id) && <small>já tem cobrança neste plano</small>}
-            </label>
+            </Checkbox>
           ))}
         </fieldset>
         <label>

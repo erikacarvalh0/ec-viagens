@@ -1,5 +1,6 @@
 import type { ChargeStatus } from "@prisma/client";
 
+import type { BadgeTone } from "@/design-system";
 import { brazilDate } from "@/lib/dates";
 
 export const CHARGE_STATUS_LABELS: Record<ChargeStatus, string> = {
@@ -8,6 +9,15 @@ export const CHARGE_STATUS_LABELS: Record<ChargeStatus, string> = {
   OVERDUE: "Vencida",
   CANCELLED: "Cancelada",
   REFUNDED: "Reembolsada",
+};
+
+/** Badge color of each status, as in the design system's EC/Badge. */
+export const CHARGE_STATUS_TONES: Record<ChargeStatus, BadgeTone> = {
+  PENDING: "warning",
+  PAID: "success",
+  OVERDUE: "error",
+  CANCELLED: "neutral",
+  REFUNDED: "brand",
 };
 
 type ChargeProgressInput = {

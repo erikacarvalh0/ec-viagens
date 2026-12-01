@@ -7,7 +7,7 @@ import { FormFeedback } from "@/components/FormFeedback";
 import { InfoTip } from "@/components/InfoTip";
 import { SubmitButton } from "@/components/SubmitButton";
 import { useBlurValidation } from "@/components/useBlurValidation";
-import { Card, Input, Select } from "@/design-system";
+import { Card, Checkbox, Input, Select } from "@/design-system";
 import { LocationFields } from "@/features/profile/LocationFields";
 
 import { saveTravelDetails } from "./actions";
@@ -186,34 +186,22 @@ export function TravelForm({
         <fieldset>
           <legend>Transporte e caronas</legend>
           {choices.map((choice) => (
-            <label key={choice.name}>
-              <input
-                defaultChecked={profile[choice.name]}
-                name={choice.name}
-                type="checkbox"
-              />
+            <Checkbox key={choice.name} defaultChecked={profile[choice.name]} name={choice.name}>
               {choice.label}
-            </label>
+            </Checkbox>
           ))}
-          <label>
-            <input
-              checked={offersRide}
-              name="offersRide"
-              type="checkbox"
-              onChange={(event) => setOffersRide(event.target.checked)}
-            />
+          <Checkbox checked={offersRide} name="offersRide" onChange={(event) => setOffersRide(event.target.checked)}>
             Ofereço carona
-          </label>
+          </Checkbox>
           {offersRide && (
             // Its error waits until the legs were visited or the form was sent,
             // so it does not show while the person is about to choose one.
             <fieldset className="travel-form__legs" aria-describedby={errors.rideLegs ? "travel-rideLegs-error" : undefined}>
               <legend>Em quais trechos?{mark}</legend>
               {rideLegs.map((leg) => (
-                <label key={leg.name}>
-                  <input defaultChecked={profile[leg.name]} name={leg.name} data-field="rideLegs" type="checkbox" />
+                <Checkbox key={leg.name} defaultChecked={profile[leg.name]} name={leg.name} data-field="rideLegs">
                   {leg.label}
-                </label>
+                </Checkbox>
               ))}
               <FieldError id="travel-rideLegs-error" message={errors.rideLegs} />
             </fieldset>

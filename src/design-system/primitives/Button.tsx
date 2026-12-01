@@ -1,8 +1,10 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
+  /** Busy: the button can't be pressed again, but keeps its colors. */
+  loading?: boolean;
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -10,6 +12,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     {
       variant = "primary",
       size = "md",
+      loading = false,
+      disabled,
       className = "",
       type = "button",
       ...rest
@@ -24,7 +28,14 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ].filter(Boolean).join(" ");
 
     return (
-      <button ref={ref} type={type} className={classes} {...rest} />
+      <button
+        ref={ref}
+        type={type}
+        className={classes}
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
+        {...rest}
+      />
     );
   },
 );

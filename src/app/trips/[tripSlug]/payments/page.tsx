@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { PageHeader } from "@/components/PageHeader";
-import { Card } from "@/design-system";
+import { Badge, Card, Notice } from "@/design-system";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { CancelChargeButton } from "@/features/payments/CancelChargeButton";
 import { ChargeForm } from "@/features/payments/ChargeForm";
@@ -11,7 +11,7 @@ import { ReminderButton } from "@/features/notifications/ReminderButton";
 import { RecoveryButton } from "@/features/payments/RecoveryButton";
 import { PaymentPlanForm } from "@/features/payments/PaymentPlanForm";
 import { formatBRL, planInstallments } from "@/features/payments/schema";
-import { CHARGE_STATUS_LABELS, chargeProgress } from "@/features/payments/status";
+import { CHARGE_STATUS_LABELS, CHARGE_STATUS_TONES, chargeProgress } from "@/features/payments/status";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = { params: Promise<{ tripSlug: string }> };
@@ -145,8 +145,9 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                 <div key={charge.id}>
                   <p>
                     {isAdmin && `${charge.member.user.name} — `}
-                    {formatBRL(charge.amountCents)} — {CHARGE_STATUS_LABELS[status]}
-                    {" — vence em "}
+                    {formatBRL(charge.amountCents)}{" "}
+                    <Badge tone={CHARGE_STATUS_TONES[status]}>{CHARGE_STATUS_LABELS[status]}</Badge>
+                    {" vence em "}
                     {charge.dueAt.toLocaleDateString("pt-BR", { timeZone: "UTC" })}
                   </p>
                   {split && (
@@ -154,17 +155,20 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                       {charge.installments.map((installment) => (
                         <li key={installment.id}>
                           Parcela {installment.number}/{charge.installments.length} — {formatBRL(installment.amountCents)}
-                          {" — "}{CHARGE_STATUS_LABELS[installment.status]} — vence em{" "}
+                          {" "}<Badge tone={CHARGE_STATUS_TONES[installment.status]}>{CHARGE_STATUS_LABELS[installment.status]}</Badge>
+                          {" vence em "}
                           {installment.dueAt.toLocaleDateString("pt-BR", { timeZone: "UTC" })}
                         </li>
                       ))}
                     </ul>
                   )}
                   {onCard && (
-                    <p><small>
-                      Parcelado no cartão de crédito: o cartão aprova o valor total na compra, então todas as
-                      parcelas aparecem pagas. A operadora do cartão cobra uma por mês.
-                    </small></p>
+                    <Notice title="Parcelado no cartão de crédito">
+                      <p>
+                        O cartão aprova o valor total na compra, então todas as parcelas aparecem pagas.
+                        A operadora do cartão cobra uma por mês.
+                      </p>
+                    </Notice>
                   )}
                   {isAdmin && open && (
                     <RecoveryButton
@@ -189,9 +193,9 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                   )}
                   {isAdmin && open && !charge.remindersStoppedAt &&
                     !charge.member.user.paymentReminderConsentAt && latestReminders.get(charge.id) === "CANCELLED" && (
-                    <p role="status"><small>
-                      O lembrete agendado foi cancelado: a participante retirou a autorização de lembretes por e-mail.
-                    </small></p>
+                    <Notice tone="warning" role="status" title="O lembrete agendado foi cancelado">
+                      <p>A participante retirou a autorização de lembretes por e-mail.</p>
+                    </Notice>
                   )}
                   {isAdmin && charge.paymentUrl && open && !charge.remindersStoppedAt && (
                     <ReminderButton

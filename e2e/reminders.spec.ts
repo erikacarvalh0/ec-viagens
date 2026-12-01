@@ -45,7 +45,7 @@ test("reminders wait for consent, and admins learn when a participant withdraws 
       .toEqual({ status: "CANCELLED" });
 
     await page.reload();
-    await expect(row("Carla Lembretes").getByText(/O lembrete agendado foi cancelado: a participante retirou a autorização/)).toBeVisible();
+    await expect(row("Carla Lembretes").getByRole("status").filter({ hasText: "O lembrete agendado foi cancelado" })).toBeVisible();
     await expect(row("Carla Lembretes").getByRole("button", { name: "Agendar lembrete" })).toBeDisabled();
     await page.goto("/trips/" + trip.slug + "/payments/notifications");
     await expect(page.getByText("Motivo: A participante retirou a autorização de lembretes por e-mail.")).toBeVisible();

@@ -24,10 +24,11 @@ commit the updated lockfile in the same pull request.
 
 ## Design system
 
-`src/design-system` is a vendored snapshot of the design system's React
-primitives (see `src/design-system/UPSTREAM.md`). App code imports its
-components from `@/design-system`; the usage rules, including when a raw
-`<button>` is fine, are in that file.
+`src/design-system` holds the tokens and components of the EC Viagens design
+system, which follows the Figma file "ec-viagens" (see
+`src/design-system/README.md`). App code imports its components from
+`@/design-system`; the usage rules, including when a raw `<button>` is fine,
+are in that file.
 
 ## Available functionality
 
