@@ -43,7 +43,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
           dueAt: true,
           reminderDay: true,
           remindersStoppedAt: true,
-          member: { select: { user: { select: { name: true } } } },
+          member: { select: { user: { select: { name: true, paymentReminderConsentAt: true } } } },
           installments: {
             select: { id: true, number: true, amountCents: true, status: true, dueAt: true, billingType: true },
             orderBy: { number: "asc" },
@@ -55,6 +55,22 @@ export default async function TripPaymentsPage({ params }: PageProps) {
 
   // Participants see only the plans that charge them.
   const plans = isAdmin ? allPlans : allPlans.filter((plan) => plan.charges.length > 0);
+
+  // The latest reminder of each charge, to tell admins when one was cancelled.
+  const latestReminders = new Map<string, string>();
+  if (isAdmin) {
+    const reminders = await prisma.notification.findMany({
+      where: {
+        kind: "PAYMENT_REMINDER",
+        referenceId: { in: plans.flatMap((plan) => plan.charges.map((charge) => charge.id)) },
+      },
+      orderBy: { scheduledFor: "desc" },
+      select: { referenceId: true, status: true },
+    });
+    for (const reminder of reminders) {
+      if (!latestReminders.has(reminder.referenceId)) latestReminders.set(reminder.referenceId, reminder.status);
+    }
+  }
 
   // For the reminders of the signed-in participant's own charges.
   const viewer = await prisma.user.findUniqueOrThrow({
@@ -171,8 +187,18 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                   {isAdmin && charge.memberId !== membership.id && open && charge.remindersStoppedAt && (
                     <p><small>A participante parou os lembretes mensais.</small></p>
                   )}
+                  {isAdmin && open && !charge.remindersStoppedAt &&
+                    !charge.member.user.paymentReminderConsentAt && latestReminders.get(charge.id) === "CANCELLED" && (
+                    <p role="status"><small>
+                      O lembrete agendado foi cancelado: a participante retirou a autorização de lembretes por e-mail.
+                    </small></p>
+                  )}
                   {isAdmin && charge.paymentUrl && open && !charge.remindersStoppedAt && (
-                    <ReminderButton tripId={tripId} chargeId={charge.id} />
+                    <ReminderButton
+                      tripId={tripId}
+                      chargeId={charge.id}
+                      consented={Boolean(charge.member.user.paymentReminderConsentAt)}
+                    />
                   )}
                   {charge.paymentUrl && open && (
                     <a href={charge.paymentUrl} target="_blank" rel="noopener noreferrer">

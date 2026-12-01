@@ -14,6 +14,10 @@ type ActionButtonProps = {
   /** When set, the action only runs after the user confirms this question. */
   confirmMessage?: string;
   variant?: ButtonProps["variant"];
+  /** Keeps the button off, e.g. while something the action needs is missing. */
+  disabled?: boolean;
+  /** The id of a text that explains the button, such as why it is off. */
+  describedBy?: string;
   children: ReactNode;
 };
 
@@ -24,6 +28,8 @@ export function ActionButton({
   pendingLabel,
   confirmMessage,
   variant = "ghost",
+  disabled = false,
+  describedBy,
   children,
 }: ActionButtonProps) {
   const [pending, startTransition] = useTransition();
@@ -32,7 +38,8 @@ export function ActionButton({
   return (
     <div>
       <Button
-        disabled={pending}
+        disabled={pending || disabled}
+        aria-describedby={describedBy}
         onClick={() => {
           if (confirmMessage && !window.confirm(confirmMessage)) return;
           startTransition(async () => {

@@ -16,6 +16,13 @@ granted**. Withdrawing consent cancels the participant's queued reminders.
 Reminders already being sent are not touched, but the dispatcher checks
 consent again right before sending.
 
+Admins see whether each participant consents: without consent, "Agendar
+lembrete" is disabled with the reason (the server refuses it too). When a
+charge's latest reminder was cancelled because the participant withdrew
+consent, the charge says so, and the reminders page gives each cancelled
+reminder's reason (`cancelledReminderReason`, inferred from the charge as it
+is now, since the reason is not stored).
+
 The opt-in covers payment reminders from this application only. Do not reuse
 it for promotional messages.
 

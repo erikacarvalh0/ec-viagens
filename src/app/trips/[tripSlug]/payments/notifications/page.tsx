@@ -2,6 +2,7 @@
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
+import { cancelledReminderReason } from "@/features/notifications/cancelled-reason";
 import { ReviewButton } from "@/features/notifications/ReviewButton";
 import { prisma } from "@/lib/prisma";
 
@@ -27,10 +28,12 @@ export default async function TripNotificationsPage({ params }: PageProps) {
     where: { plan: { tripId } },
     select: {
       id: true,
-      member: { select: { user: { select: { name: true } } } },
+      status: true,
+      remindersStoppedAt: true,
+      member: { select: { user: { select: { name: true, paymentReminderConsentAt: true } } } },
     },
   });
-  const names = new Map(charges.map((charge) => [charge.id, charge.member.user.name]));
+  const chargesById = new Map(charges.map((charge) => [charge.id, charge]));
 
   const notifications = charges.length
     ? await prisma.notification.findMany({
@@ -52,30 +55,41 @@ export default async function TripNotificationsPage({ params }: PageProps) {
       </p>
 
       <section className="payment-plans">
-        {notifications.map((notification) => (
-          <Card key={notification.id} padding="lg">
-            <h2>{names.get(notification.referenceId) ?? "Participante"}</h2>
-            <p>Status: {labels[notification.status] ?? notification.status}</p>
-            <p>
-              Agendado para: {notification.scheduledFor.toLocaleString("pt-BR", {
-                timeZone: "America/Sao_Paulo",
-              })}
-            </p>
-            {notification.sentAt && (
+        {notifications.map((notification) => {
+          const charge = chargesById.get(notification.referenceId);
+          const reason = charge && notification.status === "CANCELLED"
+            ? cancelledReminderReason({
+              status: charge.status,
+              remindersStoppedAt: charge.remindersStoppedAt,
+              consented: Boolean(charge.member.user.paymentReminderConsentAt),
+            })
+            : null;
+          return (
+            <Card key={notification.id} padding="lg">
+              <h2>{charge?.member.user.name ?? "Participante"}</h2>
+              <p>Status: {labels[notification.status] ?? notification.status}</p>
+              {reason && <p>Motivo: {reason}</p>}
               <p>
-                Enviado em: {notification.sentAt.toLocaleString("pt-BR", {
+                Agendado para: {notification.scheduledFor.toLocaleString("pt-BR", {
                   timeZone: "America/Sao_Paulo",
                 })}
               </p>
-            )}
-            {notification.status === "REVIEW_REQUIRED" && (
-              <>
-                <p>Confira no painel do Resend se o e-mail saiu antes de concluir a revisão.</p>
-                <ReviewButton tripId={tripId} notificationId={notification.id} />
-              </>
-            )}
-          </Card>
-        ))}
+              {notification.sentAt && (
+                <p>
+                  Enviado em: {notification.sentAt.toLocaleString("pt-BR", {
+                    timeZone: "America/Sao_Paulo",
+                  })}
+                </p>
+              )}
+              {notification.status === "REVIEW_REQUIRED" && (
+                <>
+                  <p>Confira no painel do Resend se o e-mail saiu antes de concluir a revisão.</p>
+                  <ReviewButton tripId={tripId} notificationId={notification.id} />
+                </>
+              )}
+            </Card>
+          );
+        })}
         {!notifications.length && (
           <Card padding="md">
             <p>Nenhum lembrete encontrado para esta viagem.</p>
