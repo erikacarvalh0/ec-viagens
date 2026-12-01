@@ -41,3 +41,34 @@ button {
   color: var(--app-muted);
   font-size: 13px;
 }
+
+// CopyField: a value shown whole, with its copy button.
+.copy-field {
+  display: grid;
+  gap: 6px;
+}
+
+.copy-field__label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.copy-field__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+// Wraps instead of scrolling, so long links and e-mails stay readable on phones.
+.copy-field__value {
+  flex: 1 1 240px;
+  min-width: 0;
+  border: 1px solid var(--ec-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  background: var(--ec-surface);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

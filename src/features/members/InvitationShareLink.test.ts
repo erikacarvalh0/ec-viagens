@@ -9,11 +9,9 @@ const url = `https://viagens.example/invite/${"a".repeat(64)}`;
 describe("InvitationShareLink", () => {
   const html = renderToStaticMarkup(createElement(InvitationShareLink, { url }));
 
-  it("shows the link in a labelled read-only field with a copy button", () => {
-    expect(html).toMatch(/<label for="([^"]+)">Link do convite<\/label>/);
-    const id = html.match(/<label for="([^"]+)"/)![1];
-    expect(html).toContain(`id="${id}"`);
-    expect(html).toMatch(/<input[^>]*readOnly=""[^>]*value="https:\/\/viagens\.example\/invite\/a{64}"/);
+  it("shows the whole link, labelled, with a copy button", () => {
+    expect(html).toContain('<span class="copy-field__label">Link do convite</span>');
+    expect(html).toContain(`<code class="copy-field__value">${url}</code>`);
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>Copiar link<\/button>/);
   });
 
