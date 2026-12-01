@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adminTravelDetailsSchema, travelDetailsSchema } from "./schema";
+import { adminTravelDetailsSchema, travelDetailsSchema, travelFormErrors } from "./schema";
 
 const valid = {
   city: "São Paulo",
@@ -20,6 +20,16 @@ const valid = {
   rideOutbound: false,
   rideReturn: false,
 };
+
+/** The form's data: text fields as they are, checked boxes as "on". */
+function formOf(values: Record<string, string | boolean>) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(values)) {
+    if (value === true) form.set(key, "on");
+    else if (value !== false) form.set(key, value);
+  }
+  return form;
+}
 
 describe("travel details validation", () => {
   describe.each([
@@ -58,10 +68,28 @@ describe("travel details validation", () => {
     expect(travelDetailsSchema.safeParse(valid).success).toBe(true);
   });
 
-  it("requires travel details for regular members", () => {
-    expect(
-      travelDetailsSchema.safeParse({ ...valid, city: "" }).success,
-    ).toBe(false);
+  it("names each missing field for regular members", () => {
+    const blank = Object.fromEntries(Object.keys(valid).map((key) => [key, typeof valid[key as keyof typeof valid] === "boolean" ? false : ""]));
+    expect(travelFormErrors(formOf(blank), false)).toEqual({
+      state: "Escolha o estado.",
+      city: "Escolha a cidade.",
+      whatsapp: "Informe o WhatsApp com DDD.",
+      outboundAt: "Informe a data de ida.",
+      outboundPeriod: "Escolha o período de ida.",
+      outboundOrigin: "Informe a origem da ida.",
+      returnAt: "Informe a data de volta.",
+      returnPeriod: "Escolha o período de volta.",
+      returnOrigin: "Informe a origem da volta.",
+      transportMode: "Escolha o meio de transporte.",
+    });
+    expect(travelFormErrors(formOf(blank), true)).toEqual({});
+  });
+
+  it("reads the form's checkboxes and reports a ride offer with no leg", () => {
+    expect(travelFormErrors(formOf({ ...valid, offersRide: true }), false)).toEqual({
+      offersRide: "Escolha pelo menos um trecho para oferecer carona.",
+    });
+    expect(travelFormErrors(formOf({ ...valid, offersRide: true, rideReturn: true }), false)).toEqual({});
   });
 
   it("rejects an invalid return date", () => {

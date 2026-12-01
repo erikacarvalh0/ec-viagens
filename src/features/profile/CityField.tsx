@@ -25,6 +25,8 @@ export function CityField({
   required,
   disabled,
   readOnly,
+  invalid,
+  describedBy,
 }: {
   id: string;
   cities: BrazilCity[];
@@ -37,6 +39,9 @@ export function CityField({
   required: boolean;
   disabled: boolean;
   readOnly: boolean;
+  invalid?: boolean;
+  /** The id of the field's error message, while it shows one. */
+  describedBy?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -74,6 +79,8 @@ export function CityField({
         required={required}
         disabled={disabled}
         readOnly={readOnly}
+        invalid={invalid}
+        aria-describedby={describedBy}
         onChange={(event) => {
           onChange(event.target.value);
           setOpen(true);

@@ -1,21 +1,12 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
+import { caretAtEnd } from "./fields";
 import { e2eDatabase, signInAs } from "./session";
 
 /** The city search's matches (the state list's own options are left out). */
 function cityOptions(page: Page) {
   return page.getByRole("listbox", { name: "Cidades" }).getByRole("option");
-}
-
-/**
- * The field moves the caret past the prefix just after it gets focus; waits
- * for that, since Playwright types faster than a person.
- */
-async function caretAtEnd(field: Locator) {
-  const length = (await field.inputValue()).length;
-  await expect.poll(() => field.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]))
-    .toEqual([length, length]);
 }
 
 test("the profile picks the state, then searches its cities", async ({ page, context }) => {

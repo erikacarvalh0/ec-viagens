@@ -1,5 +1,5 @@
 import cities from "./brazil-cities.json";
-import states from "./brazil-states.json";
+import states from "./brazil-states";
 import { simplify } from "./city-search";
 
 /**
