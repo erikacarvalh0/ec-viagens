@@ -1,3 +1,4 @@
+import Link from "next/link";
 
 import { PageHeader } from "@/components/PageHeader";
 import { ConsentForm } from "@/features/notifications/ConsentForm";
@@ -21,6 +22,7 @@ export default async function NotificationSettingsPage() {
       </p>
       <p>E-mail: {user.email}</p>
       <ConsentForm initialConsent={Boolean(user.paymentReminderConsentAt)} />
+      <p><Link href="/privacidade">Política de privacidade</Link></p>
     </main>
   );
 }
