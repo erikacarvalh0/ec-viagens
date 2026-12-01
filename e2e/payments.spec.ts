@@ -36,8 +36,16 @@ test("issues a charge and reconciles a paid Asaas webhook", async ({ page, conte
     const unauthorized = await request.post("/api/webhooks/asaas", { data });
     expect(unauthorized.status()).toBe(401);
   } finally {
-    await db.trip.delete({ where: { id: trip.id } });
-    await db.user.delete({ where: { id: user.id } });
-    await db.$disconnect();
+    try {
+      // Charges reference trip members with a restrictive foreign key.
+      // Remove the financial fixtures before cascading the trip membership.
+      await db.$transaction([
+        db.charge.deleteMany({ where: { plan: { tripId: trip.id } } }),
+        db.trip.delete({ where: { id: trip.id } }),
+        db.user.delete({ where: { id: user.id } }),
+      ]);
+    } finally {
+      await db.$disconnect();
+    }
   }
 });
