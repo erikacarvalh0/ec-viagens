@@ -12,7 +12,7 @@ test("issues a charge and reconciles a paid Asaas webhook", async ({ page, conte
   try {
     await page.goto("/trips/" + trip.slug + "/payments");
     await page.getByLabel("Nome do plano").fill("Plano E2E");
-    await page.getByLabel("Valor (R$)").fill("100");
+    await page.getByLabel("Valor por participante (R$)").fill("100");
     await page.getByRole("button", { name: "Criar plano" }).click();
     await expect(page.getByText("Plano criado com sucesso!")).toBeVisible();
     const plan = await db.paymentPlan.findFirstOrThrow({ where: { tripId: trip.id } });
@@ -47,5 +47,119 @@ test("issues a charge and reconciles a paid Asaas webhook", async ({ page, conte
     } finally {
       await db.$disconnect();
     }
+  }
+});
+
+const MOCK = "http://127.0.0.1:3101";
+const MOCK_HEADERS = { access_token: "e2e-asaas-key" };
+
+test("a failed link is issued again without a second charge, and participants see only their plans", async ({ page, context, browser, request }) => {
+  test.setTimeout(60000);
+  const db = e2eDatabase();
+  const admin = await signInAs(context, db, "payment-retry-admin", "Admin Pagamentos");
+  const guestContext = await browser.newContext();
+  const suffix = randomUUID().slice(0, 8);
+  const [ana, bia] = [`Ana ${suffix}`, `Bia ${suffix}`];
+  const trip = await db.trip.create({ data: { name: "Payment retry E2E", slug: randomUUID() } });
+  const users = [admin.id];
+  try {
+    const anaUser = await signInAs(guestContext, db, "payment-retry-ana", ana);
+    const biaUser = await db.user.create({ data: { name: bia, email: `bia-${suffix}@example.test` } });
+    users.push(anaUser.id, biaUser.id);
+    await db.tripMember.create({ data: { tripId: trip.id, userId: admin.id, role: "ADMIN" } });
+    await db.tripMember.create({ data: { tripId: trip.id, userId: anaUser.id, role: "MEMBER" } });
+    const biaMember = await db.tripMember.create({ data: { tripId: trip.id, userId: biaUser.id, role: "MEMBER" } });
+
+    await page.goto("/trips/" + trip.slug + "/payments");
+    // A small amount allows fewer installments; the choice follows it.
+    await page.getByLabel("Nome do plano").fill("Hospedagem");
+    await page.getByLabel("Parcelamento").selectOption("12");
+    await page.getByLabel("Valor por participante (R$)").fill("10");
+    await expect(page.getByLabel("Parcelamento")).toHaveValue("2");
+    await expect(page.getByRole("option", { name: "Em até 3x" })).toBeDisabled();
+    await page.getByRole("button", { name: "Criar plano" }).click();
+    await expect(page.getByText("Plano criado com sucesso!")).toBeVisible();
+    await expect(page.getByLabel("Nome do plano")).toHaveValue("");
+    const createdPlan = page.locator(".ec-card", { has: page.getByRole("heading", { name: "Hospedagem" }) });
+    await expect(createdPlan).toContainText("R$ 10,00 por participante");
+    await expect(createdPlan).toContainText("Parcelamento em até 2x");
+
+    const plan = await db.paymentPlan.findFirstOrThrow({ where: { tripId: trip.id } });
+    const other = await db.paymentPlan.create({ data: { tripId: trip.id, name: "Transfer", amountCents: 5000 } });
+    await db.charge.create({ data: { paymentPlanId: other.id, memberId: biaMember.id, amountCents: 5000, dueAt: new Date("2030-01-15T12:00:00Z"), reminderDay: 1 } });
+
+    // Asaas fails for both: the charges stay, without a link.
+    for (const memberName of [ana, bia]) {
+      await request.post(MOCK + "/fixtures/failing-links", { headers: MOCK_HEADERS, data: { memberName, count: 1 } });
+    }
+    await page.reload();
+    await page.getByLabel("Plano de pagamento").selectOption(plan.id);
+    await page.getByLabel(ana).check();
+    await page.getByLabel(bia).check();
+    await page.getByLabel("Data de vencimento").fill("2030-01-15");
+    await page.getByRole("button", { name: "Gerar 2 cobranças no Asaas" }).click();
+    await expect(page.getByText(`Não foi possível gerar o link para ${ana} e ${bia}.`)).toBeVisible();
+    const planCard = page.locator(".ec-card", { has: page.getByRole("heading", { name: "Hospedagem" }) });
+    await expect(planCard.getByRole("button", { name: "Gerar link de pagamento" })).toHaveCount(2);
+
+    // Issuing again links those same charges.
+    await page.getByRole("button", { name: "Gerar 2 cobranças no Asaas" }).click();
+    await expect(page.getByText("2 cobranças emitidas.")).toBeVisible();
+    const charges = await db.charge.findMany({ where: { paymentPlanId: plan.id } });
+    expect(charges).toHaveLength(2);
+    expect(charges.every((charge) => charge.asaasPaymentLinkId)).toBe(true);
+
+    // Ana has no charge in "Transfer", so she does not see it.
+    const guest = await guestContext.newPage();
+    await guest.goto("http://127.0.0.1:3100/trips/" + trip.slug + "/payments");
+    await expect(guest.getByRole("heading", { name: "Hospedagem" })).toBeVisible();
+    await expect(guest.getByRole("heading", { name: "Transfer" })).toHaveCount(0);
+  } finally {
+    await guestContext.close();
+    await db.$transaction([
+      db.charge.deleteMany({ where: { plan: { tripId: trip.id } } }),
+      db.trip.delete({ where: { id: trip.id } }),
+      db.user.deleteMany({ where: { id: { in: users } } }),
+    ]);
+    await db.$disconnect();
+  }
+});
+
+test("card installments show as paid, with why", async ({ page, context, request }) => {
+  const db = e2eDatabase();
+  const user = await signInAs(context, db, "payment-card", "Cartao Teste");
+  const trip = await db.trip.create({
+    data: { name: "Card E2E", slug: randomUUID(), memberships: { create: { userId: user.id, role: "ADMIN" } } },
+  });
+  try {
+    const member = await db.tripMember.findFirstOrThrow({ where: { tripId: trip.id } });
+    const plan = await db.paymentPlan.create({ data: { tripId: trip.id, name: "Pacote", amountCents: 30000, maxInstallments: 3 } });
+    const charge = await db.charge.create({
+      data: { paymentPlanId: plan.id, memberId: member.id, amountCents: 30000, dueAt: new Date("2030-01-15T12:00:00Z"), reminderDay: 1, asaasPaymentLinkId: "card-link-" + trip.id },
+    });
+    // Asaas confirms every card installment at the purchase.
+    const payments = [1, 2, 3].map((number) => ({
+      id: randomUUID(), status: "CONFIRMED", value: 100, dueDate: `2030-0${number}-15`, installmentNumber: number,
+      billingType: "CREDIT_CARD", externalReference: charge.id, paymentLink: charge.asaasPaymentLinkId,
+    }));
+    for (const payment of payments) {
+      await request.post(MOCK + "/fixtures/payments", { headers: MOCK_HEADERS, data: payment });
+    }
+    const webhook = await request.post("/api/webhooks/asaas", {
+      headers: { "asaas-access-token": "e2e-webhook-token" },
+      data: { id: randomUUID(), event: "PAYMENT_CONFIRMED", payment: payments[0] },
+    });
+    expect(await webhook.json()).toEqual({ result: "processed" });
+
+    await page.goto("/trips/" + trip.slug + "/payments");
+    await expect(page.getByText("Parcela 3/3", { exact: false })).toContainText("Paga");
+    await expect(page.getByText(/Parcelado no cartão de crédito/)).toBeVisible();
+  } finally {
+    await db.$transaction([
+      db.charge.deleteMany({ where: { plan: { tripId: trip.id } } }),
+      db.trip.delete({ where: { id: trip.id } }),
+      db.user.delete({ where: { id: user.id } }),
+    ]);
+    await db.$disconnect();
   }
 });

@@ -8,7 +8,10 @@ const mocks = vi.hoisted(() => ({
   findMembers: vi.fn(),
   createCharge: vi.fn(),
   updateCharge: vi.fn(),
+  claimCharge: vi.fn(),
+  findUnlinked: vi.fn(),
   createLink: vi.fn(),
+  deactivateLink: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 
@@ -17,10 +20,15 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     paymentPlan: { findFirst: mocks.findPlan },
     tripMember: { findMany: mocks.findMembers },
-    charge: { create: mocks.createCharge, update: mocks.updateCharge },
+    charge: {
+      create: mocks.createCharge,
+      update: mocks.updateCharge,
+      updateMany: mocks.claimCharge,
+      findFirst: mocks.findUnlinked,
+    },
   },
 }));
-vi.mock("./asaas", () => ({ createChargePaymentLink: mocks.createLink }));
+vi.mock("./asaas", () => ({ createChargePaymentLink: mocks.createLink, deactivateAsaasPaymentLink: mocks.deactivateLink }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
 import { issueCharges } from "./charges";
@@ -49,6 +57,10 @@ describe("charge issuing", () => {
       members.filter((member) => where.id.in.includes(member.id)));
     mocks.createCharge.mockImplementation(async ({ data }) => ({ id: `charge-${data.memberId}` }));
     mocks.createLink.mockImplementation(async ({ chargeId }) => ({ id: `link-${chargeId}`, url: `https://asaas/c/${chargeId}` }));
+    mocks.findUnlinked.mockResolvedValue(null);
+    mocks.claimCharge.mockResolvedValue({ count: 1 });
+    mocks.updateCharge.mockImplementation(async ({ where }) => ({ id: where.id }));
+    mocks.deactivateLink.mockResolvedValue(undefined);
   });
 
   it("creates a payment link carrying the charge ID and the plan's installment limit", async () => {
@@ -67,8 +79,8 @@ describe("charge issuing", () => {
       chargeId: "charge-member-Ana", amountCents: 60000, maxInstallments: 6,
       tripName: "Chapada", planName: "Pacote", memberName: "Ana",
     });
-    expect(mocks.updateCharge).toHaveBeenCalledWith({
-      where: { id: "charge-member-Ana" },
+    expect(mocks.claimCharge).toHaveBeenCalledWith({
+      where: { id: "charge-member-Ana", asaasPaymentLinkId: null },
       data: { asaasPaymentLinkId: "link-charge-member-Ana", paymentUrl: "https://asaas/c/charge-member-Ana" },
     });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/trips/[tripSlug]/payments", "page");
@@ -110,7 +122,42 @@ describe("charge issuing", () => {
     expect(result.success).toBe(true);
     expect(result.error).toContain("Não foi possível gerar o link para Bia e Carla.");
     expect(result.error).toContain("Gerar link de pagamento");
-    expect(mocks.updateCharge).toHaveBeenCalledTimes(1);
+    expect(mocks.claimCharge).toHaveBeenCalledTimes(1);
+  });
+
+  it("on a retry, links the charge an attempt left without a link instead of creating another", async () => {
+    mocks.findUnlinked.mockResolvedValue({ id: "charge-left" });
+
+    const result = await issueCharges("trip-a", { error: "" }, form());
+
+    expect(result).toEqual({ error: "", success: true, issued: 1 });
+    expect(mocks.findUnlinked).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ paymentPlanId: "plan-a", memberId: "member-Ana", asaasPaymentLinkId: null }),
+    }));
+    expect(mocks.createCharge).not.toHaveBeenCalled();
+    expect(mocks.updateCharge).toHaveBeenCalledWith({
+      where: { id: "charge-left" },
+      data: expect.objectContaining({ dueAt: new Date("2027-03-10T12:00:00Z") }),
+    });
+    expect(mocks.createLink).toHaveBeenCalledWith(expect.objectContaining({ chargeId: "charge-left" }));
+  });
+
+  it("closes its new link when another operation linked the charge first", async () => {
+    mocks.claimCharge.mockResolvedValue({ count: 0 });
+
+    await issueCharges("trip-a", { error: "" }, form());
+
+    expect(mocks.deactivateLink).toHaveBeenCalledWith("link-charge-member-Ana");
+  });
+
+  it("refreshes the page even when every link failed, so the saved charges show", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.createLink.mockRejectedValue(new Error("Asaas API request failed (HTTP 400)."));
+
+    const result = await issueCharges("trip-a", { error: "" }, form());
+
+    expect(result.issued).toBe(0);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/trips/[tripSlug]/payments", "page");
   });
 
   it("asks for at least one participant", async () => {

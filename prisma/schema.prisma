@@ -192,6 +192,9 @@ model ChargeInstallment {
   status         ChargeStatus
   paidAt         DateTime?
   invoiceUrl     String?
+  /// Asaas billingType (CREDIT_CARD, BOLETO, PIX...). Card installments are
+  /// all confirmed at the purchase; the card issuer bills them monthly.
+  billingType    String?
   charge         Charge       @relation(fields: [chargeId], references: [id], onDelete: Cascade)
 
   @@index([chargeId])

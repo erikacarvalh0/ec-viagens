@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 
 const links = new Map();
 const payments = new Map();
+// Participant name -> how many of her next links fail, to test retries.
+const failingLinks = new Map();
 
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1:3101");
@@ -17,6 +19,15 @@ createServer(async (req, res) => {
     for await (const chunk of req) raw += chunk;
     const body = raw ? JSON.parse(raw) : {};
     if (req.method === "POST" && url.pathname === "/v3/paymentLinks") {
+      const name = String(body.description ?? "").replace(/^Participante: /, "");
+      if (failingLinks.get(name) > 0) {
+        failingLinks.set(name, failingLinks.get(name) - 1);
+        return send(500, {});
+      }
+      // Like Asaas: no installment under R$ 5,00.
+      if (body.chargeType === "INSTALLMENT" && body.value / body.maxInstallmentCount < 5) {
+        return send(400, { errors: [{ code: "invalid_object" }] });
+      }
       const id = randomUUID();
       const link = { ...body, id, active: true, url: "http://127.0.0.1:3101/pay/" + id };
       links.set(id, link);
@@ -30,6 +41,10 @@ createServer(async (req, res) => {
     }
     if (req.method === "GET" && url.pathname === "/v3/payments") {
       return send(200, { data: [...payments.values()].filter(p => p.externalReference === url.searchParams.get("externalReference")) });
+    }
+    if (req.method === "POST" && url.pathname === "/fixtures/failing-links") {
+      failingLinks.set(body.memberName, body.count);
+      return send(200, {});
     }
     if (req.method === "POST" && url.pathname === "/fixtures/payments") {
       payments.set(body.id, body);

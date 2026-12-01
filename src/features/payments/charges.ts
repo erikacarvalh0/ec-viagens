@@ -9,7 +9,7 @@ import { brazilDate, calendarDateToUtcNoon } from "@/lib/dates";
 import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-import { createChargePaymentLink } from "./asaas";
+import { createChargePaymentLink, deactivateAsaasPaymentLink } from "./asaas";
 
 export type IssueChargesState = ActionState & { issued?: number };
 
@@ -79,17 +79,31 @@ export async function issueCharges(
 
   async function issueFor(member: { id: string; user: { name: string } }) {
     try {
-      // Saved first so the link can carry this charge's ID to every Asaas payment.
-      const charge = await prisma.charge.create({
-        data: {
+      // A retry reuses the charge an attempt saved without a link, instead of
+      // charging twice. Nobody has that charge's link, so a new one is safe.
+      const unlinked = await prisma.charge.findFirst({
+        where: {
           paymentPlanId: selectedPlan.id,
           memberId: member.id,
-          amountCents: selectedPlan.amountCents,
-          dueAt,
-          reminderDay,
           status: "PENDING",
+          asaasPaymentLinkId: null,
+          installments: { none: {} },
         },
+        select: { id: true },
       });
+      // Saved first so the link can carry this charge's ID to every Asaas payment.
+      const charge = unlinked
+        ? await prisma.charge.update({ where: { id: unlinked.id }, data: { dueAt, reminderDay } })
+        : await prisma.charge.create({
+          data: {
+            paymentPlanId: selectedPlan.id,
+            memberId: member.id,
+            amountCents: selectedPlan.amountCents,
+            dueAt,
+            reminderDay,
+            status: "PENDING",
+          },
+        });
       const link = await createChargePaymentLink({
         chargeId: charge.id,
         amountCents: selectedPlan.amountCents,
@@ -98,10 +112,12 @@ export async function issueCharges(
         planName: selectedPlan.name,
         memberName: member.user.name,
       });
-      await prisma.charge.update({
-        where: { id: charge.id },
+      // Claim only an unlinked charge: "Gerar link de pagamento" may have linked it meanwhile.
+      const claimed = await prisma.charge.updateMany({
+        where: { id: charge.id, asaasPaymentLinkId: null },
         data: { asaasPaymentLinkId: link.id, paymentUrl: link.url },
       });
+      if (claimed.count !== 1) await deactivateAsaasPaymentLink(link.id).catch(() => undefined);
     } catch (error) {
       logUnexpectedError("payments.issueCharges", error);
       failed.push(member.user.name);
@@ -113,10 +129,11 @@ export async function issueCharges(
   }
 
   const issued = members.length - failed.length;
-  if (issued) revalidatePath("/trips/[tripSlug]/payments", "page");
+  // Even when every link failed, the charges were saved and now show without a link.
+  revalidatePath("/trips/[tripSlug]/payments", "page");
   return {
     error: failed.length
-      ? `Não foi possível gerar o link para ${listNames(failed.sort((a, b) => a.localeCompare(b, "pt-BR")))}. Se a cobrança aparecer na lista sem link, use “Gerar link de pagamento” nela.`
+      ? `Não foi possível gerar o link para ${listNames(failed.sort((a, b) => a.localeCompare(b, "pt-BR")))}. A cobrança fica na lista sem link: emita de novo ou use “Gerar link de pagamento” nela, sem duplicar.`
       : "",
     success: issued > 0,
     issued,
