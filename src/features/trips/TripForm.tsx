@@ -3,9 +3,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 
+import { FieldError, errorProps } from "@/components/FieldError";
+import { useBlurValidation } from "@/components/useBlurValidation";
 import { Button, Card, Input } from "@/design-system";
 
-import { tripDraftSchema, type TripDraft } from "./trip";
+import { tripDraftErrors, tripDraftFromForm, tripDraftSchema, type TripDraft } from "./trip";
 
 type TripFormProps = {
   onClose: () => void;
@@ -15,6 +17,8 @@ type TripFormProps = {
 export function TripForm({ onClose, onCreate }: TripFormProps) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const validation = useBlurValidation((form) => tripDraftErrors(tripDraftFromForm(form)));
+  const { errors } = validation;
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -31,20 +35,9 @@ export function TripForm({ onClose, onCreate }: TripFormProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const data = new FormData(event.currentTarget);
-    const result = tripDraftSchema.safeParse({
-      name: String(data.get("name") ?? ""),
-      startsAt: String(data.get("startsAt") ?? ""),
-      endsAt: String(data.get("endsAt") ?? ""),
-      locationName: String(data.get("locationName") ?? ""),
-      mapUrl: String(data.get("mapUrl") ?? ""),
-    });
-
-    if (!result.success) {
-      setError(result.error.issues[0]?.message ?? "Verifique os campos.");
-
-      return;
-    }
+    if (!validation.validateAll(event.currentTarget)) return;
+    const result = tripDraftSchema.safeParse(tripDraftFromForm(event.currentTarget));
+    if (!result.success) return;
 
     setPending(true);
     setError("");
@@ -94,45 +87,58 @@ export function TripForm({ onClose, onCreate }: TripFormProps) {
           O nome é obrigatório. Você pode preencher os demais detalhes depois.
         </p>
 
-        <form className="trip-form" onSubmit={handleSubmit}>
-          <label htmlFor="trip-name">Nome da viagem *</label>
-          <Input
-            autoFocus
-            id="trip-name"
-            maxLength={100}
-            minLength={3}
-            name="name"
-            placeholder="Ex.: Encontrão 2027"
-            required
-          />
+        <form className="trip-form" onSubmit={handleSubmit} {...validation.formProps}>
+          <div className="form-field">
+            <label htmlFor="trip-name">Nome da viagem *</label>
+            <Input
+              autoFocus
+              id="trip-name"
+              maxLength={100}
+              name="name"
+              placeholder="Ex.: Encontrão 2027"
+              required
+              {...errorProps("trip-name-error", errors.name)}
+            />
+            <FieldError id="trip-name-error" message={errors.name} />
+          </div>
 
           <div className="trip-form__dates">
-            <div>
+            <div className="form-field">
               <label htmlFor="trip-start">Data de ida</label>
-              <Input id="trip-start" name="startsAt" type="date" />
+              <Input id="trip-start" name="startsAt" type="date" {...errorProps("trip-start-error", errors.startsAt)} />
+              <FieldError id="trip-start-error" message={errors.startsAt} />
             </div>
 
-            <div>
+            <div className="form-field">
               <label htmlFor="trip-end">Data de volta</label>
-              <Input id="trip-end" name="endsAt" type="date" />
+              <Input id="trip-end" name="endsAt" type="date" {...errorProps("trip-end-error", errors.endsAt)} />
+              <FieldError id="trip-end-error" message={errors.endsAt} />
             </div>
           </div>
 
-          <label htmlFor="trip-location">Local</label>
-          <Input
-            id="trip-location"
-            maxLength={120}
-            name="locationName"
-            placeholder="Ex.: Sítio em Ibiúna, SP"
-          />
+          <div className="form-field">
+            <label htmlFor="trip-location">Local</label>
+            <Input
+              id="trip-location"
+              maxLength={120}
+              name="locationName"
+              placeholder="Ex.: Sítio em Ibiúna, SP"
+              {...errorProps("trip-location-error", errors.locationName)}
+            />
+            <FieldError id="trip-location-error" message={errors.locationName} />
+          </div>
 
-          <label htmlFor="trip-map">Link do mapa</label>
-          <Input
-            id="trip-map"
-            name="mapUrl"
-            placeholder="https://maps.google.com/..."
-            type="url"
-          />
+          <div className="form-field">
+            <label htmlFor="trip-map">Link do mapa</label>
+            <Input
+              id="trip-map"
+              name="mapUrl"
+              placeholder="https://maps.google.com/..."
+              type="url"
+              {...errorProps("trip-map-error", errors.mapUrl)}
+            />
+            <FieldError id="trip-map-error" message={errors.mapUrl} />
+          </div>
 
           {error && (
             <p className="trip-form__error" role="alert">

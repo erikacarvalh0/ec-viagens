@@ -25,6 +25,8 @@ type MemberManagementProps = {
   tripSlug: string;
   tripName: string;
   isAdmin: boolean;
+  /** Archived trips take no new participants. */
+  archived: boolean;
   invitations: Array<{ id: string; status: "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED"; expiresAt: string; createdAt: string }>;
   members: Member[];
 };
@@ -34,6 +36,7 @@ export function MemberManagement({
   tripSlug,
   tripName,
   isAdmin,
+  archived,
   invitations,
   members,
 }: MemberManagementProps) {
@@ -46,7 +49,13 @@ export function MemberManagement({
 
       <Link href={`/trips/${tripSlug}/travel`}>Informações de viagem e caronas</Link>
 
-      {isAdmin && <InvitationControl tripId={tripId} />}
+      {isAdmin && !archived && <InvitationControl tripId={tripId} />}
+      {isAdmin && archived && (
+        <p>
+          Esta viagem está arquivada e não recebe novas participantes. Para convidar alguém,
+          restaure a viagem na <Link href={`/trips/${tripSlug}/overview`}>visão geral</Link>.
+        </p>
+      )}
       {isAdmin && <InvitationList tripId={tripId} invitations={invitations} />}
 
       <Card padding="lg">

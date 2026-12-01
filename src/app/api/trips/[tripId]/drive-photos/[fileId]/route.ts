@@ -3,6 +3,7 @@ import { driveGalleryEnabled } from "@/features/photos/availability";
 import { THUMBNAIL_SIZES, fetchDrivePhotoPreview } from "@/features/photos/drive/google";
 import { auth } from "@/lib/auth";
 import { logUnexpectedError } from "@/lib/errors";
+import { refuseFileRequest } from "@/lib/refusal";
 
 export const runtime = "nodejs";
 
@@ -11,14 +12,14 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ tripId: string; fileId: string }> },
 ) {
-  if (!driveGalleryEnabled()) return new Response("Not found", { status: 404 });
+  if (!driveGalleryEnabled()) return refuseFileRequest(request, 404);
   const { tripId, fileId } = await params;
   const userId = (await auth())?.user?.id;
-  if (!userId) return new Response("Unauthorized", { status: 401 });
+  if (!userId) return refuseFileRequest(request, 401);
   const member = await findTripMembership(tripId, userId);
-  if (!member) return new Response("Forbidden", { status: 403 });
+  if (!member) return refuseFileRequest(request, 403);
   const folderId = member.trip.driveFolderId;
-  if (!folderId) return new Response("Not found", { status: 404 });
+  if (!folderId) return refuseFileRequest(request, 404);
 
   const size = new URL(request.url).searchParams.get("size") === "large"
     ? THUMBNAIL_SIZES.large
@@ -26,7 +27,7 @@ export async function GET(
 
   try {
     const preview = await fetchDrivePhotoPreview(folderId, fileId, size);
-    if (!preview) return new Response("Not found", { status: 404 });
+    if (!preview) return refuseFileRequest(request, 404);
 
     const contentType = preview.headers.get("content-type") ?? "";
     if (!contentType.startsWith("image/")) return new Response("Storage unavailable", { status: 502 });

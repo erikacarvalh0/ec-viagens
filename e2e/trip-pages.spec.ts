@@ -1,0 +1,107 @@
+import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+import { e2eDatabase, signInAs } from "./session";
+
+test("the new trip form checks each field as the person leaves it", async ({ page, context }) => {
+  const db = e2eDatabase();
+  const user = await signInAs(context, db, "trip-blur");
+  try {
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Nova viagem", exact: true }).click();
+    const name = page.getByLabel("Nome da viagem *");
+
+    await name.fill("ab");
+    await expect(page.getByText("Informe um nome com pelo menos 3 caracteres.")).toHaveCount(0);
+    await name.blur();
+    await expect(page.getByText("Informe um nome com pelo menos 3 caracteres.")).toBeVisible();
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    // The message goes away as the field is fixed.
+    await name.fill("Retiro");
+    await expect(page.getByText("Informe um nome com pelo menos 3 caracteres.")).toHaveCount(0);
+
+    await page.getByLabel("Data de ida").fill("2027-01-10");
+    await page.getByLabel("Data de volta").fill("2027-01-05");
+    await page.getByLabel("Data de volta").blur();
+    await expect(page.getByText("A data de volta não pode ser anterior à data de ida.")).toBeVisible();
+
+    await page.getByLabel("Link do mapa").fill("http://maps.example.com");
+    await page.getByLabel("Link do mapa").blur();
+    await expect(page.getByText("Informe um link HTTPS válido para o mapa.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Criar viagem", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect(await db.tripMember.count({ where: { userId: user.id } })).toBe(0);
+  } finally {
+    await db.user.delete({ where: { id: user.id } });
+    await db.$disconnect();
+  }
+});
+
+test("archived trips offer no invitation, and trips with charges no deletion", async ({ page, context }) => {
+  const db = e2eDatabase();
+  const user = await signInAs(context, db, "trip-rules");
+  const trip = await db.trip.create({
+    data: { name: "Trip rules E2E", slug: `trip-rules-e2e-${randomUUID()}`, archivedAt: new Date() },
+  });
+  try {
+    const member = await db.tripMember.create({ data: { tripId: trip.id, userId: user.id, role: "ADMIN" } });
+    await page.goto(`/trips/${trip.slug}/members`);
+    await expect(page.getByText("Esta viagem está arquivada e não recebe novas participantes.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gerar link de convite" })).toHaveCount(0);
+
+    await page.goto(`/trips/${trip.slug}/edit`);
+    await expect(page.getByLabel("Digite EXCLUIR para confirmar")).toBeVisible();
+
+    const plan = await db.paymentPlan.create({ data: { tripId: trip.id, name: "Hospedagem", amountCents: 10000 } });
+    await db.charge.create({ data: { paymentPlanId: plan.id, memberId: member.id, amountCents: 10000, dueAt: new Date(), reminderDay: 10 } });
+    await page.reload();
+    await expect(page.getByText("Esta viagem não pode ser excluída:")).toBeVisible();
+    await expect(page.getByText(/Ela tem cobranças, e o histórico financeiro precisa ser preservado/)).toBeVisible();
+    await expect(page.getByLabel("Digite EXCLUIR para confirmar")).toHaveCount(0);
+  } finally {
+    // Charges keep their trip from being deleted.
+    await db.charge.deleteMany({ where: { plan: { tripId: trip.id } } });
+    await db.paymentPlan.deleteMany({ where: { tripId: trip.id } });
+    await db.trip.delete({ where: { id: trip.id } });
+    await db.user.delete({ where: { id: user.id } });
+    await db.$disconnect();
+  }
+});
+
+test("a photo address opened in the tab leads to a page, not a bare error", async ({ page, context, browser }) => {
+  const db = e2eDatabase();
+  const owner = await db.user.create({
+    data: { name: "Owner", email: `owner-${randomUUID()}@example.test`, googleSubject: `e2e-${randomUUID()}` },
+  });
+  const trip = await db.trip.create({ data: { name: "Photo page E2E", slug: `photo-page-e2e-${randomUUID()}` } });
+  const outsider = await signInAs(context, db, "photo-outsider");
+  try {
+    await db.tripMember.create({ data: { tripId: trip.id, userId: owner.id, role: "ADMIN" } });
+    const photo = await db.photo.create({
+      data: { tripId: trip.id, uploadedById: owner.id, storageKey: `e2e/${randomUUID()}.jpg` },
+    });
+    const address = `/api/trips/${trip.id}/photos/${photo.id}`;
+
+    // Someone outside the trip sees the "not found" page with their own trips.
+    await page.goto(address);
+    await expect(page.getByRole("heading", { name: "Não encontramos esta página" })).toBeVisible();
+    await expect(page.getByText("O endereço pode ter mudado ou você não tem acesso no momento.")).toBeVisible();
+    // Fetched (not opened in the tab), the address still answers 403.
+    expect((await page.request.get(address)).status()).toBe(403);
+
+    // Signed out, the address leads to the login.
+    const anonymous = await browser.newContext();
+    try {
+      const anonymousPage = await anonymous.newPage();
+      await anonymousPage.goto(`http://127.0.0.1:3100${address}`);
+      await expect(anonymousPage).toHaveURL(/\/login$/);
+    } finally {
+      await anonymous.close();
+    }
+  } finally {
+    await db.trip.delete({ where: { id: trip.id } });
+    await db.user.deleteMany({ where: { id: { in: [owner.id, outsider.id] } } });
+    await db.$disconnect();
+  }
+});
