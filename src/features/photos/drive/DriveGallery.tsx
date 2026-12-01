@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Card } from "@/design-system";
 import { logUnexpectedError } from "@/lib/errors";
 
-import { DriveFolderForm } from "./DriveFolderForm";
+import { DriveFolderForm, DriveShareSteps } from "./DriveFolderForm";
 import { type DriveFolder, type DrivePhoto, getDriveFolder, listDrivePhotos, serviceAccountEmail } from "./google";
 
 /** Drive's own page for a file or folder (opens for people the folder is shared with). */
@@ -49,9 +49,10 @@ export async function DriveGallery({
       <>
         <p>
           {isAdmin
-            ? <>O app perdeu o acesso à pasta do Drive. Compartilhe a pasta de novo com <strong>{serviceAccountEmail()}</strong> como Leitor, ou desvincule e vincule outra.</>
+            ? "O app perdeu o acesso à pasta do Drive. Compartilhe a pasta de novo seguindo os passos abaixo, ou desvincule e vincule outra."
             : "As fotos desta viagem estão indisponíveis no momento. Avise uma administradora."}
         </p>
+        {isAdmin && <DriveShareSteps serviceAccountEmail={serviceAccountEmail()} />}
         {unlink}
       </>
     );
