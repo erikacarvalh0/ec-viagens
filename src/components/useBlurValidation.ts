@@ -3,12 +3,13 @@
 import { useState, type FocusEvent, type FormEvent } from "react";
 
 /**
- * The field an element reports: its `name`, or `data-field` for a visible
- * input whose value a hidden input sends.
+ * The field an element reports: its `data-field` when set (a visible input
+ * whose value a hidden input sends, or inputs validated as a group), else its
+ * `name`.
  */
 function fieldOf(target: EventTarget) {
   if (!(target instanceof HTMLElement)) return "";
-  return target.getAttribute("name") || target.dataset.field || "";
+  return target.dataset.field || target.getAttribute("name") || "";
 }
 
 /**

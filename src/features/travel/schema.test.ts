@@ -87,7 +87,7 @@ describe("travel details validation", () => {
 
   it("reads the form's checkboxes and reports a ride offer with no leg", () => {
     expect(travelFormErrors(formOf({ ...valid, offersRide: true }), false)).toEqual({
-      offersRide: "Escolha pelo menos um trecho para oferecer carona.",
+      rideLegs: "Escolha pelo menos um trecho para oferecer carona.",
     });
     expect(travelFormErrors(formOf({ ...valid, offersRide: true, rideReturn: true }), false)).toEqual({});
   });
