@@ -40,8 +40,13 @@ for a service account goes through no OAuth consent, and uploads will use
 
 ## Setup
 
-1. In the Google Cloud project of the app's Google sign-in, enable the
-   **Google Drive API** (APIs & Services → Library).
+1. Pick a Google Cloud project for the service account and enable the
+   **Google Drive API** in it (APIs & Services → Library). It does not need to
+   be the project of the app's Google sign-in: Drive only checks the e-mail the
+   folder is shared with. Projects in an organization often block service
+   account keys (`iam.disableServiceAccountKeyCreation`, enforced by default
+   in new organizations); a separate project with no organization avoids that.
+   The Drive API needs no billing account.
 2. Create a service account (IAM & Admin → Service accounts). It needs no
    project roles. Under Keys, add a JSON key.
 3. Set the environment variables from the JSON key:
@@ -78,6 +83,8 @@ uploads:
   Services) and upload straight to the folder with a resumable upload. Files
   belong to the person who sent them, and Vercel's request size limit does not
   apply.
+- Enable the Drive API in the sign-in project too: uploads use each person's
+  own token from that project's OAuth client.
 - Add the staging and production origins to the OAuth client's authorized
   JavaScript origins, and publish the OAuth app ("In production"). In testing
   mode only test users get in, and their grants expire after 7 days.
