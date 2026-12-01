@@ -36,9 +36,11 @@ const choices = [
   { name: "needsRide", label: "Preciso de carona" },
   { name: "interestedVan", label: "Tenho interesse em van" },
   { name: "shareUber", label: "Quero compartilhar Uber" },
-  { name: "offersRide", label: "Ofereço carona" },
-  { name: "rideOutbound", label: "Ofereço carona na ida" },
-  { name: "rideReturn", label: "Ofereço carona na volta" },
+] as const;
+
+const rideLegs = [
+  { name: "rideOutbound", label: "Na ida" },
+  { name: "rideReturn", label: "Na volta" },
 ] as const;
 
 const legs = [
@@ -80,6 +82,7 @@ export function TravelForm({
   });
   const originFollowsCity = useRef(!profile.outboundOrigin);
   const [transport, setTransport] = useState(() => initialTransport(profile.transportMode));
+  const [offersRide, setOffersRide] = useState(profile.offersRide);
   const transportMode = transport.choice === OTHER_TRANSPORT ? transport.other.trim() : transport.choice;
   const transportError = errors.transportMode && transport.choice === OTHER_TRANSPORT
     ? "Escreva qual é o meio de transporte."
@@ -180,7 +183,7 @@ export function TravelForm({
           <FieldError id="travel-transport-error" message={transportError} />
         </div>
 
-        <fieldset aria-describedby={errors.offersRide ? "travel-offersRide-error" : undefined}>
+        <fieldset>
           <legend>Transporte e caronas</legend>
           {choices.map((choice) => (
             <label key={choice.name}>
@@ -192,7 +195,29 @@ export function TravelForm({
               {choice.label}
             </label>
           ))}
-          <FieldError id="travel-offersRide-error" message={errors.offersRide} />
+          <label>
+            <input
+              checked={offersRide}
+              name="offersRide"
+              type="checkbox"
+              onChange={(event) => setOffersRide(event.target.checked)}
+            />
+            Ofereço carona
+          </label>
+          {offersRide && (
+            // Its error waits until the legs were visited or the form was sent,
+            // so it does not show while the person is about to choose one.
+            <fieldset className="travel-form__legs" aria-describedby={errors.rideLegs ? "travel-rideLegs-error" : undefined}>
+              <legend>Em quais trechos?{mark}</legend>
+              {rideLegs.map((leg) => (
+                <label key={leg.name}>
+                  <input defaultChecked={profile[leg.name]} name={leg.name} data-field="rideLegs" type="checkbox" />
+                  {leg.label}
+                </label>
+              ))}
+              <FieldError id="travel-rideLegs-error" message={errors.rideLegs} />
+            </fieldset>
+          )}
         </fieldset>
 
         <FormFeedback error={state.error} success={state.success && "Informações salvas!"} />

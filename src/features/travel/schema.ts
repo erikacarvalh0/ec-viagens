@@ -80,7 +80,8 @@ function checkTravel(value: TravelFields, context: z.RefinementCtx, requireAll: 
   if (value.offersRide && !value.rideOutbound && !value.rideReturn) {
     context.addIssue({
       code: "custom",
-      path: ["offersRide"],
+      // The form shows it under the legs ("Em quais trechos?").
+      path: ["rideLegs"],
       message: "Escolha pelo menos um trecho para oferecer carona.",
     });
   }
