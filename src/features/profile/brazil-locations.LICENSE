@@ -1,4 +1,4 @@
-The data in brazil-states.json and brazil-cities.json is derived from
+The data in brazil-states.ts and brazil-cities.json is derived from
 https://github.com/kelvins/municipios-brasileiros (commit 503e2f70bbf1b4b7ec0b1f68b09086ccc38fe861),
 which compiles IBGE and Anatel data, under the following license.
 

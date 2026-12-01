@@ -1,4 +1,4 @@
-import states from "@/features/profile/brazil-states.json";
+import states from "@/features/profile/brazil-states";
 import { citiesOf, isBrazilUf } from "@/features/profile/locations";
 
 // Public reference data: built once per state and served from the CDN.

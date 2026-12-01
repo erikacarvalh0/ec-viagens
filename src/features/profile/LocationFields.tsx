@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { FieldError } from "@/components/FieldError";
 import { Button, Input, Select } from "@/design-system";
 
-import states from "./brazil-states.json";
+import states from "./brazil-states";
 import { CityField } from "./CityField";
 import type { BrazilCity } from "./locations";
 import { BRAZIL_DDI, digitsOnly, onlyPrefix, submittedWhatsapp, whatsappWithDdd } from "./whatsapp";
@@ -21,10 +22,16 @@ export function LocationFields({
   initial,
   required = false,
   disabled = false,
+  errors = {},
+  onCityPick,
 }: {
   initial: { state: string; city: string; whatsapp: string };
   required?: boolean;
   disabled?: boolean;
+  /** Messages for `state`, `city` and `whatsapp`, from the form's validation. */
+  errors?: Record<string, string>;
+  /** Called with the city's name when one is chosen from the list or matched. */
+  onCityPick?: (name: string) => void;
 }) {
   const id = useId();
   const [uf, setUf] = useState(initial.state);
@@ -56,17 +63,21 @@ export function LocationFields({
   const placeholder = !uf
     ? "Escolha o estado primeiro"
     : status === "ready" ? "Digite para buscar a cidade" : "Carregando cidades...";
+  const mark = required ? " *" : "";
+  const errorId = (field: string) => `${id}-${field}-error`;
 
   return (
     <>
       <div className="form-field">
-        <label htmlFor={`${id}-state`}>Estado</label>
+        <label htmlFor={`${id}-state`}>Estado{mark}</label>
         <Select
           id={`${id}-state`}
           name="state"
           value={uf}
           required={required}
           disabled={disabled}
+          aria-invalid={errors.state ? true : undefined}
+          aria-describedby={errors.state ? errorId("state") : undefined}
           onChange={(event) => {
             setUf(event.target.value);
             setCity("");
@@ -77,9 +88,10 @@ export function LocationFields({
             <option key={state.uf} value={state.uf}>{state.name}</option>
           ))}
         </Select>
+        <FieldError id={errorId("state")} message={errors.state} />
       </div>
       <div className="form-field">
-        <label htmlFor={`${id}-city`}>Cidade</label>
+        <label htmlFor={`${id}-city`}>Cidade{mark}</label>
         <CityField
           id={`${id}-city`}
           cities={cities}
@@ -89,12 +101,16 @@ export function LocationFields({
           disabled={disabled || !uf}
           // Read-only, not disabled, while the cities load: the saved city is still sent.
           readOnly={status !== "ready"}
+          invalid={Boolean(errors.city)}
+          describedBy={errors.city ? errorId("city") : undefined}
           onChange={setCity}
           onPick={([name, ddd]) => {
             setCity(name);
             setWhatsapp((number) => whatsappWithDdd(number, ddd));
+            onCityPick?.(name);
           }}
         />
+        <FieldError id={errorId("city")} message={errors.city} />
         {uf && status === "error" && (
           <small role="alert">
             Não foi possível carregar as cidades.{" "}
@@ -105,7 +121,7 @@ export function LocationFields({
         )}
       </div>
       <div className="form-field">
-        <label htmlFor={`${id}-whatsapp`}>WhatsApp</label>
+        <label htmlFor={`${id}-whatsapp`}>WhatsApp{mark}</label>
         <Input
           id={`${id}-whatsapp`}
           type="tel"
@@ -115,7 +131,10 @@ export function LocationFields({
           value={whatsapp}
           required={required}
           disabled={disabled}
-          aria-describedby={`${id}-whatsapp-hint`}
+          // The hidden input below sends the number; validation reports it as `whatsapp`.
+          data-field="whatsapp"
+          invalid={Boolean(errors.whatsapp)}
+          aria-describedby={errors.whatsapp ? `${errorId("whatsapp")} ${id}-whatsapp-hint` : `${id}-whatsapp-hint`}
           // Typing continues after the DDI and DDD the form filled in, instead of
           // before them or over them. Runs after the browser places the caret.
           onFocus={(event) => {
@@ -126,6 +145,7 @@ export function LocationFields({
           onChange={(event) => setWhatsapp(digitsOnly(event.target.value))}
         />
         <input type="hidden" name="whatsapp" value={submittedWhatsapp(whatsapp)} />
+        <FieldError id={errorId("whatsapp")} message={errors.whatsapp} />
         <small id={`${id}-whatsapp-hint`} className="muted">
           Só números, com DDI e DDD. O 55 do Brasil já vem preenchido, e o DDD segue a cidade escolhida.
         </small>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import cities from "./brazil-cities.json";
-import states from "./brazil-states.json";
+import states from "./brazil-states";
 import { citiesOf, isBrazilUf, locationError, matchSavedLocation } from "./locations";
 
 const CAPITALS: Record<string, string> = {

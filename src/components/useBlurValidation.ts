@@ -39,7 +39,11 @@ export function useBlurValidation(validate: (form: HTMLFormElement) => Record<st
         setErrors(validate(event.currentTarget));
       },
       onChange(event: FormEvent<HTMLFormElement>) {
-        if (visited.size > 0) setErrors(validate(event.currentTarget));
+        if (visited.size === 0) return;
+        // After React renders the change, so a hidden input that mirrors a
+        // visible one (see `data-field`) already holds the new value.
+        const form = event.currentTarget;
+        setTimeout(() => setErrors(validate(form)));
       },
     },
     /** Shows every field's error, as on submit; true when the form is valid. */

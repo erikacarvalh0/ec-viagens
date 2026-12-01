@@ -2,7 +2,7 @@
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
-import { getCoordinationGroups } from "@/features/travel/coordination";
+import { describeTravelChoices, getCoordinationGroups } from "@/features/travel/coordination";
 import { countRideDirections } from "@/features/travel/ride-counts";
 import { TravelForm } from "@/features/travel/TravelForm";
 import { RideOfferList } from "@/features/travel/RideOfferList";
@@ -30,17 +30,21 @@ export default async function TravelPage({ params }: PageProps) {
     }),
   ]);
   const currentTravel = members.find((member) => member.id === current.id)?.travel;
+  const isAdmin = current.role === "ADMIN";
 
   const groups = getCoordinationGroups(
     members.map((member) => ({
       id: member.id,
-      name: member.user.name,
+      // Marks the person's own name in the lists.
+      name: member.id === current.id ? `${member.user.name} (você)` : member.user.name,
       travel: member.travel,
     })),
     current.id,
+    isAdmin,
   );
 
-  const rideCounts = countRideDirections(groups.rideOffers);
+  // Only numbers, so everyone sees how many rides are offered.
+  const rideCounts = countRideDirections(members.filter((member) => member.travel?.offersRide));
 
   const profile = {
     // Older profiles may hold a state or city typed by hand.
@@ -62,45 +66,48 @@ export default async function TravelPage({ params }: PageProps) {
   };
 
   const sections = [
-    { title: "Precisam de carona", people: groups.rideSeekers },
-
-    { title: "Compartilhar Uber", people: groups.uberSharing },
-    { title: "Interessadas em van", people: groups.vanInterested },
+    { title: "Precisam de carona", group: groups.rideSeekers, note: "A lista completa aparece para quem oferece carona." },
+    { title: "Compartilhar Uber", group: groups.uberSharing, note: "A lista aparece para quem também quer compartilhar Uber." },
+    { title: "Interessadas em van", group: groups.vanInterested, note: "A lista aparece para quem também tem interesse em van." },
   ];
 
   return (
     <main className="members-page">
       <PageHeader backHref={`/trips/${tripSlug}/members`} backLabel="Participantes" eyebrow="TRANSPORTE" title={current.trip.name} />
-      <TravelForm isAdmin={current.role === "ADMIN"} profile={profile} tripId={tripId} />
+      <TravelForm isAdmin={isAdmin} profile={profile} tripId={tripId} tripLocation={current.trip.locationName ?? ""} />
 
       <p>Ofertas de carona: {rideCounts.outbound} para ida e {rideCounts.return} para volta.</p>
       <section className="travel-groups">
-        <RideOfferList members={groups.rideOffers.map(({ id, name, travel }) => ({ id, name, travel: travel ? { rideOutbound: travel.rideOutbound, rideReturn: travel.rideReturn } : null }))} />
-        {sections.map((section) => (
-          <Card key={section.title} padding="md">
-            <h2>{section.title}</h2>
-            {section.people.length ? (
+        <RideOfferList
+          members={groups.rideOffers.people.map(({ id, name, travel }) => ({ id, name, travel: travel ? { rideOutbound: travel.rideOutbound, rideReturn: travel.rideReturn } : null }))}
+          note={groups.rideOffers.restricted ? "A lista completa aparece para quem precisa de carona." : undefined}
+        />
+        {sections.map(({ title, group, note }) => (
+          <Card key={title} padding="md">
+            <h2>{title}</h2>
+            {group.people.length ? (
               <ul>
-                {section.people.map((person) => (
+                {group.people.map((person) => (
                   <li key={person.id}>{person.name}</li>
                 ))}
               </ul>
             ) : (
-              <p>Nenhuma participante disponível neste grupo.</p>
+              !group.restricted && <p>Nenhuma participante neste grupo.</p>
             )}
+            {group.restricted && <p className="muted">{note}</p>}
           </Card>
         ))}
       </section>
 
-      {current.role === "ADMIN" && (
+      {isAdmin && (
         <Card padding="md">
           <h2>Resumo para administradoras</h2>
           <ul>
             {members.map((member) => (
               <li key={member.id}>
-                {member.user.name}: {member.travel?.transportMode ?? "Transporte não informado"}
+                {member.user.name}: {member.travel?.transportMode ?? "transporte não informado"}
                 {" — "}
-                {member.travel?.needsRide ? "Precisa de carona" : "Sem pedido de carona"}
+                {describeTravelChoices(member.travel)}
               </li>
             ))}
           </ul>

@@ -130,3 +130,49 @@ button {
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+.ec-select[aria-invalid="true"] {
+  border-color: var(--app-danger);
+}
+
+// A label with an InfoTip beside it; the tip opens over the field below.
+.form-field--tip {
+  position: relative;
+}
+
+.form-field__label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.info-tip__button.ec-button {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: 700 11px/1 "DM Sans", sans-serif;
+}
+
+.info-tip__bubble {
+  position: absolute;
+  z-index: 10;
+  top: 28px;
+  left: 0;
+  max-width: 320px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--app-ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  box-shadow: 0 12px 32px rgb(41 38 53 / 18%);
+}
+
+.info-tip__bubble[hidden] {
+  display: none;
+}
