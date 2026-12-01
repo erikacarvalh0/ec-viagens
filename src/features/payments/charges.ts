@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { requireTripAdmin } from "@/features/members/permissions";
 import type { ActionState } from "@/lib/action-state";
-import { calendarDateToUtcNoon } from "@/lib/dates";
+import { brazilDate, calendarDateToUtcNoon } from "@/lib/dates";
 import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
@@ -73,6 +73,8 @@ export async function issueCharges(
 
   const selectedPlan = plan;
   const dueAt = calendarDateToUtcNoon(parsed.data.dueAt);
+  // Monthly reminders fall on the day the participant was added to the plan.
+  const reminderDay = Number(brazilDate(new Date()).slice(8, 10));
   const failed: string[] = [];
 
   async function issueFor(member: { id: string; user: { name: string } }) {
@@ -84,6 +86,7 @@ export async function issueCharges(
           memberId: member.id,
           amountCents: selectedPlan.amountCents,
           dueAt,
+          reminderDay,
           status: "PENDING",
         },
       });

@@ -20,8 +20,10 @@ Create and get approval for a **pt_BR utility template** named
 participant name and payment URL. Adjust the template name in the
 environment if you use a different approved name. This integration
 requires a configured WhatsApp Business Platform phone number and
-appropriate recipient permissions. A scheduler must invoke the endpoint
-periodically; no schedule is automatically provisioned by this PR.
+appropriate recipient permissions. `vercel.json` schedules a Vercel Cron Job
+that calls the endpoint once a day at 15:00 UTC (12:00 in Brazil). Vercel
+runs cron jobs only on the production deployment and sends `CRON_SECRET`
+as the bearer token; on staging, call the endpoint by hand to test.
 
 The worker claims each notification atomically and checks the current
 charge status, phone number and explicit consent immediately before

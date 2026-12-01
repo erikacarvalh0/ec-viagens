@@ -5,6 +5,7 @@ import { Card } from "@/design-system";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { ChargeForm } from "@/features/payments/ChargeForm";
 import { DeletePlanButton } from "@/features/payments/DeletePlanButton";
+import { ChargeReminderSettings } from "@/features/notifications/ChargeReminderSettings";
 import { ReminderButton } from "@/features/notifications/ReminderButton";
 import { RecoveryButton } from "@/features/payments/RecoveryButton";
 import { PaymentPlanForm } from "@/features/payments/PaymentPlanForm";
@@ -38,6 +39,8 @@ export default async function TripPaymentsPage({ params }: PageProps) {
           asaasPaymentLinkId: true,
           paymentUrl: true,
           dueAt: true,
+          reminderDay: true,
+          remindersStoppedAt: true,
           member: { select: { user: { select: { name: true } } } },
           installments: {
             select: { id: true, number: true, amountCents: true, status: true, dueAt: true },
@@ -47,6 +50,13 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       },
     },
   });
+
+  // For the reminders of the signed-in participant's own charges.
+  const viewer = await prisma.user.findUniqueOrThrow({
+    where: { id: membership.userId },
+    select: { whatsapp: true, paymentReminderConsentAt: true },
+  });
+  const missingForReminders = !viewer.whatsapp ? "whatsapp" : !viewer.paymentReminderConsentAt ? "consent" : null;
 
   const participants = membership.role === "ADMIN"
     ? await prisma.tripMember.findMany({
@@ -134,7 +144,18 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                       linked={Boolean(charge.asaasPaymentLinkId) || charge.installments.length > 0}
                     />
                   )}
-                  {membership.role === "ADMIN" && charge.paymentUrl && open && (
+                  {charge.memberId === membership.id && open && (
+                    <ChargeReminderSettings
+                      chargeId={charge.id}
+                      day={charge.reminderDay}
+                      stopped={Boolean(charge.remindersStoppedAt)}
+                      missing={missingForReminders}
+                    />
+                  )}
+                  {membership.role === "ADMIN" && charge.memberId !== membership.id && open && charge.remindersStoppedAt && (
+                    <p><small>A participante parou os lembretes mensais.</small></p>
+                  )}
+                  {membership.role === "ADMIN" && charge.paymentUrl && open && !charge.remindersStoppedAt && (
                     <ReminderButton tripId={tripId} chargeId={charge.id} />
                   )}
                   {charge.paymentUrl && open && (
