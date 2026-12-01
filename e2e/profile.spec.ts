@@ -1,7 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 import { e2eDatabase, signInAs } from "./session";
+
+/**
+ * The field moves the caret past the prefix just after it gets focus; waits
+ * for that, since Playwright types faster than a person.
+ */
+async function caretAtEnd(field: Locator) {
+  const length = (await field.inputValue()).length;
+  await expect.poll(() => field.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]))
+    .toEqual([length, length]);
+}
 
 test("the profile picks the state, then a city with its DDD", async ({ page, context }) => {
   const db = e2eDatabase();
@@ -33,8 +43,7 @@ test("the profile picks the state, then a city with its DDD", async ({ page, con
     await city.focus();
     await page.keyboard.press("Tab");
     await expect(whatsapp).toBeFocused();
-    await expect.poll(() => whatsapp.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]))
-      .toEqual([4, 4]);
+    await caretAtEnd(whatsapp);
     await page.keyboard.type("987654321");
     await expect(whatsapp).toHaveValue("5521987654321");
     await city.selectOption("Rio de Janeiro");
@@ -88,7 +97,9 @@ test("the travel form saves the same state, city and WhatsApp fields", async ({ 
     await expect(page.getByLabel("Cidade")).toBeEnabled();
     await page.getByLabel("Cidade").selectOption("Salvador");
     await expect(page.getByLabel("WhatsApp")).toHaveValue("5571");
-    await page.getByLabel("WhatsApp").pressSequentially("912345678");
+    await page.getByLabel("WhatsApp").focus();
+    await caretAtEnd(page.getByLabel("WhatsApp"));
+    await page.keyboard.type("912345678");
 
     await page.getByRole("button", { name: "Salvar informações" }).click();
     await expect(page.getByText("Informações salvas!")).toBeVisible();
