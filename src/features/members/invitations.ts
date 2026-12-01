@@ -1,18 +1,13 @@
-import { createHash, randomBytes } from "node:crypto";
-
 import { requireVerifiedEmail } from "@/features/auth/verified-email";
 import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
 import { ArchivedTripError } from "./errors";
+import { hashToken, newInvitationToken } from "./invitation-link";
 import { requireTripAdmin } from "./permissions";
 
 const INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
-
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
 
 export async function createInvitation(tripId: string) {
   const membership = await requireTripAdmin(tripId);
@@ -20,13 +15,14 @@ export async function createInvitation(tripId: string) {
     throw new ArchivedTripError("Archived trips cannot accept new invitations.");
   }
 
-  const token = randomBytes(32).toString("hex");
+  const { token, tokenHash, tokenCiphertext } = newInvitationToken();
   const expiresAt = new Date(Date.now() + INVITATION_LIFETIME_MS);
 
   await prisma.invitation.create({
     data: {
       tripId,
-      tokenHash: hashToken(token),
+      tokenHash,
+      tokenCiphertext,
       expiresAt,
     },
   });
@@ -83,7 +79,7 @@ export async function acceptInvitation(token: string) {
         status: "PENDING",
         expiresAt: { gt: new Date() },
       },
-      data: { status: "ACCEPTED" },
+      data: { status: "ACCEPTED", acceptedById: userId },
     });
 
     if (claimed.count !== 1) {

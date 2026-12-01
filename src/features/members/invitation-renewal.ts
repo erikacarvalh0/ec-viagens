@@ -1,9 +1,8 @@
-import { createHash, randomBytes } from "node:crypto";
-
 import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { ArchivedTripError } from "./errors";
+import { newInvitationToken } from "./invitation-link";
 import { requireTripAdmin } from "./permissions";
 
 const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -26,11 +25,12 @@ export async function renewInvitation(tripId: string, invitationId: string): Pro
     });
     if (claimed.count !== 1) throw new ExpectedError("No expired invitation found.");
 
-    const token = randomBytes(32).toString("hex");
+    const { token, tokenHash, tokenCiphertext } = newInvitationToken();
     await transaction.invitation.create({
       data: {
         tripId,
-        tokenHash: createHash("sha256").update(token).digest("hex"),
+        tokenHash,
+        tokenCiphertext,
         expiresAt: new Date(now.getTime() + LIFETIME_MS),
       },
     });

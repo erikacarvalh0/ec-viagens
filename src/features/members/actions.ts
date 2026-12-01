@@ -77,7 +77,7 @@ export async function redeemInvitation(
       return { error: "Seu e-mail não foi confirmado. Entre novamente com o Google para aceitar o convite." };
     }
     if (error instanceof ArchivedTripError) {
-      return { error: "Esta viagem foi arquivada e não aceita novas participantes." };
+      return { error: "Esta viagem foi arquivada e não aceita novas participantes. Se precisa entrar nela, fale com as administradoras da viagem." };
     }
     return { error: "Este convite expirou, já foi usado ou é inválido." };
   }

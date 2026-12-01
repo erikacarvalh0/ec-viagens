@@ -77,7 +77,7 @@ describe("member actions", () => {
     mocks.acceptInvitation.mockRejectedValue(new ArchivedTripError("Archived trips cannot accept new invitations."));
 
     await expect(redeemInvitation("token-a", { error: "" })).resolves.toEqual({
-      error: "Esta viagem foi arquivada e não aceita novas participantes.",
+      error: "Esta viagem foi arquivada e não aceita novas participantes. Se precisa entrar nela, fale com as administradoras da viagem.",
     });
   });
 

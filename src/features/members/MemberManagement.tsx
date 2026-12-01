@@ -25,7 +25,14 @@ type MemberManagementProps = {
   tripSlug: string;
   tripName: string;
   isAdmin: boolean;
-  invitations: Array<{ id: string; status: "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED"; expiresAt: string; createdAt: string }>;
+  invitations: Array<{
+    id: string;
+    status: "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";
+    expiresAt: string;
+    createdAt: string;
+    acceptedByName: string | null;
+    url: string | null;
+  }>;
   members: Member[];
 };
 
@@ -37,6 +44,8 @@ export function MemberManagement({
   invitations,
   members,
 }: MemberManagementProps) {
+  const adminCount = members.filter((member) => member.role === "ADMIN").length;
+
   return (
     <main className="members-page">
       <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="PARTICIPANTES" title={tripName} />
@@ -67,7 +76,12 @@ export function MemberManagement({
               </div>
               {isAdmin && (
                 <div className="member-admin-controls">
-                  <RoleControl memberId={member.id} role={member.role} tripId={tripId} />
+                  <RoleControl
+                    memberId={member.id}
+                    role={member.role}
+                    tripId={tripId}
+                    lastAdmin={member.role === "ADMIN" && adminCount === 1}
+                  />
                   <ResponsibilityControls
                     memberId={member.id}
                     titles={member.titles}

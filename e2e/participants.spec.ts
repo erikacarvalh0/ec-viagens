@@ -1,0 +1,117 @@
+import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+import { hashToken, sealToken } from "../src/features/members/invitation-link";
+import { E2E_AUTH_SECRET } from "./auth-secret";
+import { e2eDatabase, signInAs } from "./session";
+
+// Pending links are encrypted with the dev server's AUTH_SECRET.
+process.env.AUTH_SECRET = E2E_AUTH_SECRET;
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+test("admins copy a pending link again and see who accepted", async ({ page, context, browser }) => {
+  test.setTimeout(90000);
+  const db = e2eDatabase();
+  const admin = await signInAs(context, db, "invite-admin", "Admin Teste");
+  const trip = await db.trip.create({ data: { name: "Participants E2E", slug: `participants-e2e-${randomUUID()}` } });
+  const guestContext = await browser.newContext();
+  let guestId = "";
+  try {
+    await db.tripMember.create({ data: { tripId: trip.id, userId: admin.id, role: "ADMIN" } });
+    const token = randomUUID().replaceAll("-", "").repeat(2);
+    await db.invitation.create({
+      data: { tripId: trip.id, tokenHash: hashToken(token), tokenCiphertext: sealToken(token), expiresAt: new Date(Date.now() + WEEK) },
+    });
+
+    await page.goto(`/trips/${trip.slug}/members`);
+    await page.locator("summary", { hasText: "Mostrar link" }).click();
+    await expect(page.locator(".invitation-copy .copy-field__value")).toHaveText(`http://127.0.0.1:3100/invite/${token}`);
+    // The only admin cannot remove herself.
+    await expect(page.getByRole("button", { name: "Remover admin" })).toBeDisabled();
+    await expect(page.getByText(/Única administradora/)).toBeVisible();
+
+    guestId = (await signInAs(guestContext, db, "invite-guest", "Convidada Teste")).id;
+    const guest = await guestContext.newPage();
+    await guest.goto(`http://127.0.0.1:3100/invite/${token}`);
+    await guest.getByRole("button", { name: "Aceitar convite" }).click();
+    await expect(guest).toHaveURL(/\/members$/);
+
+    await page.reload();
+    await expect(page.getByText(/^Aceito por Convidada Teste/)).toBeVisible();
+    await expect(page.locator("summary", { hasText: "Mostrar link" })).toHaveCount(0);
+
+    // The used link now shows the unavailable page, the same as an unknown one.
+    await guest.goto(`http://127.0.0.1:3100/invite/${token}`);
+    await expect(guest.getByRole("heading", { name: "Este convite não está mais disponível" })).toBeVisible();
+    await expect(guest.getByRole("link", { name: "Ir para minhas viagens" })).toBeVisible();
+  } finally {
+    await guestContext.close();
+    await db.trip.delete({ where: { id: trip.id } });
+    await db.user.deleteMany({ where: { id: { in: [admin.id, guestId].filter(Boolean) } } });
+    await db.$disconnect();
+  }
+});
+
+test("an unknown invitation offers the Google login, and an archived trip says so", async ({ page, context, browser }) => {
+  const db = e2eDatabase();
+  const trip = await db.trip.create({
+    data: { name: "Archived invite E2E", slug: `archived-invite-e2e-${randomUUID()}`, archivedAt: new Date() },
+  });
+  const user = await signInAs(context, db, "invite-archived");
+  const anonymous = await browser.newContext();
+  try {
+    const visitor = await anonymous.newPage();
+    await visitor.goto(`http://127.0.0.1:3100/invite/${"d".repeat(64)}`);
+    await expect(visitor.getByRole("heading", { name: "Este convite não está mais disponível" })).toBeVisible();
+    await expect(visitor.getByRole("button", { name: "Entrar com Google" })).toBeVisible();
+
+    const token = "e".repeat(64);
+    await db.invitation.create({ data: { tripId: trip.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + WEEK) } });
+    await page.goto(`/invite/${token}`);
+    await expect(page.getByRole("heading", { name: "Esta viagem foi arquivada" })).toBeVisible();
+    await expect(page.getByText(/fale com as administradoras da viagem/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Aceitar convite" })).toHaveCount(0);
+  } finally {
+    await anonymous.close();
+    await db.trip.delete({ where: { id: trip.id } });
+    await db.user.delete({ where: { id: user.id } });
+    await db.$disconnect();
+  }
+});
+
+test("titles show to the titled person, admins and whoever has a title", async ({ browser }) => {
+  const db = e2eDatabase();
+  const trip = await db.trip.create({ data: { name: "Titles E2E", slug: `titles-e2e-${randomUUID()}` } });
+  const contexts = await Promise.all([0, 1, 2].map(() => browser.newContext()));
+  const users: string[] = [];
+  try {
+    const [plain, titled, admin] = await Promise.all([
+      signInAs(contexts[0], db, "titles-plain", "Sem Titulo"),
+      signInAs(contexts[1], db, "titles-titled", "Com Titulo"),
+      signInAs(contexts[2], db, "titles-admin", "Admin Titulos"),
+    ]);
+    users.push(plain.id, titled.id, admin.id);
+    await db.tripMember.create({ data: { tripId: trip.id, userId: plain.id, role: "MEMBER" } });
+    const titledMember = await db.tripMember.create({ data: { tripId: trip.id, userId: titled.id, role: "MEMBER" } });
+    await db.tripMember.create({ data: { tripId: trip.id, userId: admin.id, role: "ADMIN" } });
+    await db.memberTitle.create({ data: { memberId: titledMember.id, title: "VAN_COORDINATOR", description: "Organiza a van da ida" } });
+
+    const visit = async (index: number) => {
+      const page = await contexts[index].newPage();
+      await page.goto(`http://127.0.0.1:3100/trips/${trip.slug}/members`);
+      await expect(page.getByRole("heading", { name: "Grupo da viagem" })).toBeVisible();
+      return page;
+    };
+    const shownTitle = (page: Awaited<ReturnType<typeof visit>>) =>
+      page.locator(".responsibilities__public", { hasText: "Organiza a van da ida" });
+    await expect(shownTitle(await visit(0))).toHaveCount(0);
+    await expect(shownTitle(await visit(1))).toBeVisible();
+    await expect(shownTitle(await visit(2))).toBeVisible();
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+    await db.trip.delete({ where: { id: trip.id } });
+    await db.user.deleteMany({ where: { id: { in: users } } });
+    await db.$disconnect();
+  }
+});

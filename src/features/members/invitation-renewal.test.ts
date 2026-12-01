@@ -11,11 +11,13 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
+import { hashToken, openToken } from "./invitation-link";
 import { renewInvitation } from "./invitation-renewal";
 
 describe("invitation renewal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("AUTH_SECRET", "renewal-test-secret");
     mocks.requireTripAdmin.mockResolvedValue({ id: "admin" });
     mocks.findFirst.mockResolvedValue({
       id: "invite-a", tripId: "trip-a", status: "PENDING",
@@ -36,11 +38,14 @@ describe("invitation renewal", () => {
     });
     expect(mocks.create).toHaveBeenCalledWith({
       data: {
-        tripId: "trip-a", tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        tripId: "trip-a", tokenHash: hashToken(token),
+        tokenCiphertext: expect.any(String),
         expiresAt: expect.any(Date),
       },
     });
-    expect(mocks.create.mock.calls[0][0].data.tokenHash).not.toBe(token);
+    // Only the hash and the encrypted token are kept; the link can be copied again.
+    expect(mocks.create.mock.calls[0][0].data.tokenCiphertext).not.toContain(token);
+    expect(openToken(mocks.create.mock.calls[0][0].data.tokenCiphertext)).toBe(token);
   });
 
   it("requires administrator access", async () => {
