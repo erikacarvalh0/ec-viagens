@@ -67,6 +67,19 @@ describe("Asaas API client", () => {
     expect(body).not.toHaveProperty("maxInstallmentCount");
   });
 
+  it("offers only the installments Asaas accepts for a plan saved before the minimum was checked", async () => {
+    const fetchMock = ok({ id: "link-1", url: "https://sandbox.asaas.com/c/link-1" });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await createChargePaymentLink({ ...linkInput, amountCents: 1000, maxInstallments: 12 });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ chargeType: "INSTALLMENT", maxInstallmentCount: 2 });
+
+    await createChargePaymentLink({ ...linkInput, amountCents: 800, maxInstallments: 12 });
+    const single = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(single.chargeType).toBe("DETACHED");
+    expect(single).not.toHaveProperty("maxInstallmentCount");
+  });
+
   it("rejects a link response without its URL", async () => {
     vi.stubGlobal("fetch", ok({ id: "link-1" }));
 

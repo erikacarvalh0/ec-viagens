@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -25,12 +25,19 @@ export function ChargeForm({
   plans: PlanOption[];
   members: Array<{ id: string; name: string }>;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [planId, setPlanId] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [state, formAction] = useActionState(
     async (previous: IssueChargesState, formData: FormData) => {
       const result = await issueCharges(tripId, previous, formData);
-      if (result.success && !result.error) setSelected(new Set());
+      // Cleared only when every link was generated; otherwise the same
+      // choices can be sent again to retry the failed links.
+      if (result.success && !result.error) {
+        formRef.current?.reset();
+        setPlanId("");
+        setSelected(new Set());
+      }
       return result;
     },
     { error: "" },
@@ -53,7 +60,17 @@ export function ChargeForm({
         Gere um link individual no Asaas para cada participante selecionada. Ela
         escolhe Pix, boleto ou cartão e em quantas vezes pagar, até o limite do plano.
       </p>
-      <form action={formAction} className="payment-plan-form">
+      <form
+        ref={formRef}
+        className="payment-plan-form"
+        // React resets a form after its action, even a failed one; submitting
+        // in a transition keeps the plan, participants and date for a retry.
+        onSubmit={(event) => {
+          event.preventDefault();
+          const formData = new FormData(event.currentTarget);
+          startTransition(() => formAction(formData));
+        }}
+      >
         <label>
           Plano de pagamento
           <Select name="planId" required value={planId} onChange={(event) => setPlanId(event.target.value)}>

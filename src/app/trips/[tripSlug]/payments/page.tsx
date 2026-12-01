@@ -10,7 +10,7 @@ import { ChargeReminderSettings } from "@/features/notifications/ChargeReminderS
 import { ReminderButton } from "@/features/notifications/ReminderButton";
 import { RecoveryButton } from "@/features/payments/RecoveryButton";
 import { PaymentPlanForm } from "@/features/payments/PaymentPlanForm";
-import { formatBRL } from "@/features/payments/schema";
+import { formatBRL, planInstallments } from "@/features/payments/schema";
 import { CHARGE_STATUS_LABELS, chargeProgress } from "@/features/payments/status";
 import { prisma } from "@/lib/prisma";
 
@@ -23,13 +23,14 @@ export default async function TripPaymentsPage({ params }: PageProps) {
   const { tripSlug } = await params;
   const membership = await getTripMemberBySlugOrNotFound(tripSlug);
   const tripId = membership.trip.id;
+  const isAdmin = membership.role === "ADMIN";
 
-  const plans = await prisma.paymentPlan.findMany({
+  const allPlans = await prisma.paymentPlan.findMany({
     where: { tripId },
     orderBy: { name: "asc" },
     include: {
       charges: {
-        where: membership.role === "ADMIN"
+        where: isAdmin
           ? undefined
           : { memberId: membership.id },
         select: {
@@ -44,7 +45,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
           remindersStoppedAt: true,
           member: { select: { user: { select: { name: true } } } },
           installments: {
-            select: { id: true, number: true, amountCents: true, status: true, dueAt: true },
+            select: { id: true, number: true, amountCents: true, status: true, dueAt: true, billingType: true },
             orderBy: { number: "asc" },
           },
         },
@@ -52,13 +53,16 @@ export default async function TripPaymentsPage({ params }: PageProps) {
     },
   });
 
+  // Participants see only the plans that charge them.
+  const plans = isAdmin ? allPlans : allPlans.filter((plan) => plan.charges.length > 0);
+
   // For the reminders of the signed-in participant's own charges.
   const viewer = await prisma.user.findUniqueOrThrow({
     where: { id: membership.userId },
     select: { paymentReminderConsentAt: true },
   });
 
-  const participants = membership.role === "ADMIN"
+  const participants = isAdmin
     ? await prisma.tripMember.findMany({
         where: { tripId },
         select: { id: true, user: { select: { name: true } } },
@@ -71,22 +75,22 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="FINANCEIRO" title={membership.trip.name} />
       <p>Planos de pagamento da viagem</p>
 
-      {membership.role === "ADMIN" && (
+      {isAdmin && (
         <>
           <p><Link href={`/trips/${tripSlug}/payments/report`}>Ver relatório financeiro →</Link></p>
           <p><Link href={`/trips/${tripSlug}/payments/notifications`}>Acompanhar lembretes por e-mail →</Link></p>
         </>
       )}
 
-      {membership.role === "ADMIN" && <PaymentPlanForm tripId={tripId} />}
+      {isAdmin && <PaymentPlanForm tripId={tripId} />}
 
-      {membership.role === "ADMIN" && (
+      {isAdmin && (
         <ChargeForm
           tripId={tripId}
           plans={plans.map((plan) => ({
             id: plan.id,
             name: plan.name,
-            maxInstallments: plan.maxInstallments,
+            maxInstallments: planInstallments(plan),
             chargedMemberIds: plan.charges
               .filter((charge) => charge.status !== "CANCELLED" && charge.status !== "REFUNDED")
               .map((charge) => charge.memberId),
@@ -99,17 +103,19 @@ export default async function TripPaymentsPage({ params }: PageProps) {
         {plans.map((plan) => (
           <Card key={plan.id} padding="lg">
             <h2>{plan.name}</h2>
-            <strong>{formatBRL(plan.amountCents)}</strong>
+            <p className="payment-plan__amount">
+              <strong>{formatBRL(plan.amountCents)}</strong> <span className="muted">por participante</span>
+            </p>
             <p>
               {plan.dueDay
                 ? `Vencimento previsto: dia ${plan.dueDay}`
                 : "Vencimento a definir"}
             </p>
-            <p>{plan.maxInstallments > 1 ? `Parcelamento em até ${plan.maxInstallments}x` : "Pagamento à vista"}</p>
-            {membership.role === "ADMIN" && (
+            <p>{planInstallments(plan) > 1 ? `Parcelamento em até ${planInstallments(plan)}x` : "Pagamento à vista"}</p>
+            {isAdmin && (
               <p>{plan.charges.length} cobranças cadastradas</p>
             )}
-            {membership.role === "ADMIN" && (
+            {isAdmin && (
               plan.charges.some((charge) => charge.installments.length > 0 || charge.status === "PAID" || charge.status === "REFUNDED")
                 ? <p><small>Planos com pagamentos não podem ser excluídos.</small></p>
                 : <DeletePlanButton tripId={tripId} planId={plan.id} planName={plan.name} chargeCount={plan.charges.length} />
@@ -118,10 +124,11 @@ export default async function TripPaymentsPage({ params }: PageProps) {
               const { status } = chargeProgress(charge);
               const open = status === "PENDING" || status === "OVERDUE";
               const split = charge.installments.length > 1;
+              const onCard = split && charge.installments.every((installment) => installment.billingType === "CREDIT_CARD");
               return (
                 <div key={charge.id}>
                   <p>
-                    {membership.role === "ADMIN" && `${charge.member.user.name} — `}
+                    {isAdmin && `${charge.member.user.name} — `}
                     {formatBRL(charge.amountCents)} — {CHARGE_STATUS_LABELS[status]}
                     {" — vence em "}
                     {charge.dueAt.toLocaleDateString("pt-BR", { timeZone: "UTC" })}
@@ -137,14 +144,20 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                       ))}
                     </ul>
                   )}
-                  {membership.role === "ADMIN" && open && (
+                  {onCard && (
+                    <p><small>
+                      Parcelado no cartão de crédito: o cartão aprova o valor total na compra, então todas as
+                      parcelas aparecem pagas. A operadora do cartão cobra uma por mês.
+                    </small></p>
+                  )}
+                  {isAdmin && open && (
                     <RecoveryButton
                       tripId={tripId}
                       chargeId={charge.id}
                       linked={Boolean(charge.asaasPaymentLinkId) || charge.installments.length > 0}
                     />
                   )}
-                  {membership.role === "ADMIN" && open && !charge.installments.length && (
+                  {isAdmin && open && !charge.installments.length && (
                     <CancelChargeButton tripId={tripId} chargeId={charge.id} />
                   )}
                   {charge.memberId === membership.id && open && (
@@ -155,10 +168,10 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                       needsConsent={!viewer.paymentReminderConsentAt}
                     />
                   )}
-                  {membership.role === "ADMIN" && charge.memberId !== membership.id && open && charge.remindersStoppedAt && (
+                  {isAdmin && charge.memberId !== membership.id && open && charge.remindersStoppedAt && (
                     <p><small>A participante parou os lembretes mensais.</small></p>
                   )}
-                  {membership.role === "ADMIN" && charge.paymentUrl && open && !charge.remindersStoppedAt && (
+                  {isAdmin && charge.paymentUrl && open && !charge.remindersStoppedAt && (
                     <ReminderButton tripId={tripId} chargeId={charge.id} />
                   )}
                   {charge.paymentUrl && open && (
@@ -169,18 +182,14 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                 </div>
               );
             })}
-            {membership.role !== "ADMIN" && (
-              <p>
-                {plan.charges.length
-                  ? `${plan.charges.filter((charge) => charge.status === "PAID").length} de ${plan.charges.length} cobranças pagas`
-                  : "Nenhuma cobrança atribuída a você."}
-              </p>
+            {!isAdmin && (
+              <p>{plan.charges.filter((charge) => charge.status === "PAID").length} de {plan.charges.length} cobranças pagas</p>
             )}
           </Card>
         ))}
         {!plans.length && (
           <Card padding="md">
-            <p>Nenhum plano de pagamento cadastrado ainda.</p>
+            <p>{isAdmin ? "Nenhum plano de pagamento cadastrado ainda." : "Nenhuma cobrança para você nesta viagem ainda."}</p>
           </Card>
         )}
       </section>

@@ -1,5 +1,7 @@
 import { ExternalServiceError } from "@/lib/errors";
 
+import { planInstallments } from "./schema";
+
 /** Fields of an Asaas payment that the app reads; see the Asaas `/v3/payments` docs. */
 export type AsaasPayment = {
   id: string;
@@ -10,6 +12,8 @@ export type AsaasPayment = {
   externalReference?: string | null;
   paymentLink?: string | null;
   installmentNumber?: number | null;
+  /** How it was paid or is to be paid: CREDIT_CARD, BOLETO, PIX... */
+  billingType?: string | null;
   paymentDate?: string | null;
   clientPaymentDate?: string | null;
   confirmedDate?: string | null;
@@ -90,13 +94,15 @@ async function asaasRequest<T>(method: "GET" | "POST" | "PUT", path: string, bod
  * (externalReference) to every payment it creates from the link.
  */
 export async function createChargePaymentLink(input: ChargeLinkInput) {
+  // Asaas refuses the whole link if an installment would be under its minimum.
+  const installments = planInstallments(input);
   const result = await asaasRequest<{ id?: string; url?: string }>("POST", "paymentLinks", {
     name: `${input.tripName} · ${input.planName}`,
     description: `Participante: ${input.memberName}`,
     value: input.amountCents / 100,
     billingType: "UNDEFINED",
-    chargeType: input.maxInstallments > 1 ? "INSTALLMENT" : "DETACHED",
-    ...(input.maxInstallments > 1 ? { maxInstallmentCount: input.maxInstallments } : {}),
+    chargeType: installments > 1 ? "INSTALLMENT" : "DETACHED",
+    ...(installments > 1 ? { maxInstallmentCount: installments } : {}),
     dueDateLimitDays: BOLETO_DAYS_TO_PAY,
     externalReference: input.chargeId,
   });

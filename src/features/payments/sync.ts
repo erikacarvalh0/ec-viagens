@@ -52,6 +52,7 @@ function toInstallment(payment: AsaasPayment, stored?: ChargeInstallment) {
       ? (paidOn ? calendarDateToUtcNoon(paidOn) : stored?.paidAt ?? new Date())
       : null,
     invoiceUrl: payment.invoiceUrl ?? null,
+    billingType: payment.billingType ?? null,
   };
 }
 

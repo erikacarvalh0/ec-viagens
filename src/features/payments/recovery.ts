@@ -18,6 +18,7 @@ export async function recoverCharge(
   tripId: string,
   chargeId: string,
 ): Promise<ActionState> {
+  let generating = false;
   try {
     await requireTripAdmin(tripId);
 
@@ -45,6 +46,7 @@ export async function recoverCharge(
         return { error: "Os valores no Asaas não correspondem à cobrança. Confira no painel do Asaas." };
       }
     } else {
+      generating = true;
       // If an earlier attempt created a link but never saved it, nobody has its URL, so a new one is safe.
       const link = await createChargePaymentLink({
         chargeId: charge.id,
@@ -69,9 +71,10 @@ export async function recoverCharge(
     return { error: "", success: true };
   } catch (error) {
     logUnexpectedError("payments.recoverCharge", error);
+    if (error instanceof ExpectedError) return { error: "Apenas administradoras podem atualizar cobranças." };
     return {
-      error: error instanceof ExpectedError
-        ? "Apenas administradoras podem atualizar cobranças."
+      error: generating
+        ? "Não foi possível gerar o link no Asaas. Tente novamente mais tarde."
         : "Não foi possível consultar o Asaas. Tente novamente mais tarde.",
     };
   }
