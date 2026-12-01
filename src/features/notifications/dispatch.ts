@@ -18,7 +18,8 @@ export async function dispatchDuePaymentReminders() {
       scheduledFor: { lte: now },
     },
     orderBy: { scheduledFor: "asc" },
-    take: 20,
+    // The cron runs once a day, so a day's monthly reminders go out in one run.
+    take: 50,
   });
 
   let processed = 0;
@@ -46,6 +47,7 @@ export async function dispatchDuePaymentReminders() {
         !charge ||
         (charge.status !== "PENDING" && charge.status !== "OVERDUE") ||
         !charge.paymentUrl ||
+        charge.remindersStoppedAt ||
         !user?.paymentReminderConsentAt ||
         !user.whatsapp ||
         user.whatsapp !== notification.recipientWhatsapp

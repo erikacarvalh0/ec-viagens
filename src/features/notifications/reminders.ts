@@ -27,6 +27,10 @@ export async function schedulePaymentReminder(
       return { error: "A cobrança não está pendente de pagamento." };
     }
 
+    if (charge.remindersStoppedAt) {
+      return { error: "A participante parou os lembretes desta cobrança." };
+    }
+
     if (!charge.member.user.paymentReminderConsentAt) {
       return { error: "A participante ainda não autorizou lembretes pelo WhatsApp." };
     }

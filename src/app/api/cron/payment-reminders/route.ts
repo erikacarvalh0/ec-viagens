@@ -1,8 +1,11 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 
 import { dispatchDuePaymentReminders } from "@/features/notifications/dispatch";
+import { scheduleMonthlyReminders } from "@/features/notifications/monthly";
 
 export const runtime = "nodejs";
+// Called once a day (vercel.json): queues the day's monthly reminders, then sends what is due.
+export const maxDuration = 60;
 
 export async function GET(request: Request) {
   const requestId = randomUUID();
@@ -23,8 +26,9 @@ export async function GET(request: Request) {
   }
 
   try {
+    const { scheduled } = await scheduleMonthlyReminders();
     const result = await dispatchDuePaymentReminders();
-    return Response.json(result);
+    return Response.json({ scheduled, ...result });
   } catch {
     console.warn(JSON.stringify({ event: "reminder_processing_failed", requestId, status: 500, durationMs: Date.now() - startedAt }));
     return Response.json({ error: "Reminder processing failed." }, { status: 500, headers: { "X-Request-Id": requestId } });

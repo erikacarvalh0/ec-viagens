@@ -163,6 +163,12 @@ model Charge {
   status         ChargeStatus  @default(PENDING)
   /// What the participant should open now: the payment link, then the next unpaid installment.
   paymentUrl     String?
+  /// Day of the month (1–31) of the monthly WhatsApp reminder. Starts as the day the participant
+  /// was added to the plan; past the end of a shorter month it falls on the month's last day.
+  reminderDay    Int
+  /// Set while the participant has stopped the monthly reminders for this charge.
+  remindersStoppedAt DateTime?
+  createdAt      DateTime      @default(now())
   plan           PaymentPlan   @relation(fields: [paymentPlanId], references: [id], onDelete: Cascade)
   member         TripMember    @relation(fields: [memberId], references: [id])
   events         PaymentEvent[]

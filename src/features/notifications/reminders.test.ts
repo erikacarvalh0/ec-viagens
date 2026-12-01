@@ -85,6 +85,15 @@ describe("payment reminder scheduling", () => {
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 
+  it("respects a participant who stopped the reminders", async () => {
+    mocks.findFirst.mockResolvedValue({ ...charge, remindersStoppedAt: new Date("2026-11-20") });
+
+    await expect(schedulePaymentReminder("trip-1", "charge-1")).resolves.toEqual({
+      error: "A participante parou os lembretes desta cobrança.",
+    });
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
   it("requires explicit WhatsApp consent", async () => {
     mocks.findFirst.mockResolvedValue({
       ...charge,

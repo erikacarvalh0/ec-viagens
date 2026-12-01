@@ -101,6 +101,13 @@ describe("payment reminder dispatcher", () => {
     expect(mocks.send).not.toHaveBeenCalled();
   });
 
+  it("cancels a reminder whose participant stopped the reminders", async () => {
+    mocks.findUnique.mockResolvedValue({ ...charge, remindersStoppedAt: new Date("2026-11-20") });
+    await dispatchDuePaymentReminders();
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "notification-1" }, data: { status: "CANCELLED" } });
+  });
+
   it("never sends a reminder claimed by another worker", async () => {
     mocks.updateMany.mockResolvedValue({ count: 0 });
     await dispatchDuePaymentReminders();

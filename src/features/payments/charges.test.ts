@@ -52,10 +52,16 @@ describe("charge issuing", () => {
   });
 
   it("creates a payment link carrying the charge ID and the plan's installment limit", async () => {
-    await expect(issueCharges("trip-a", { error: "" }, form())).resolves.toEqual({ error: "", success: true, issued: 1 });
+    // 23:30 on the 14th in Brazil is already the 15th in UTC; the reminder day follows Brazil.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-15T02:30:00Z") });
+    try {
+      await expect(issueCharges("trip-a", { error: "" }, form())).resolves.toEqual({ error: "", success: true, issued: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(mocks.createCharge).toHaveBeenCalledWith({
-      data: expect.objectContaining({ paymentPlanId: "plan-a", memberId: "member-Ana", amountCents: 60000, status: "PENDING" }),
+      data: expect.objectContaining({ paymentPlanId: "plan-a", memberId: "member-Ana", amountCents: 60000, status: "PENDING", reminderDay: 14 }),
     });
     expect(mocks.createLink).toHaveBeenCalledWith({
       chargeId: "charge-member-Ana", amountCents: 60000, maxInstallments: 6,

@@ -116,6 +116,11 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     expect(unboughtHtml).toContain("Pendente");
     expect(unboughtHtml).toContain(`href="${linkUrl}"`);
     expect(unboughtHtml).toContain("0 de 1 cobranças pagas");
+    // Her own monthly reminder, on the day she was added to the plan; she has no WhatsApp yet.
+    const addedOn = Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(8, 10));
+    expect(unboughtHtml).toContain(`Lembrete mensal pelo WhatsApp todo dia ${addedOn}`);
+    expect(unboughtHtml).toContain("Parar lembretes");
+    expect(unboughtHtml).toContain('href="/settings/profile"');
 
     const callback = (event: object, token = "integration-test-token") => POST(new Request("http://localhost/api/webhooks/asaas", {
       method: "POST", headers: { "Content-Type": "application/json", "asaas-access-token": token },
@@ -171,5 +176,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     expect(paidHtml).not.toContain("Pendente");
     expect(paidHtml).toContain("1 de 1 cobranças pagas");
     expect(paidHtml).not.toContain("Pagar a próxima parcela");
+    // Paid in full: no more reminders.
+    expect(paidHtml).not.toContain("Lembrete mensal");
   });
 });
