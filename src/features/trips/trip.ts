@@ -91,7 +91,7 @@ export type Trip = TripDraft & {
   archivedAt?: string | null;
 };
 
-export function formatTripDates(trip: Trip): string {
+export function formatTripDates(trip: Pick<Trip, "startsAt" | "endsAt">): string {
   function formatDate(value: string): string {
     return calendarDateToUtcNoon(value).toLocaleDateString("pt-BR", {
       day: "2-digit",

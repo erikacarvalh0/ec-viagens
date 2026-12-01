@@ -33,7 +33,8 @@ test("a signed-in user reaches the dashboard and signs out", async ({ page, cont
   const user = await signInAs(context, db, "auth");
   try {
     await page.goto("/dashboard");
-    await expect(page.getByRole("heading", { name: "Nossas viagens" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sua próxima boa história começa aqui." })).toBeVisible();
+    await page.getByText(/^Olá, /).click();
     await page.getByRole("button", { name: "Sair", exact: true }).click();
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
     await page.goto("/dashboard");
@@ -49,7 +50,7 @@ test("a revoked session is signed out", async ({ page, context }) => {
   const user = await signInAs(context, db, "auth-revoked");
   try {
     await page.goto("/dashboard");
-    await expect(page.getByRole("heading", { name: "Nossas viagens" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sua próxima boa história começa aqui." })).toBeVisible();
     await db.user.update({ where: { id: user.id }, data: { sessionVersion: { increment: 1 } } });
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login(?:\?|$)/);

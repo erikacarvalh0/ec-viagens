@@ -1,30 +1,5 @@
 // Dashboard trip list, trip cards and details, and the new-trip dialog.
 
-.heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 18px;
-  margin-bottom: 22px;
-}
-
-.heading h1 {
-  margin: 8px 0;
-  font: 600 36px var(--ec-font);
-}
-
-.heading p:not(.eyebrow) {
-  color: var(--app-muted);
-  font-size: 13px;
-}
-
-.heading .ec-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

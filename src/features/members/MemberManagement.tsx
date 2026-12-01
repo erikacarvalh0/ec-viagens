@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { PageHeader } from "@/components/PageHeader";
+import { PageHeading } from "@/components/PageHeading";
 import { Card } from "@/design-system";
 import { ResponsibilityControls } from "@/features/responsibilities/ResponsibilityControls";
 import { responsibilityLabels } from "@/features/responsibilities/schema";
@@ -51,7 +51,7 @@ export function MemberManagement({
 
   return (
     <main className="members-page">
-      <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="PARTICIPANTES" title={tripName} />
+      <PageHeading title="Quem vai viver essa história." description={`${tripName} · ${isAdmin ? "Participantes, funções e convites." : "Participantes e funções."}`} />
       <p>
         {members.length} {members.length === 1 ? "participante" : "participantes"}
       </p>
