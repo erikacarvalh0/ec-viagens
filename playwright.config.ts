@@ -11,7 +11,11 @@ export default defineConfig({
   testDir: "./e2e",
   workers: 1,
   use: { baseURL: "http://127.0.0.1:3100" },
-  webServer: {
+  webServer: [{
+    command: "node e2e/asaas-mock.mjs",
+    url: "http://127.0.0.1:3101/health",
+    reuseExistingServer: false,
+  }, {
     command: "npm run dev -- --hostname 127.0.0.1 --port 3100",
     url: "http://127.0.0.1:3100/login",
     reuseExistingServer: false,
@@ -25,6 +29,10 @@ export default defineConfig({
       AUTH_GOOGLE_ID: "e2e-google-client-id",
       AUTH_GOOGLE_SECRET: "e2e-google-client-secret",
       PHOTOS_ENABLED: "true",
+      ASAAS_E2E_MOCK: "true",
+      ASAAS_ENVIRONMENT: "sandbox",
+      ASAAS_API_KEY: "e2e-asaas-key",
+      ASAAS_WEBHOOK_TOKEN: "e2e-webhook-token",
     },
-  },
+  }],
 });
