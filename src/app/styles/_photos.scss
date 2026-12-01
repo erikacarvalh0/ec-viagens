@@ -4,3 +4,14 @@
   max-width: 100%;
   height: auto;
 }
+
+// How to share a Drive folder with the app.
+.drive-share-steps {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+}
+
+.drive-share-steps .copy-field {
+  margin-top: 8px;
+}
