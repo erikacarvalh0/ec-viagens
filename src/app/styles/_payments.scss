@@ -7,7 +7,7 @@
   margin-top: 18px;
 }
 
-.payment-plan-form label {
+.payment-plan-form label:not(.ec-checkbox) {
   display: grid;
   gap: 8px;
   font-size: 13px;
@@ -23,7 +23,7 @@
 
 .payment-plans h2 {
   margin-top: 0;
-  font: 700 20px "Outfit", sans-serif;
+  font: 600 20px var(--ec-font);
 }
 
 .payment-plans strong {
@@ -42,7 +42,7 @@
 
 .charge-members {
   display: grid;
-  gap: 8px;
+  gap: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -60,15 +60,8 @@
   gap: 8px;
 }
 
-.payment-plan-form .charge-members label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-weight: 400;
-}
-
 .charge-members small {
+  margin-left: 8px;
   color: var(--app-muted);
 }
 

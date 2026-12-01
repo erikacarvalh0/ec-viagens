@@ -10,7 +10,7 @@
 
 .heading h1 {
   margin: 8px 0;
-  font: 700 36px "Outfit", sans-serif;
+  font: 600 36px var(--ec-font);
 }
 
 .heading p:not(.eyebrow) {
@@ -49,7 +49,7 @@
 }
 
 .stats strong {
-  font: 700 26px "Outfit", sans-serif;
+  font: 600 26px var(--ec-font);
 }
 
 .section-heading {
@@ -62,7 +62,7 @@
 
 .section-heading h2 {
   margin: 0;
-  font: 700 23px "Outfit", sans-serif;
+  font: 600 23px var(--ec-font);
 }
 
 .section-heading p {
@@ -98,7 +98,7 @@
 
 .trip-card__content h3 {
   margin: 0 0 17px;
-  font: 700 20px "Outfit", sans-serif;
+  font: 600 20px var(--ec-font);
 }
 
 .trip-card__detail {
@@ -180,7 +180,7 @@
 .empty-state h3,
 .placeholder h2 {
   margin: 0;
-  font: 700 24px "Outfit", sans-serif;
+  font: 600 24px var(--ec-font);
 }
 
 .empty-state p,
@@ -208,7 +208,7 @@
 }
 
 .trip-details__card h2 {
-  font: 700 30px "Outfit", sans-serif;
+  font: 600 30px var(--ec-font);
 }
 
 .trip-details__card > p:not(.eyebrow),
@@ -259,7 +259,7 @@
 
 .trip-modal__header h2 {
   margin: 9px 0;
-  font: 700 27px "Outfit", sans-serif;
+  font: 600 27px var(--ec-font);
 }
 
 .trip-modal__description {

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
-import { Button } from "@/design-system";
+import { Button, Checkbox } from "@/design-system";
 
 import { updateReminderConsent } from "./consent";
 
@@ -20,14 +20,9 @@ export function ConsentForm({ initialConsent }: { initialConsent: boolean }) {
         setMessage(result.error || "Preferência atualizada.");
       });
     }}>
-      <label>
-        <input
-          type="checkbox"
-          checked={consent}
-          onChange={(event) => setConsent(event.target.checked)}
-        />
+      <Checkbox checked={consent} onChange={(event) => setConsent(event.target.checked)}>
         Autorizo receber lembretes de pagamento desta aplicação por e-mail.
-      </label>
+      </Checkbox>
       <p>Você pode retirar a autorização a qualquer momento.</p>
       <Button type="submit" disabled={pending}>
         {pending ? "Salvando..." : "Salvar preferência"}
