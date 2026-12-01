@@ -41,7 +41,7 @@ components from `@/design-system`; the usage rules, including when a raw
 - Payment plans, individual Asaas charges, webhook reconciliation and recovery.
 - Financial reports, member balances and CSV export.
 - Opt-in e-mail payment reminders (Resend), monthly and on demand, with send tracking and review.
-- Private S3 photo gallery, thumbnails, captions, downloads and filters.
+- Private S3 photo gallery, thumbnails, captions, downloads and filters, or a Google Drive folder shown to trip members only.
 
 ## Authorization
 

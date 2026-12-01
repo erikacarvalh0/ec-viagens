@@ -1,11 +1,14 @@
 import { PageHeader } from "@/components/PageHeader";
-import { photosEnabled } from "@/features/photos/availability";
+import { driveGalleryEnabled, galleryEnabled, photosEnabled } from "@/features/photos/availability";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Button, Card } from "@/design-system";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { PhotoUploadForm } from "@/features/photos/PhotoUploadForm";
+import { DriveFolderForm } from "@/features/photos/drive/DriveFolderForm";
+import { DriveGallery } from "@/features/photos/drive/DriveGallery";
+import { serviceAccountEmail } from "@/features/photos/drive/google";
 import { DeletePhotoButton } from "@/features/photos/DeletePhotoButton";
 import { EditCaptionForm } from "@/features/photos/EditCaptionForm";
 import { PHOTO_PAGE_SIZE, getNextPhotoCursor, photoPageSchema } from "@/features/photos/pagination";
@@ -15,12 +18,45 @@ import { prisma } from "@/lib/prisma";
 export default async function TripPhotosPage({
   params,
   searchParams,
-}: { params: Promise<{ tripSlug: string }>; searchParams: Promise<{ cursor?: string; uploaderId?: string; search?: string; captioned?: string }> }) {
+}: { params: Promise<{ tripSlug: string }>; searchParams: Promise<{ cursor?: string; uploaderId?: string; search?: string; captioned?: string; page?: string }> }) {
   const { tripSlug } = await params;
   const membership = await getTripMemberBySlugOrNotFound(tripSlug);
   const tripId = membership.trip.id;
-  if (!photosEnabled()) notFound();
+  if (!galleryEnabled()) notFound();
   const query = await searchParams;
+  const isAdmin = membership.role === "ADMIN";
+  const header = <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="GALERIA" title={`Fotos de ${membership.trip.name}`} />;
+  // An admin may link a Drive folder whenever the service account is configured.
+  const linkFolder = isAdmin && driveGalleryEnabled() && (
+    <DriveFolderForm tripId={tripId} linked={false} serviceAccountEmail={serviceAccountEmail()} />
+  );
+
+  if (driveGalleryEnabled() && membership.trip.driveFolderId) {
+    // Drive's page tokens are opaque; an invalid one only makes Drive return an error.
+    const pageToken = typeof query.page === "string" && query.page.length <= 2000 ? query.page : undefined;
+    return (
+      <main className="members-page">
+        {header}
+        <DriveGallery
+          tripId={tripId}
+          tripSlug={tripSlug}
+          folderId={membership.trip.driveFolderId}
+          isAdmin={isAdmin}
+          pageToken={pageToken}
+        />
+      </main>
+    );
+  }
+
+  if (!photosEnabled()) {
+    return (
+      <main className="members-page">
+        {header}
+        {linkFolder || <p>Esta viagem ainda não tem uma pasta de fotos. Uma administradora pode vincular uma pasta do Google Drive.</p>}
+      </main>
+    );
+  }
+
   const parsed = photoPageSchema.safeParse(query);
   const cursor = parsed.success ? parsed.data.cursor : undefined;
   const filtersResult = photoGalleryQuerySchema.safeParse(query);
@@ -45,8 +81,9 @@ export default async function TripPhotosPage({
 
   return (
     <main className="members-page">
-      <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="GALERIA" title={`Fotos de ${membership.trip.name}`} />
+      {header}
       <p>As fotos são privadas e acessíveis somente às participantes desta viagem.</p>
+      {linkFolder}
       <PhotoUploadForm tripId={tripId} />
       <form method="get" action={`/trips/${tripSlug}/photos`}>
         <label htmlFor="photo-search">Buscar na legenda</label>
@@ -81,7 +118,7 @@ export default async function TripPhotosPage({
             <p><a href={`/api/trips/${tripId}/photos/${photo.id}?download=1`}>Baixar foto</a></p>
             {photo.caption && <p>{photo.caption}</p>}
             <p>Enviada por {photo.uploadedBy.name}</p>
-            {(membership.role === "ADMIN" || photo.uploadedById === membership.userId) && (
+            {(isAdmin || photo.uploadedById === membership.userId) && (
               <>
                 <EditCaptionForm
                   tripId={tripId}
