@@ -58,3 +58,10 @@ test("a revoked session is signed out", async ({ page, context }) => {
     await db.$disconnect();
   }
 });
+
+test("privacy policy is accessible without authentication", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Política de privacidade" }).click();
+  await expect(page).toHaveURL(/\/privacidade$/);
+  await expect(page.getByRole("heading", { name: "Política de privacidade", exact: true })).toBeVisible();
+});
