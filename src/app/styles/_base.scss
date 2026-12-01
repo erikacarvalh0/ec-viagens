@@ -52,6 +52,13 @@ button {
   font-size: 12px;
 }
 
+// FieldError: a field's validation message, under the field.
+.field-error {
+  color: var(--app-danger);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 // CityField: the city search and its list of matches.
 .city-field {
   position: relative;

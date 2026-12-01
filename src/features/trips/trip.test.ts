@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { tripDraftSchema, tripDraftToData } from "./trip";
+import { tripDraftErrors, tripDraftSchema, tripDraftToData } from "./trip";
 
 const draft = {
   name: "Encontrão 2027",
@@ -50,6 +50,22 @@ describe("trip draft mapping", () => {
       endsAt: new Date("2027-01-15T12:00:00Z"),
       locationName: null,
       mapUrl: null,
+    });
+  });
+});
+
+describe("tripDraftErrors", () => {
+  const draft = { name: "Retiro", startsAt: "", endsAt: "", locationName: "", mapUrl: "" };
+
+  it("has no messages for a valid draft", () => {
+    expect(tripDraftErrors(draft)).toEqual({});
+  });
+
+  it("gives one message per invalid field", () => {
+    expect(tripDraftErrors({ ...draft, name: "ab", startsAt: "2027-01-10", endsAt: "2027-01-05", mapUrl: "http://x" })).toEqual({
+      name: "Informe um nome com pelo menos 3 caracteres.",
+      endsAt: "A data de volta não pode ser anterior à data de ida.",
+      mapUrl: "Informe um link HTTPS válido para o mapa.",
     });
   });
 });

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { calendarDateToUtcNoon } from "@/lib/dates";
+import { issuesByField } from "@/lib/field-errors";
 
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -52,6 +53,24 @@ export const tripDraftSchema = z
   });
 
 export type TripDraft = z.infer<typeof tripDraftSchema>;
+
+/** The draft held by a trip form's fields. */
+export function tripDraftFromForm(form: HTMLFormElement): TripDraft {
+  const data = new FormData(form);
+  const field = (name: keyof TripDraft) => String(data.get(name) ?? "");
+  return {
+    name: field("name"),
+    startsAt: field("startsAt"),
+    endsAt: field("endsAt"),
+    locationName: field("locationName"),
+    mapUrl: field("mapUrl"),
+  };
+}
+
+/** One message per field of the draft, or none when it is valid. */
+export function tripDraftErrors(draft: TripDraft) {
+  return issuesByField(tripDraftSchema.safeParse(draft));
+}
 
 /** Maps a validated draft to the trip columns it controls (empty fields become null). */
 export function tripDraftToData(draft: TripDraft) {

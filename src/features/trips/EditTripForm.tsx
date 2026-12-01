@@ -3,11 +3,13 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
+import { FieldError, errorProps } from "@/components/FieldError";
 import { FormFeedback } from "@/components/FormFeedback";
-import { Button } from "@/design-system";
+import { useBlurValidation } from "@/components/useBlurValidation";
+import { Button, Input } from "@/design-system";
 
 import { saveTripChanges } from "./editing";
-import { tripDraftSchema, type TripDraft } from "./trip";
+import { tripDraftErrors, tripDraftFromForm, tripDraftSchema, type TripDraft } from "./trip";
 
 export function EditTripForm({
   tripId,
@@ -25,20 +27,15 @@ export function EditTripForm({
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState(saved ? "Viagem atualizada." : "");
   const [error, setError] = useState("");
-  const [values, setValues] = useState(initial);
-
-  function update(key: keyof TripDraft, value: string) {
-    setValues((previous) => ({ ...previous, [key]: value }));
-  }
+  const validation = useBlurValidation((form) => tripDraftErrors(tripDraftFromForm(form)));
+  const { errors } = validation;
 
   return (
-    <form onSubmit={(event) => {
+    <form className="trip-form" {...validation.formProps} onSubmit={(event) => {
       event.preventDefault();
-      const parsed = tripDraftSchema.safeParse(values);
-      if (!parsed.success) {
-        setError(parsed.error.issues[0]?.message ?? "Dados inválidos.");
-        return;
-      }
+      if (!validation.validateAll(event.currentTarget)) return;
+      const parsed = tripDraftSchema.safeParse(tripDraftFromForm(event.currentTarget));
+      if (!parsed.success) return;
       setError("");
       startTransition(async () => {
         const result = await saveTripChanges(tripId, parsed.data);
@@ -56,21 +53,38 @@ export function EditTripForm({
         router.refresh();
       });
     }}>
-      <label htmlFor="edit-trip-name">Nome da viagem *</label>
-      <input id="edit-trip-name" value={values.name} maxLength={100} required
-        onChange={(event) => update("name", event.target.value)} disabled={pending} />
-      <label htmlFor="edit-trip-start">Data de ida</label>
-      <input id="edit-trip-start" type="date" value={values.startsAt}
-        onChange={(event) => update("startsAt", event.target.value)} disabled={pending} />
-      <label htmlFor="edit-trip-end">Data de volta</label>
-      <input id="edit-trip-end" type="date" value={values.endsAt}
-        onChange={(event) => update("endsAt", event.target.value)} disabled={pending} />
-      <label htmlFor="edit-trip-location">Local</label>
-      <input id="edit-trip-location" value={values.locationName} maxLength={120}
-        onChange={(event) => update("locationName", event.target.value)} disabled={pending} />
-      <label htmlFor="edit-trip-map">Link do mapa (HTTPS)</label>
-      <input id="edit-trip-map" type="url" value={values.mapUrl}
-        onChange={(event) => update("mapUrl", event.target.value)} disabled={pending} />
+      <div className="form-field">
+        <label htmlFor="edit-trip-name">Nome da viagem *</label>
+        <Input id="edit-trip-name" name="name" defaultValue={initial.name} maxLength={100} required disabled={pending}
+          {...errorProps("edit-trip-name-error", errors.name)} />
+        <FieldError id="edit-trip-name-error" message={errors.name} />
+      </div>
+      <div className="trip-form__dates">
+        <div className="form-field">
+          <label htmlFor="edit-trip-start">Data de ida</label>
+          <Input id="edit-trip-start" name="startsAt" type="date" defaultValue={initial.startsAt} disabled={pending}
+            {...errorProps("edit-trip-start-error", errors.startsAt)} />
+          <FieldError id="edit-trip-start-error" message={errors.startsAt} />
+        </div>
+        <div className="form-field">
+          <label htmlFor="edit-trip-end">Data de volta</label>
+          <Input id="edit-trip-end" name="endsAt" type="date" defaultValue={initial.endsAt} disabled={pending}
+            {...errorProps("edit-trip-end-error", errors.endsAt)} />
+          <FieldError id="edit-trip-end-error" message={errors.endsAt} />
+        </div>
+      </div>
+      <div className="form-field">
+        <label htmlFor="edit-trip-location">Local</label>
+        <Input id="edit-trip-location" name="locationName" defaultValue={initial.locationName} maxLength={120} disabled={pending}
+          {...errorProps("edit-trip-location-error", errors.locationName)} />
+        <FieldError id="edit-trip-location-error" message={errors.locationName} />
+      </div>
+      <div className="form-field">
+        <label htmlFor="edit-trip-map">Link do mapa (HTTPS)</label>
+        <Input id="edit-trip-map" name="mapUrl" type="url" defaultValue={initial.mapUrl} disabled={pending}
+          {...errorProps("edit-trip-map-error", errors.mapUrl)} />
+        <FieldError id="edit-trip-map-error" message={errors.mapUrl} />
+      </div>
       <FormFeedback error={error} success={message} />
       <Button type="submit" disabled={pending}>{pending ? "Salvando..." : "Salvar alterações"}</Button>
     </form>
