@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
 import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { ChargeForm } from "@/features/payments/ChargeForm";
+import { DeletePlanButton } from "@/features/payments/DeletePlanButton";
 import { ReminderButton } from "@/features/notifications/ReminderButton";
 import { RecoveryButton } from "@/features/payments/RecoveryButton";
 import { PaymentPlanForm } from "@/features/payments/PaymentPlanForm";
@@ -12,6 +13,9 @@ import { CHARGE_STATUS_LABELS, chargeProgress } from "@/features/payments/status
 import { prisma } from "@/lib/prisma";
 
 type PageProps = { params: Promise<{ tripId: string }> };
+
+// Issuing charges for a whole group calls Asaas once per participant.
+export const maxDuration = 60;
 
 export default async function TripPaymentsPage({ params }: PageProps) {
   const { tripId } = await params;
@@ -27,6 +31,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
           : { memberId: membership.id },
         select: {
           id: true,
+          memberId: true,
           status: true,
           amountCents: true,
           asaasPaymentLinkId: true,
@@ -67,7 +72,14 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       {membership.role === "ADMIN" && (
         <ChargeForm
           tripId={tripId}
-          plans={plans.map((plan) => ({ id: plan.id, name: plan.name, maxInstallments: plan.maxInstallments }))}
+          plans={plans.map((plan) => ({
+            id: plan.id,
+            name: plan.name,
+            maxInstallments: plan.maxInstallments,
+            chargedMemberIds: plan.charges
+              .filter((charge) => charge.status !== "CANCELLED" && charge.status !== "REFUNDED")
+              .map((charge) => charge.memberId),
+          }))}
           members={participants.map((member) => ({ id: member.id, name: member.user.name }))}
         />
       )}
@@ -85,6 +97,11 @@ export default async function TripPaymentsPage({ params }: PageProps) {
             <p>{plan.maxInstallments > 1 ? `Parcelamento em até ${plan.maxInstallments}x` : "Pagamento à vista"}</p>
             {membership.role === "ADMIN" && (
               <p>{plan.charges.length} cobranças cadastradas</p>
+            )}
+            {membership.role === "ADMIN" && (
+              plan.charges.some((charge) => charge.installments.length > 0 || charge.status === "PAID" || charge.status === "REFUNDED")
+                ? <p><small>Planos com pagamentos não podem ser excluídos.</small></p>
+                : <DeletePlanButton tripId={tripId} planId={plan.id} planName={plan.name} chargeCount={plan.charges.length} />
             )}
             {plan.charges.map((charge) => {
               const { status } = chargeProgress(charge);

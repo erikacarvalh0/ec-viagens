@@ -105,9 +105,16 @@ export async function createChargePaymentLink(input: ChargeLinkInput) {
   return { id: result.id, url: result.url };
 }
 
-/** Stops new purchases through a link. Asaas refuses to delete links that already have payments. */
+/**
+ * Stops new purchases through a link (Asaas refuses to delete links that
+ * already have payments). A link removed in the Asaas panel is already closed.
+ */
 export async function deactivateAsaasPaymentLink(linkId: string) {
-  await asaasRequest("PUT", `paymentLinks/${encodeURIComponent(linkId)}`, { active: false });
+  try {
+    await asaasRequest("PUT", `paymentLinks/${encodeURIComponent(linkId)}`, { active: false });
+  } catch (error) {
+    if (!(error instanceof ExternalServiceError && error.details.status === 404)) throw error;
+  }
 }
 
 /** All payments (installments included) created for a charge, matched by its externalReference. */

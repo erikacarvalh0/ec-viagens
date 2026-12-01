@@ -196,14 +196,7 @@ describe("syncing a charge with Asaas", () => {
     });
   });
 
-  it("treats a link already removed in the Asaas panel as closed", async () => {
-    mocks.listPayments.mockResolvedValue([payment(1, "CONFIRMED", { value: 600 })]);
-    mocks.deactivateLink.mockRejectedValue(new ExternalServiceError("not found", { status: 404, codes: [] }));
-
-    await expect(syncChargeWithAsaas("charge-a")).resolves.toBe("synced");
-  });
-
-  it("lets other failures to close the link roll back for a retry", async () => {
+  it("lets failures to close the link roll back for a retry", async () => {
     mocks.listPayments.mockResolvedValue([payment(1, "CONFIRMED", { value: 600 })]);
     mocks.deactivateLink.mockRejectedValue(new ExternalServiceError("unavailable", { status: 503, codes: [] }));
 

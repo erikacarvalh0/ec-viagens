@@ -83,6 +83,18 @@ describe("Asaas API client", () => {
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: "PUT", body: JSON.stringify({ active: false }) });
   });
 
+  it("treats a link already removed in the Asaas panel as closed", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({}) }));
+
+    await expect(deactivateAsaasPaymentLink("link-1")).resolves.toBeUndefined();
+  });
+
+  it("reports other failures to close a link", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) }));
+
+    await expect(deactivateAsaasPaymentLink("link-1")).rejects.toMatchObject({ details: { status: 503 } });
+  });
+
   it("lists only the payments that carry the charge reference", async () => {
     const fetchMock = ok({
       data: [
