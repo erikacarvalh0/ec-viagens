@@ -42,6 +42,16 @@ button {
   font-size: 13px;
 }
 
+// A label, its control and an optional hint, stacked.
+.form-field {
+  display: grid;
+  gap: 8px;
+}
+
+.form-field small {
+  font-size: 12px;
+}
+
 // CopyField: a value shown whole, with its copy button.
 .copy-field {
   display: grid;

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripMember } from "@/features/members/permissions";
+import { locationError } from "@/features/profile/locations";
 import type { ActionState } from "@/lib/action-state";
 import { calendarDateToUtcNoon } from "@/lib/dates";
 import { ExpectedError, isPrismaError, logUnexpectedError } from "@/lib/errors";
@@ -55,6 +56,8 @@ export async function saveTravelDetails(
   }
 
   const { city, state, whatsapp, ...travel } = result.data;
+  const location = locationError(state, city);
+  if (location) return { error: location };
 
   try {
     await prisma.$transaction(async (transaction) => {

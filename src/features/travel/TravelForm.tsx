@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Card, Input, Select } from "@/design-system";
+import { LocationFields } from "@/features/profile/LocationFields";
 
 import { saveTravelDetails } from "./actions";
 
@@ -28,9 +29,6 @@ type TravelProfile = {
 };
 
 const fields = [
-  { name: "city", label: "Cidade", type: "text" },
-  { name: "state", label: "Estado (UF)", type: "text" },
-  { name: "whatsapp", label: "WhatsApp com DDD", type: "tel" },
   { name: "outboundAt", label: "Data de ida", type: "date" },
   { name: "outboundOrigin", label: "Origem da ida", type: "text" },
   { name: "returnAt", label: "Data de volta", type: "date" },
@@ -63,13 +61,27 @@ export function TravelForm({
     <Card padding="lg">
       <h2>Minhas informações de viagem</h2>
       {isAdmin && <p>Como administradora, seus dados de viagem são opcionais.</p>}
-      <form action={formAction} className="travel-form">
+      <form
+        action={formAction}
+        className="travel-form"
+        // React resets a form after its action, which would also clear the
+        // state and city lists and, on an error, everything typed. Submitting
+        // in a transition keeps the fields; the button still shows it is saving.
+        onSubmit={(event) => {
+          event.preventDefault();
+          const formData = new FormData(event.currentTarget);
+          startTransition(() => formAction(formData));
+        }}
+      >
+        <LocationFields
+          initial={{ state: profile.state, city: profile.city, whatsapp: profile.whatsapp }}
+          required={!isAdmin}
+        />
         {fields.map((field) => (
           <label key={field.name}>
             {field.label}
             <Input
               defaultValue={profile[field.name]}
-              maxLength={field.name === "state" ? 2 : undefined}
               name={field.name}
               required={!isAdmin}
               type={field.type}
