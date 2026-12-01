@@ -13,29 +13,26 @@ export async function updateReminderConsent(consent: boolean) {
 
   try {
     const userId = await requireUserId();
-    const user = await prisma.user.update({
+    await prisma.user.update({
       where: { id: userId },
       data: { paymentReminderConsentAt: consent ? new Date() : null },
-      select: { whatsapp: true },
     });
-    if (!consent && user.whatsapp) {
+    if (!consent) {
+      // Reminders already being sent are not touched: the dispatcher checks consent again first.
       const charges = await prisma.charge.findMany({
         where: { member: { userId } },
         select: { id: true },
       });
-      if (charges.length === 0) {
-        revalidatePath("/settings/notifications");
-        return { error: "", success: true };
+      if (charges.length) {
+        await prisma.notification.updateMany({
+          where: {
+            kind: "PAYMENT_REMINDER",
+            status: "PENDING",
+            referenceId: { in: charges.map((charge) => charge.id) },
+          },
+          data: { status: "CANCELLED" },
+        });
       }
-      await prisma.notification.updateMany({
-        where: {
-          kind: "PAYMENT_REMINDER",
-          status: "PENDING",
-          recipientWhatsapp: user.whatsapp,
-          referenceId: { in: charges.map((charge) => charge.id) },
-        },
-        data: { status: "CANCELLED" },
-      });
     }
     revalidatePath("/settings/notifications");
     return { error: "", success: true };

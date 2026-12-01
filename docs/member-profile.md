@@ -6,7 +6,8 @@ not editable in this flow. The server action always derives the user
 ID from the authenticated session, not from client input.
 
 WhatsApp numbers use 10–15 digits (including country code as
-applicable), consistent with the existing reminder format. Optional
+applicable). The number is a contact for the trip group only: payment
+reminders go by e-mail (see `docs/payment-reminders.md`). Optional
 fields may be cleared. Duplicate WhatsApp values are rejected by
 the database unique constraint and return a generic safe error.
 

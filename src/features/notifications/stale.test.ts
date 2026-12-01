@@ -7,7 +7,7 @@ vi.mock("@/lib/prisma", () => ({
 
 import { markStaleProcessingForReview } from "./stale";
 
-describe("stale WhatsApp processing", () => {
+describe("stale reminder processing", () => {
   beforeEach(() => mocks.updateMany.mockResolvedValue({ count: 2 }));
 
   it("emits only aggregate, privacy-safe recovery telemetry", async () => {

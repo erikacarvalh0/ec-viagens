@@ -16,13 +16,13 @@ export function ChargeReminderSettings({
   chargeId,
   day,
   stopped,
-  missing,
+  needsConsent,
 }: {
   chargeId: string;
   day: number;
   stopped: boolean;
-  /** What the participant still has to set up to receive WhatsApp reminders. */
-  missing: "whatsapp" | "consent" | null;
+  /** Whether the participant still has to allow e-mail reminders to receive this one. */
+  needsConsent: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [selectedDay, setSelectedDay] = useState(day);
@@ -55,13 +55,10 @@ export function ChargeReminderSettings({
   return (
     <div className="charge-reminders">
       <p>
-        Lembrete mensal pelo WhatsApp todo dia {day}
+        Lembrete mensal por e-mail todo dia {day}
         {day > 28 && " (no último dia do mês, quando o mês for mais curto)"}, até a cobrança ser paga.
       </p>
-      {missing === "whatsapp" && (
-        <p><small>Para recebê-lo, cadastre seu WhatsApp no <Link href="/settings/profile">perfil</Link>.</small></p>
-      )}
-      {missing === "consent" && (
+      {needsConsent && (
         <p><small>Para recebê-lo, autorize os lembretes em <Link href="/settings/notifications">Notificações</Link>.</small></p>
       )}
       <div className="charge-reminders__actions">

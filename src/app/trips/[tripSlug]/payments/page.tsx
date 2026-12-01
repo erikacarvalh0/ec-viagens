@@ -54,9 +54,8 @@ export default async function TripPaymentsPage({ params }: PageProps) {
   // For the reminders of the signed-in participant's own charges.
   const viewer = await prisma.user.findUniqueOrThrow({
     where: { id: membership.userId },
-    select: { whatsapp: true, paymentReminderConsentAt: true },
+    select: { paymentReminderConsentAt: true },
   });
-  const missingForReminders = !viewer.whatsapp ? "whatsapp" : !viewer.paymentReminderConsentAt ? "consent" : null;
 
   const participants = membership.role === "ADMIN"
     ? await prisma.tripMember.findMany({
@@ -74,7 +73,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       {membership.role === "ADMIN" && (
         <>
           <p><Link href={`/trips/${tripSlug}/payments/report`}>Ver relatório financeiro →</Link></p>
-          <p><Link href={`/trips/${tripSlug}/payments/notifications`}>Acompanhar lembretes do WhatsApp →</Link></p>
+          <p><Link href={`/trips/${tripSlug}/payments/notifications`}>Acompanhar lembretes por e-mail →</Link></p>
         </>
       )}
 
@@ -149,7 +148,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                       chargeId={charge.id}
                       day={charge.reminderDay}
                       stopped={Boolean(charge.remindersStoppedAt)}
-                      missing={missingForReminders}
+                      needsConsent={!viewer.paymentReminderConsentAt}
                     />
                   )}
                   {membership.role === "ADMIN" && charge.memberId !== membership.id && open && charge.remindersStoppedAt && (
