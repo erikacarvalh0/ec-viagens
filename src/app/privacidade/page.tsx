@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Política de privacidade | EC Viagen
 
 export default function PrivacyPage() {
   return (
-    <main className="members-page">
+    <main className="members-page standalone-page">
       <h1>Política de privacidade</h1>
       <Card padding="lg">
         <p>Versão preliminar: os pontos indicados como pendentes precisam ser definidos antes da publicação definitiva.</p>

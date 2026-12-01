@@ -1,93 +1,149 @@
+"use client";
+
 import {
   CalendarDays,
   Camera,
   CarFront,
+  ChevronDown,
   Heart,
-  LayoutDashboard,
+  History,
+  LayoutGrid,
+  Menu,
+  UserRound,
   Users,
   Wallet,
+  X,
+  type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 
-export type Section =
-  | "overview"
-  | "trips"
-  | "participants"
-  | "payments"
-  | "transport"
-  | "gallery"
-  | "details";
+import { Badge } from "@/design-system";
+import { logout } from "@/features/auth/actions";
+import { resolveShellContext, type NavId, type ShellRole, type ShellTrip } from "@/features/shell/context";
 
 type AppShellProps = {
-  currentSection: Section;
-  galleryEnabled?: boolean;
-  onNavigate: (section: Section) => void;
+  userName: string;
+  trips: ShellTrip[];
+  galleryEnabled: boolean;
   children: ReactNode;
 };
 
-const navigation = [
-  { id: "overview", label: "Visão geral", icon: LayoutDashboard },
-  { id: "trips", label: "Viagens", icon: CalendarDays },
-  { id: "participants", label: "Participantes", icon: Users },
-  { id: "payments", label: "Pagamentos", icon: Wallet },
-  { id: "transport", label: "Transporte", icon: CarFront },
-  { id: "gallery", label: "Galeria", icon: Camera },
-] as const;
+type NavItem = { id: NavId; label: string; href: string; icon: LucideIcon };
 
-export const sectionLabels: Record<Section, string> = {
-  overview: "Visão geral",
-  trips: "Viagens",
-  participants: "Participantes",
-  payments: "Pagamentos",
-  transport: "Transporte",
-  gallery: "Galeria",
-  details: "Detalhes da viagem",
+const ROLE_BADGE: Record<ShellRole, string> = {
+  admin: "Admin",
+  participant: "Participante",
+  responsible: "Responsável",
 };
 
-export function AppShell({
-  currentSection,
-  galleryEnabled = false,
-  onNavigate,
-  children,
-}: AppShellProps) {
+/** The box at the bottom of the menu, from EC/Sidebar. */
+const ROLE_NOTE: Record<ShellRole | "space", [string, string]> = {
+  space: ["Seu papel é por viagem.", "Em cada viagem, você pode administrar ou participar."],
+  admin: ["Seu papel é por viagem.", "Aqui, você administra. Em outras, pode participar."],
+  participant: ["Tudo para participar.", "Veja suas informações e combine com o grupo."],
+  responsible: ["Uma função, em grupo.", "A função não concede permissões de admin."],
+};
+
+/**
+ * Sidebar, top bar and content area of every signed-in page. Inside a trip
+ * the menu leads to that trip's pages and shows the role the user has there;
+ * elsewhere it leads to pages that ask which trip.
+ */
+export function AppShell({ userName, trips, galleryEnabled, children }: AppShellProps) {
+  const pathname = usePathname();
+  const { trip, active, crumbs } = resolveShellContext(pathname, trips);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const role = trip?.shellRole;
+  const base = trip ? `/trips/${encodeURIComponent(trip.slug)}` : null;
+  const participating = role === "participant" || role === "responsible";
+
+  // A link followed on a phone closes the menu it was in.
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  const main: NavItem[] = [
+    { id: "overview", label: "Visão geral", href: "/dashboard", icon: LayoutGrid },
+    { id: "trips", label: "Viagens", href: "/trips", icon: CalendarDays },
+    { id: "participants", label: participating ? "Meu grupo" : "Participantes", href: base ? `${base}/members` : "/participants", icon: Users },
+    { id: "payments", label: participating ? "Meus pagamentos" : "Pagamentos", href: base ? `${base}/payments` : "/payments", icon: Wallet },
+    { id: "transport", label: "Transporte", href: base ? `${base}/travel` : "/transport", icon: CarFront },
+    ...(galleryEnabled
+      ? [{ id: "gallery", label: "Galeria", href: base ? `${base}/photos` : "/gallery", icon: Camera } as NavItem]
+      : []),
+  ];
+  const [noteTitle, noteText] = ROLE_NOTE[role ?? "space"];
+
+  const link = ({ id, label, href, icon: Icon }: NavItem) => (
+    <Link key={id} href={href} className="nav-item" aria-current={active === id ? "page" : undefined}>
+      <Icon aria-hidden="true" size={20} strokeWidth={1.7} />
+      {label}
+    </Link>
+  );
+
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <Heart aria-hidden="true" size={24} />
-          <span>
-            ec<span className="brand__name">viagens</span>
-          </span>
+      <aside className="sidebar" data-open={menuOpen || undefined}>
+        <div className="sidebar__head">
+          <Link href="/dashboard" className="brand">
+            <Heart aria-hidden="true" size={25} strokeWidth={1.7} />
+            ecviagens
+          </Link>
+          <button
+            type="button"
+            className="sidebar__toggle"
+            aria-expanded={menuOpen}
+            aria-controls="sidebar-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? <X aria-hidden="true" size={20} /> : <Menu aria-hidden="true" size={20} />}
+            Menu
+          </button>
         </div>
 
-        <p className="nav-label">MENU PRINCIPAL</p>
+        <div className="sidebar__menu" id="sidebar-menu">
+          <nav aria-label="Navegação principal" className="sidebar__nav">
+            <p className="sidebar__label">SEU ESPAÇO</p>
+            {main.map(link)}
+            <div className="sidebar__history">
+              {link({ id: "history", label: "Histórico de viagens", href: "/history", icon: History })}
+            </div>
+          </nav>
 
-        <nav aria-label="Navegação principal">
-          {navigation.filter(({ id }) => galleryEnabled || id !== "gallery").map(({ id, label, icon: Icon }) => (
-            <button
-              aria-current={currentSection === id ? "page" : undefined}
-              className={currentSection === id ? "active" : ""}
-              key={id}
-              onClick={() => onNavigate(id)}
-              type="button"
-            >
-              <Icon aria-hidden="true" size={18} />
-              {label}
-            </button>
-          ))}
-        </nav>
-
-        <p className="sidebar-note">Planeje encontros inesquecíveis ♡</p>
+          <div className="sidebar__note">
+            <p className="sidebar__note-title">{noteTitle}</p>
+            <p>{noteText}</p>
+          </div>
+        </div>
       </aside>
 
-      <main className="main">
+      <div className="shell__main">
         <header className="topbar">
-          <span>Início / {sectionLabels[currentSection]}</span>
-          <span className="topbar__preview">Modo de demonstração</span>
+          <p className="topbar__crumbs">
+            {crumbs[0]}
+            {crumbs[1] && <> / <span>{crumbs[1]}</span></>}
+          </p>
+          <div className="topbar__account">
+            {role && <Badge className="topbar__role">{ROLE_BADGE[role].toUpperCase()}</Badge>}
+            <details className="user-menu" key={pathname}>
+              <summary>
+                Olá, {userName.split(" ")[0]}
+                <UserRound aria-hidden="true" size={20} strokeWidth={1.7} className="user-menu__icon" />
+                <ChevronDown aria-hidden="true" size={14} strokeWidth={1.7} />
+              </summary>
+              <div className="user-menu__panel">
+                <Link href="/settings/profile">Meu perfil</Link>
+                <Link href="/settings/notifications">Preferências de comunicação</Link>
+                <form action={logout}>
+                  <button type="submit">Sair</button>
+                </form>
+              </div>
+            </details>
+          </div>
         </header>
 
-        <div className="content">{children}</div>
-      </main>
+        <div className="shell__content">{children}</div>
+      </div>
     </div>
   );
 }

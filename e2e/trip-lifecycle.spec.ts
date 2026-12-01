@@ -36,7 +36,7 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await expect(page.getByText("Esta viagem está arquivada.")).toBeVisible();
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: edited, exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Histórico de viagens" }).click();
+  await page.getByRole("link", { name: "Histórico de viagens" }).click();
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
   await page.goto(overview);
   await page.getByRole("button", { name: "Restaurar viagem" }).click();

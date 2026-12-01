@@ -40,8 +40,9 @@ Import them from `@/design-system`.
   `tone`: `info`, `warning`, `success`, `error`.
 
 A raw `<button>` is only allowed when the element is deliberately not a
-design-system button and has its own class: the sidebar navigation tabs
-(`AppShell`), the dashed "Criar nova viagem" card (`.new-trip-card`) and the
+design-system button and has its own class: the sidebar controls
+(`AppShell`, which also has the account menu's "Sair" and the phone
+"Menu" toggle), the dashed "Criar nova viagem" card (`.new-trip-card`) and the
 Google-branded sign-in button (`.auth-google__button`).
 
 An abstraction joins this directory once it has two uses in the app.

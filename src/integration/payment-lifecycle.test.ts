@@ -11,7 +11,7 @@ vi.mock("@/lib/session", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import TripPaymentsPage from "@/app/trips/[tripSlug]/payments/page";
+import TripPaymentsPage from "@/app/(app)/trips/[tripSlug]/payments/page";
 import { POST } from "@/app/api/webhooks/asaas/route";
 import { issueCharges } from "@/features/payments/charges";
 import { prisma } from "@/lib/prisma";

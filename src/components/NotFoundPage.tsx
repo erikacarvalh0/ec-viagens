@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { PageHeader } from "@/components/PageHeader";
+import { PageHeading } from "@/components/PageHeading";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -8,8 +8,9 @@ import { prisma } from "@/lib/prisma";
  * Shown for an unknown address and for trips or files the person cannot
  * open (e.g. a renamed trip, or one they are not part of). It lists only
  * the person's own trips, so it reveals nothing about the address asked for.
+ * `standalone` pages are outside the signed-in layout and set their own margins.
  */
-export async function NotFoundPage() {
+export async function NotFoundPage({ standalone = false }: { standalone?: boolean }) {
   const session = await auth();
   const userId = session?.user?.id;
   const memberships = userId
@@ -21,8 +22,8 @@ export async function NotFoundPage() {
     : [];
 
   return (
-    <main className="members-page">
-      <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="PÁGINA NÃO ENCONTRADA" title="Não encontramos esta página" />
+    <main className={standalone ? "members-page standalone-page" : "members-page"}>
+      <PageHeading title="Não encontramos esta página" />
       <p>O endereço pode ter mudado ou você não tem acesso no momento.</p>
       {memberships.length > 0 ? (
         <section aria-labelledby="your-trips-heading">

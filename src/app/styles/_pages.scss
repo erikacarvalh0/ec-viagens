@@ -1,21 +1,6 @@
-// Layout shared by trip sub-pages and settings pages (`main.members-page`).
+// Trip sub-pages and settings pages (`main.members-page`), inside the shell.
 
-.members-page {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 42px 24px;
-}
-
-.members-page > a {
-  color: var(--ec-primary);
-  text-decoration: none;
-}
-
-.members-page > h1 {
-  font: 600 34px var(--ec-font);
-}
-
-.members-page > p:not(.eyebrow) {
+.members-page > p {
   color: var(--app-muted);
   font-size: 13px;
 }
@@ -23,4 +8,15 @@
 .member-invitation h2,
 .members-page .ec-card h2 {
   font: 600 21px var(--ec-font);
+}
+
+// Pages outside the signed-in layout (privacy, unknown addresses).
+.standalone-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 42px 24px;
+}
+
+.standalone-page > h1 {
+  font: 600 28px/40px var(--ec-font);
 }

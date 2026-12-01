@@ -1,0 +1,38 @@
+import type { ReactNode } from "react";
+
+import { AppShell } from "@/components/AppShell";
+import { galleryEnabled } from "@/features/photos/availability";
+import { prisma } from "@/lib/prisma";
+import { requireUserId } from "@/lib/session";
+
+/** Every signed-in page: the menu, top bar and the user's trips for both. */
+export default async function SignedInLayout({ children }: { children: ReactNode }) {
+  const userId = await requireUserId();
+  const [user, memberships] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+    prisma.tripMember.findMany({
+      where: { userId },
+      select: {
+        role: true,
+        trip: { select: { slug: true, name: true, archivedAt: true } },
+        _count: { select: { titles: true } },
+      },
+    }),
+  ]);
+
+  return (
+    <AppShell
+      userName={user?.name ?? ""}
+      galleryEnabled={galleryEnabled()}
+      trips={memberships.map(({ role, trip, _count }) => ({
+        slug: trip.slug,
+        name: trip.name,
+        role,
+        responsible: _count.titles > 0,
+        archived: Boolean(trip.archivedAt),
+      }))}
+    >
+      {children}
+    </AppShell>
+  );
+}
