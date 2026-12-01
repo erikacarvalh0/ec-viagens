@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
+import { CancelChargeButton } from "@/features/payments/CancelChargeButton";
 import { ChargeForm } from "@/features/payments/ChargeForm";
 import { DeletePlanButton } from "@/features/payments/DeletePlanButton";
 import { ChargeReminderSettings } from "@/features/notifications/ChargeReminderSettings";
@@ -142,6 +143,9 @@ export default async function TripPaymentsPage({ params }: PageProps) {
                       chargeId={charge.id}
                       linked={Boolean(charge.asaasPaymentLinkId) || charge.installments.length > 0}
                     />
+                  )}
+                  {membership.role === "ADMIN" && open && !charge.installments.length && (
+                    <CancelChargeButton tripId={tripId} chargeId={charge.id} />
                   )}
                   {charge.memberId === membership.id && open && (
                     <ChargeReminderSettings

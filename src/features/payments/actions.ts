@@ -112,3 +112,42 @@ export async function deletePaymentPlan(tripId: string, planId: string): Promise
   revalidatePath("/trips/[tripSlug]/payments", "page");
   return { error: "", success: true };
 }
+
+/** Close an unused payment link without deleting financial history. */
+export async function cancelCharge(tripId: string, chargeId: string): Promise<ActionState> {
+  try {
+    await requireTripAdmin(tripId);
+    const result = await prisma.$transaction(async (transaction) => {
+      await transaction.$queryRaw`SELECT "id" FROM "Charge" WHERE "id" = ${chargeId} FOR UPDATE`;
+      const charge = await transaction.charge.findFirst({
+        where: { id: chargeId, plan: { tripId } },
+        include: { installments: true },
+      });
+      if (!charge) return "missing";
+      if (charge.status === "CANCELLED") return "cancelled";
+      if (charge.installments.length || !["PENDING", "OVERDUE"].includes(charge.status)) return "bought";
+      if ((await listAsaasPaymentsForCharge(charge.id)).length) return "bought";
+      if (charge.asaasPaymentLinkId) {
+        await deactivateAsaasPaymentLink(charge.asaasPaymentLinkId);
+        // Recheck after closing the link to catch purchases during cancellation.
+        if ((await listAsaasPaymentsForCharge(charge.id)).length) return "bought";
+      }
+      await transaction.charge.update({
+        where: { id: charge.id },
+        data: { status: "CANCELLED", paymentUrl: null },
+      });
+      await transaction.notification.updateMany({
+        where: { referenceId: charge.id, kind: "PAYMENT_REMINDER", status: "PENDING" },
+        data: { status: "CANCELLED" },
+      });
+      return "cancelled";
+    }, { timeout: 60_000 });
+    if (result === "missing") return { error: "Cobrança não encontrada nesta viagem." };
+    if (result === "bought") return { error: "Cobranças com pagamento no Asaas não podem ser canceladas." };
+  } catch (error) {
+    logUnexpectedError("payments.cancelCharge", error);
+    return { error: "Não foi possível cancelar a cobrança. Tente novamente." };
+  }
+  revalidatePath("/trips/[tripSlug]/payments", "page");
+  return { error: "", success: true };
+}
