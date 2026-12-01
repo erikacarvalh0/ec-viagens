@@ -8,10 +8,7 @@ const mocks = vi.hoisted(() => ({
   findMember: vi.fn(),
   createCharge: vi.fn(),
   updateCharge: vi.fn(),
-  createCustomer: vi.fn(),
-  createPayment: vi.fn(),
-  storeCustomer: vi.fn(),
-  findUser: vi.fn(),
+  createLink: vi.fn(),
   revalidatePath: vi.fn(),
 }));
 
@@ -23,13 +20,9 @@ vi.mock("@/lib/prisma", () => ({
     paymentPlan: { findFirst: mocks.findPlan },
     tripMember: { findFirst: mocks.findMember },
     charge: { create: mocks.createCharge, update: mocks.updateCharge },
-    user: { updateMany: mocks.storeCustomer, findUnique: mocks.findUser },
   },
 }));
-vi.mock("./asaas", () => ({
-  createAsaasCustomer: mocks.createCustomer,
-  createAsaasPayment: mocks.createPayment,
-}));
+vi.mock("./asaas", () => ({ createChargePaymentLink: mocks.createLink }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 
 import { issueCharge } from "./charges";
@@ -48,99 +41,46 @@ describe("charge issuing", () => {
     mocks.findPlan.mockResolvedValue({
       id: "plan-a",
       tripId: "trip-a",
-      name: "Parcela",
-      amountCents: 12550,
+      name: "Pacote",
+      amountCents: 60000,
+      maxInstallments: 6,
+      trip: { name: "Chapada" },
     });
-    mocks.findMember.mockResolvedValue({
-      id: "member-a",
-      user: { id: "user-a", name: "Ana", email: "ana@example.com", cpf: "52998224725", asaasCustomerId: null },
-    });
-    mocks.storeCustomer.mockResolvedValue({ count: 1 });
+    mocks.findMember.mockResolvedValue({ id: "member-a", user: { name: "Ana" } });
     mocks.createCharge.mockResolvedValue({ id: "charge-a" });
-    mocks.createCustomer.mockResolvedValue("cus_123");
-    mocks.createPayment.mockResolvedValue({
-      id: "pay_123",
-      invoiceUrl: "https://sandbox.asaas.com/i/abc",
-    });
+    mocks.createLink.mockResolvedValue({ id: "link-a", url: "https://sandbox.asaas.com/c/link-a" });
   });
 
-  it("creates a charge with an Asaas payment link", async () => {
+  it("creates a payment link carrying the charge ID and the plan's installment limit", async () => {
     const result = await issueCharge("trip-a", { error: "" }, form());
 
-    expect(result.error).toBe("");
-    expect(mocks.createPayment).toHaveBeenCalledWith(
-      expect.objectContaining({
-        customer: "cus_123",
-        value: 125.5,
-        dueDate: "2027-03-10",
-        externalReference: "charge-a",
-      }),
-    );
+    expect(result).toEqual({ error: "", success: true });
+    expect(mocks.createCharge).toHaveBeenCalledWith({
+      data: expect.objectContaining({ paymentPlanId: "plan-a", memberId: "member-a", amountCents: 60000, status: "PENDING" }),
+    });
+    expect(mocks.createLink).toHaveBeenCalledWith({
+      chargeId: "charge-a",
+      amountCents: 60000,
+      maxInstallments: 6,
+      tripName: "Chapada",
+      planName: "Pacote",
+      memberName: "Ana",
+    });
     expect(mocks.updateCharge).toHaveBeenCalledWith({
       where: { id: "charge-a" },
-      data: {
-        asaasPaymentId: "pay_123",
-        paymentUrl: "https://sandbox.asaas.com/i/abc",
-      },
+      data: { asaasPaymentLinkId: "link-a", paymentUrl: "https://sandbox.asaas.com/c/link-a" },
     });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/trips/trip-a/payments");
   });
 
-  it("creates the Asaas customer with the CPF and stores it for later charges", async () => {
-    await issueCharge("trip-a", { error: "" }, form());
-
-    expect(mocks.createCustomer).toHaveBeenCalledWith({
-      name: "Ana",
-      email: "ana@example.com",
-      cpfCnpj: "52998224725",
-    });
-    expect(mocks.storeCustomer).toHaveBeenCalledWith({
-      where: { id: "user-a", asaasCustomerId: null, cpf: "52998224725" },
-      data: { asaasCustomerId: "cus_123" },
-    });
-  });
-
-  it("reuses the stored Asaas customer", async () => {
-    mocks.findMember.mockResolvedValue({
-      id: "member-a",
-      user: { id: "user-a", name: "Ana", email: "ana@example.com", cpf: "52998224725", asaasCustomerId: "cus_old" },
-    });
-
-    await issueCharge("trip-a", { error: "" }, form());
-
-    expect(mocks.createCustomer).not.toHaveBeenCalled();
-    expect(mocks.createPayment).toHaveBeenCalledWith(expect.objectContaining({ customer: "cus_old" }));
-  });
-
-  it("uses the customer a concurrent charge stored first", async () => {
-    mocks.storeCustomer.mockResolvedValue({ count: 0 });
-    mocks.findUser.mockResolvedValue({ asaasCustomerId: "cus_first" });
-
-    await issueCharge("trip-a", { error: "" }, form());
-
-    expect(mocks.createPayment).toHaveBeenCalledWith(expect.objectContaining({ customer: "cus_first" }));
-  });
-
-  it("asks for the participant's CPF before calling Asaas", async () => {
-    mocks.findMember.mockResolvedValue({
-      id: "member-a",
-      user: { id: "user-a", name: "Ana", email: "ana@example.com", cpf: null, asaasCustomerId: null },
-    });
-
-    const result = await issueCharge("trip-a", { error: "" }, form());
-
-    expect(result.error).toContain("Ana ainda não informou o CPF");
-    expect(mocks.createCustomer).not.toHaveBeenCalled();
-    expect(mocks.createCharge).not.toHaveBeenCalled();
-  });
-
-  it("leaves no local charge when Asaas refuses the customer", async () => {
-    mocks.createCustomer.mockRejectedValue(new Error("Asaas API request failed (HTTP 400)."));
+  it("points to recovery when Asaas fails after the charge is saved", async () => {
+    mocks.createLink.mockRejectedValue(new Error("Asaas API request failed (HTTP 500)."));
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const result = await issueCharge("trip-a", { error: "" }, form());
 
-    expect(result.error).not.toBe("");
-    expect(mocks.createCharge).not.toHaveBeenCalled();
+    expect(result.error).toContain("Gerar link de pagamento");
+    expect(mocks.updateCharge).not.toHaveBeenCalled();
   });
 
   it("rejects non-administrators before calling Asaas", async () => {
@@ -149,7 +89,7 @@ describe("charge issuing", () => {
     const result = await issueCharge("trip-a", { error: "" }, form());
 
     expect(result.error).not.toBe("");
-    expect(mocks.createCustomer).not.toHaveBeenCalled();
+    expect(mocks.createLink).not.toHaveBeenCalled();
   });
 
   it("rejects members from another trip", async () => {
@@ -158,7 +98,7 @@ describe("charge issuing", () => {
     const result = await issueCharge("trip-a", { error: "" }, form());
 
     expect(result.error).not.toBe("");
-    expect(mocks.createCustomer).not.toHaveBeenCalled();
+    expect(mocks.createCharge).not.toHaveBeenCalled();
   });
 
   it("rejects invalid dates before database writes", async () => {

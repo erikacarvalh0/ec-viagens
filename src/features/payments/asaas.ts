@@ -1,24 +1,35 @@
 import { ExternalServiceError } from "@/lib/errors";
 
-type CustomerInput = {
-  name: string;
-  email: string;
-  /** 11 digits; required by Asaas. */
-  cpfCnpj: string;
-};
-
-type PaymentInput = {
-  customer: string;
+/** Fields of an Asaas payment that the app reads; see the Asaas `/v3/payments` docs. */
+export type AsaasPayment = {
+  id: string;
+  status: string;
   value: number;
   dueDate: string;
-  externalReference: string;
+  invoiceUrl?: string | null;
+  externalReference?: string | null;
+  paymentLink?: string | null;
+  installmentNumber?: number | null;
+  paymentDate?: string | null;
+  clientPaymentDate?: string | null;
+  confirmedDate?: string | null;
 };
 
-type PaymentResponse = { id: string; invoiceUrl: string };
+type ChargeLinkInput = {
+  chargeId: string;
+  amountCents: number;
+  maxInstallments: number;
+  tripName: string;
+  planName: string;
+  memberName: string;
+};
+
+/** Business days a boleto generated from the link stays payable. */
+const BOLETO_DAYS_TO_PAY = 5;
 
 /**
  * Asaas error bodies look like `{ errors: [{ code, description }] }`. Only the
- * codes are kept: descriptions can echo submitted data such as a CPF.
+ * codes are kept: descriptions can echo submitted personal data.
  */
 async function asaasErrorCodes(response: Response): Promise<string[]> {
   try {
@@ -32,7 +43,7 @@ async function asaasErrorCodes(response: Response): Promise<string[]> {
   }
 }
 
-async function asaasPost<T>(path: string, body: object): Promise<T> {
+async function asaasRequest<T>(method: "GET" | "POST" | "PUT", path: string, body?: object): Promise<T> {
   const apiKey = process.env.ASAAS_API_KEY;
 
   if (!apiKey) {
@@ -46,16 +57,17 @@ async function asaasPost<T>(path: string, body: object): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${host}/v3/${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      access_token: apiKey,
-    },
-    body: JSON.stringify(body),
-    cache: "no-store",
-    signal: AbortSignal.timeout(15_000),
+      method,
+      headers: {
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        access_token: apiKey,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
   } catch {
+    // Transport errors can include network details; keep the message generic.
     throw new Error("Asaas API request failed.");
   }
 
@@ -69,74 +81,39 @@ async function asaasPost<T>(path: string, body: object): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function createAsaasCustomer(customer: CustomerInput) {
-  const result = await asaasPost<{ id: string }>("customers", customer);
-
-  if (!result.id) {
-    throw new Error("Asaas did not return a customer ID.");
-  }
-
-  return result.id;
-}
-
-export async function createAsaasPayment(input: PaymentInput) {
-  const result = await asaasPost<PaymentResponse>("payments", {
-    ...input,
+/**
+ * Creates the Asaas payment link for one charge. The payer chooses Pix, boleto
+ * or card and up to `maxInstallments` installments; Asaas copies the charge ID
+ * (externalReference) to every payment it creates from the link.
+ */
+export async function createChargePaymentLink(input: ChargeLinkInput) {
+  const result = await asaasRequest<{ id?: string; url?: string }>("POST", "paymentLinks", {
+    name: `${input.tripName} · ${input.planName}`,
+    description: `Participante: ${input.memberName}`,
+    value: input.amountCents / 100,
     billingType: "UNDEFINED",
+    chargeType: input.maxInstallments > 1 ? "INSTALLMENT" : "DETACHED",
+    ...(input.maxInstallments > 1 ? { maxInstallmentCount: input.maxInstallments } : {}),
+    dueDateLimitDays: BOLETO_DAYS_TO_PAY,
+    externalReference: input.chargeId,
   });
 
-  if (!result.id || !result.invoiceUrl) {
+  if (!result.id || !result.url) {
     throw new Error("Asaas did not return a valid payment link.");
   }
 
-  return result;
+  return { id: result.id, url: result.url };
 }
 
-type AsaasPaymentLookup = {
-  id: string;
-  invoiceUrl?: string;
-  status: string;
-  externalReference?: string;
-};
+/** Stops new purchases through a link. Asaas refuses to delete links that already have payments. */
+export async function deactivateAsaasPaymentLink(linkId: string) {
+  await asaasRequest("PUT", `paymentLinks/${encodeURIComponent(linkId)}`, { active: false });
+}
 
-export async function findAsaasPaymentByReference(reference: string) {
-  const apiKey = process.env.ASAAS_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("ASAAS_API_KEY is not configured.");
-  }
-
-  const host = process.env.ASAAS_ENVIRONMENT === "production"
-    ? "https://api.asaas.com"
-    : "https://api-sandbox.asaas.com";
-
-  const query = new URLSearchParams({ externalReference: reference });
-  let response: Response;
-  try {
-    response = await fetch(`${host}/v3/payments?${query}`, {
-    headers: { access_token: apiKey },
-    cache: "no-store",
-    signal: AbortSignal.timeout(15_000),
-    });
-  } catch {
-    throw new Error("Asaas payment lookup failed.");
-  }
-
-  if (!response.ok) {
-    throw new ExternalServiceError(`Asaas payment lookup failed (HTTP ${response.status}).`, {
-      status: response.status,
-      codes: await asaasErrorCodes(response),
-    });
-  }
-
-  const result = (await response.json()) as { data?: AsaasPaymentLookup[] };
-  const matches = (result.data ?? []).filter(
-    (payment) => payment.externalReference === reference,
-  );
-
-  if (matches.length > 1) {
-    throw new Error("Multiple Asaas payments found for the same reference.");
-  }
-
-  return matches[0] ?? null;
+/** All payments (installments included) created for a charge, matched by its externalReference. */
+export async function listAsaasPaymentsForCharge(chargeId: string): Promise<AsaasPayment[]> {
+  // 100 is the Asaas page maximum, well above the 12-installment limit.
+  const query = new URLSearchParams({ externalReference: chargeId, limit: "100" });
+  const result = await asaasRequest<{ data?: AsaasPayment[] }>("GET", `payments?${query}`);
+  return (result.data ?? []).filter((payment) => payment.externalReference === chargeId);
 }

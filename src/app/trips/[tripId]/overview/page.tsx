@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card } from "@/design-system";
 import { getTripMemberOrNotFound } from "@/features/members/permissions";
 import { formatBRL } from "@/features/payments/schema";
+import { chargeProgress } from "@/features/payments/status";
 import { buildTripOverview } from "@/features/trips/overview";
 import { ArchiveTripButton } from "@/features/trips/ArchiveTripButton";
 import { prisma } from "@/lib/prisma";
@@ -21,10 +22,14 @@ export default async function TripOverviewPage({ params }: PageProps) {
     galleryEnabled ? prisma.photo.count({ where: { tripId } }) : Promise.resolve(0),
     prisma.charge.findMany({
       where: { plan: { tripId }, ...(!isAdmin ? { memberId: membership.id } : {}) },
-      select: { amountCents: true, status: true },
+      select: { amountCents: true, status: true, dueAt: true, installments: { select: { amountCents: true, status: true } } },
     }),
   ]);
-  const summary = buildTripOverview({ memberCount, photoCount, charges });
+  const summary = buildTripOverview({
+    memberCount,
+    photoCount,
+    charges: charges.map((charge) => ({ amountCents: charge.amountCents, ...chargeProgress(charge) })),
+  });
   return (
     <main className="members-page">
       <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="VISÃO GERAL" title={membership.trip.name} />

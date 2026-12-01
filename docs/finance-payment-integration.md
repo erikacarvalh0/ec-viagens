@@ -6,10 +6,12 @@ payments page against PostgreSQL. Only the authenticated session, Next cache
 invalidation and outgoing provider HTTP boundary are simulated. No Asaas account
 or real provider credentials are needed, and unexpected provider requests fail.
 
-The scenario checks the local reference and amount sent to the provider, the
-returned payment link, rejection of an unauthenticated webhook, persistence of
-the payment event and paid date, duplicate callback handling, and the page's
-change from a pending charge to one paid charge after reloading its data.
+The scenario issues a payment link with the plan's installment limit, then
+simulates a boleto purchase in 3x (with the rounding cents in the last
+installment). It checks the rejection of an unauthenticated webhook, duplicate
+callback handling, the link being deactivated once, the stored installments and
+event identifiers, the next installment's invoice replacing the link, and the
+page's change from an unbought link to a partly paid and then a paid charge.
 
 Use a disposable PostgreSQL database with the repository migrations applied:
 

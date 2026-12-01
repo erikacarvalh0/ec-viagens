@@ -14,8 +14,8 @@ export function ChargeForm({
   members,
 }: {
   tripId: string;
-  plans: Array<{ id: string; name: string }>;
-  members: Array<{ id: string; name: string; hasCpf: boolean }>;
+  plans: Array<{ id: string; name: string; maxInstallments: number }>;
+  members: Array<{ id: string; name: string }>;
 }) {
   const action = issueCharge.bind(null, tripId);
   const [state, formAction] = useActionState(action, { error: "" });
@@ -23,14 +23,19 @@ export function ChargeForm({
   return (
     <Card padding="lg">
       <h2>Emitir cobrança</h2>
-      <p>Gere um link individual de pagamento no Asaas. A participante precisa ter informado o CPF em Meu perfil.</p>
+      <p>
+        Gere um link individual no Asaas. A participante escolhe Pix, boleto ou
+        cartão e em quantas vezes pagar, até o limite do plano.
+      </p>
       <form action={formAction} className="payment-plan-form">
         <label>
           Plano de pagamento
           <Select name="planId" required defaultValue="">
             <option value="">Selecione o plano</option>
             {plans.map((plan) => (
-              <option key={plan.id} value={plan.id}>{plan.name}</option>
+              <option key={plan.id} value={plan.id}>
+                {plan.maxInstallments > 1 ? `${plan.name} (até ${plan.maxInstallments}x)` : plan.name}
+              </option>
             ))}
           </Select>
         </label>
@@ -39,9 +44,7 @@ export function ChargeForm({
           <Select name="memberId" required defaultValue="">
             <option value="">Selecione a participante</option>
             {members.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.hasCpf ? member.name : `${member.name} (CPF pendente)`}
-              </option>
+              <option key={member.id} value={member.id}>{member.name}</option>
             ))}
           </Select>
         </label>
