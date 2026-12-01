@@ -25,6 +25,6 @@ export async function setTripArchived(tripId: string, archived: boolean): Promis
   }
 
   revalidatePath("/dashboard");
-  revalidatePath(`/trips/${tripId}/overview`);
+  revalidatePath("/trips/[tripSlug]/overview", "page");
   return { error: "", success: true };
 }

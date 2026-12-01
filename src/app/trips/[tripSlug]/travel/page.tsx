@@ -1,7 +1,7 @@
 
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
-import { getTripMemberOrNotFound } from "@/features/members/permissions";
+import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { getCoordinationGroups } from "@/features/travel/coordination";
 import { countRideDirections } from "@/features/travel/ride-counts";
 import { TravelForm } from "@/features/travel/TravelForm";
@@ -9,11 +9,12 @@ import { RideOfferList } from "@/features/travel/RideOfferList";
 import { toDateInputValue } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
-type PageProps = { params: Promise<{ tripId: string }> };
+type PageProps = { params: Promise<{ tripSlug: string }> };
 
 export default async function TravelPage({ params }: PageProps) {
-  const { tripId } = await params;
-  const current = await getTripMemberOrNotFound(tripId);
+  const { tripSlug } = await params;
+  const current = await getTripMemberBySlugOrNotFound(tripSlug);
+  const tripId = current.trip.id;
 
   // Only retrieve the display name for other participants. Their contact
   // details and account credentials are not needed for ride coordination.
@@ -68,7 +69,7 @@ export default async function TravelPage({ params }: PageProps) {
 
   return (
     <main className="members-page">
-      <PageHeader backHref={`/trips/${tripId}/members`} backLabel="Participantes" eyebrow="TRANSPORTE" title={current.trip.name} />
+      <PageHeader backHref={`/trips/${tripSlug}/members`} backLabel="Participantes" eyebrow="TRANSPORTE" title={current.trip.name} />
       <TravelForm isAdmin={current.role === "ADMIN"} profile={profile} tripId={tripId} />
 
       <p>Ofertas de carona: {rideCounts.outbound} para ida e {rideCounts.return} para volta.</p>

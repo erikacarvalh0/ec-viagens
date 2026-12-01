@@ -5,6 +5,7 @@ import { formatTripDates, type Trip } from "./trip";
 const originalTimeZone = process.env.TZ;
 const trip: Trip = {
   id: "trip-1",
+  slug: "trip-1",
   name: "Viagem",
   startsAt: "2011-12-30",
   endsAt: "2011-12-31",

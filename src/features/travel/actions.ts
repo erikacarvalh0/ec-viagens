@@ -104,8 +104,8 @@ export async function saveTravelDetails(
     return { error: "Não foi possível salvar. Confira se o WhatsApp já está cadastrado." };
   }
 
-  revalidatePath(`/trips/${tripId}/travel`);
-  revalidatePath(`/trips/${tripId}/members`);
+  revalidatePath("/trips/[tripSlug]/travel", "page");
+  revalidatePath("/trips/[tripSlug]/members", "page");
 
   return { error: "", success: true };
 }

@@ -99,12 +99,13 @@ export function Dashboard({ initialTrips, galleryEnabled = false }: DashboardPro
         <TripForm
           onClose={() => setIsFormOpen(false)}
           onCreate={async (draft) => {
-            const id = await createTrip(draft);
+            const { id, slug } = await createTrip(draft);
 
             setTrips((previous) => [
               {
                 ...draft,
                 id,
+                slug,
                 createdAt: new Date().toISOString(),
               },
               ...previous,

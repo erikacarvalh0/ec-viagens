@@ -5,15 +5,17 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
+import { withTripSlug } from "./slug";
 import { tripDraftSchema, tripDraftToData, type TripDraft } from "./trip";
 
 export async function createTrip(draft: TripDraft) {
   const userId = await requireUserId();
   const validated = tripDraftSchema.parse(draft);
 
-  const trip = await prisma.trip.create({
+  const trip = await withTripSlug(validated.name, undefined, (slug) => prisma.trip.create({
     data: {
       ...tripDraftToData(validated),
+      slug,
       memberships: {
         create: {
           userId,
@@ -21,10 +23,10 @@ export async function createTrip(draft: TripDraft) {
         },
       },
     },
-    select: { id: true },
-  });
+    select: { id: true, slug: true },
+  }));
 
   revalidatePath("/dashboard");
 
-  return trip.id;
+  return trip;
 }

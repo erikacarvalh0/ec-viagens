@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { EmailNotVerifiedError } from "@/features/auth/verified-email";
 import type { ActionState } from "@/lib/action-state";
 import { ExpectedError, logUnexpectedError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
 
 import { ArchivedTripError } from "./errors";
 import { acceptInvitation, createInvitation } from "./invitations";
@@ -26,7 +27,7 @@ export async function generateInvitation(
   try {
     const token = await createInvitation(tripId);
     const invitationUrl = new URL(`/invite/${token}`, baseUrl).toString();
-    revalidatePath(`/trips/${tripId}/members`);
+    revalidatePath("/trips/[tripSlug]/members", "page");
 
     return { error: "", invitationUrl };
   } catch (error) {
@@ -50,7 +51,7 @@ export async function updateMemberRole(
 ): Promise<MemberActionState> {
   try {
     await changeMemberRole(tripId, memberId, role);
-    revalidatePath(`/trips/${tripId}/members`);
+    revalidatePath("/trips/[tripSlug]/members", "page");
 
     return { error: "" };
   } catch (error) {
@@ -65,10 +66,11 @@ export async function redeemInvitation(
   token: string,
   _previous: MemberActionState,
 ): Promise<MemberActionState> {
-  let tripId: string;
+  let tripSlug: string;
 
   try {
-    tripId = await acceptInvitation(token);
+    const tripId = await acceptInvitation(token);
+    tripSlug = (await prisma.trip.findUniqueOrThrow({ where: { id: tripId }, select: { slug: true } })).slug;
   } catch (error) {
     logUnexpectedError("members.redeemInvitation", error);
     if (error instanceof EmailNotVerifiedError) {
@@ -80,6 +82,6 @@ export async function redeemInvitation(
     return { error: "Este convite expirou, já foi usado ou é inválido." };
   }
 
-  revalidatePath(`/trips/${tripId}/members`);
-  redirect(`/trips/${tripId}/members`);
+  revalidatePath("/trips/[tripSlug]/members", "page");
+  redirect(`/trips/${tripSlug}/members`);
 }

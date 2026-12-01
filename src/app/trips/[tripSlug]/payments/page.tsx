@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
-import { getTripMemberOrNotFound } from "@/features/members/permissions";
+import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { ChargeForm } from "@/features/payments/ChargeForm";
 import { DeletePlanButton } from "@/features/payments/DeletePlanButton";
 import { ReminderButton } from "@/features/notifications/ReminderButton";
@@ -12,14 +12,15 @@ import { formatBRL } from "@/features/payments/schema";
 import { CHARGE_STATUS_LABELS, chargeProgress } from "@/features/payments/status";
 import { prisma } from "@/lib/prisma";
 
-type PageProps = { params: Promise<{ tripId: string }> };
+type PageProps = { params: Promise<{ tripSlug: string }> };
 
 // Issuing charges for a whole group calls Asaas once per participant.
 export const maxDuration = 60;
 
 export default async function TripPaymentsPage({ params }: PageProps) {
-  const { tripId } = await params;
-  const membership = await getTripMemberOrNotFound(tripId);
+  const { tripSlug } = await params;
+  const membership = await getTripMemberBySlugOrNotFound(tripSlug);
+  const tripId = membership.trip.id;
 
   const plans = await prisma.paymentPlan.findMany({
     where: { tripId },
@@ -62,8 +63,8 @@ export default async function TripPaymentsPage({ params }: PageProps) {
 
       {membership.role === "ADMIN" && (
         <>
-          <p><Link href={`/trips/${tripId}/payments/report`}>Ver relatório financeiro →</Link></p>
-          <p><Link href={`/trips/${tripId}/payments/notifications`}>Acompanhar lembretes do WhatsApp →</Link></p>
+          <p><Link href={`/trips/${tripSlug}/payments/report`}>Ver relatório financeiro →</Link></p>
+          <p><Link href={`/trips/${tripSlug}/payments/notifications`}>Acompanhar lembretes do WhatsApp →</Link></p>
         </>
       )}
 

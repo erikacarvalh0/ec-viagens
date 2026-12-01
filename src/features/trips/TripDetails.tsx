@@ -39,22 +39,22 @@ export function TripDetails({ trip, onBack, galleryEnabled = false }: TripDetail
           </a>
         )}
 
-        <Link href={`/trips/${trip.id}/overview`}>Visão geral da viagem</Link>
+        <Link href={`/trips/${trip.slug}/overview`}>Visão geral da viagem</Link>
 
-        <Link href={`/trips/${trip.id}/members`}>
+        <Link href={`/trips/${trip.slug}/members`}>
           <Users size={16} /> Ver participantes e administradoras
         </Link>
 
-        <Link href={`/trips/${trip.id}/travel`}>
+        <Link href={`/trips/${trip.slug}/travel`}>
           <CarFront size={16} /> Informações de viagem e caronas
         </Link>
 
-        <Link href={`/trips/${trip.id}/payments`}>
+        <Link href={`/trips/${trip.slug}/payments`}>
           <Wallet size={16} /> Planos de pagamento
         </Link>
 
         {galleryEnabled && <>
-        <Link href={`/trips/${trip.id}/photos`}>
+        <Link href={`/trips/${trip.slug}/photos`}>
           <Images size={16} /> Galeria de fotos
         </Link>
 

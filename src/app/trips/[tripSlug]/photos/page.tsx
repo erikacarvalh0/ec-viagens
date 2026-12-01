@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Button, Card } from "@/design-system";
-import { getTripMemberOrNotFound } from "@/features/members/permissions";
+import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { PhotoUploadForm } from "@/features/photos/PhotoUploadForm";
 import { DeletePhotoButton } from "@/features/photos/DeletePhotoButton";
 import { EditCaptionForm } from "@/features/photos/EditCaptionForm";
@@ -15,9 +15,10 @@ import { prisma } from "@/lib/prisma";
 export default async function TripPhotosPage({
   params,
   searchParams,
-}: { params: Promise<{ tripId: string }>; searchParams: Promise<{ cursor?: string; uploaderId?: string; search?: string; captioned?: string }> }) {
-  const { tripId } = await params;
-  const membership = await getTripMemberOrNotFound(tripId);
+}: { params: Promise<{ tripSlug: string }>; searchParams: Promise<{ cursor?: string; uploaderId?: string; search?: string; captioned?: string }> }) {
+  const { tripSlug } = await params;
+  const membership = await getTripMemberBySlugOrNotFound(tripSlug);
+  const tripId = membership.trip.id;
   if (!photosEnabled()) notFound();
   const query = await searchParams;
   const parsed = photoPageSchema.safeParse(query);
@@ -47,7 +48,7 @@ export default async function TripPhotosPage({
       <PageHeader backHref="/dashboard" backLabel="Voltar às viagens" eyebrow="GALERIA" title={`Fotos de ${membership.trip.name}`} />
       <p>As fotos são privadas e acessíveis somente às participantes desta viagem.</p>
       <PhotoUploadForm tripId={tripId} />
-      <form method="get" action={`/trips/${tripId}/photos`}>
+      <form method="get" action={`/trips/${tripSlug}/photos`}>
         <label htmlFor="photo-search">Buscar na legenda</label>
         <input id="photo-search" name="search" maxLength={100} defaultValue={safeFilters.search || ""} />
         <label htmlFor="photo-uploader">Enviada por</label>
@@ -61,7 +62,7 @@ export default async function TripPhotosPage({
           <option value="yes">Somente fotos com legenda</option>
         </select>
         <Button type="submit">Filtrar fotos</Button>
-        <Link href={`/trips/${tripId}/photos`}>Limpar filtros</Link>
+        <Link href={`/trips/${tripSlug}/photos`}>Limpar filtros</Link>
       </form>
       <section className="payment-plans">
         {visiblePhotos.map((photo) => (
@@ -94,11 +95,11 @@ export default async function TripPhotosPage({
         ))}
         {!photos.length && <p>Nenhuma foto adicionada ainda.</p>}
         {nextCursor && (
-          <Link href={photoGalleryHref(tripId, safeFilters, nextCursor)}>
+          <Link href={photoGalleryHref(tripSlug, safeFilters, nextCursor)}>
             Ver fotos anteriores →
           </Link>
         )}
-        {cursor && <Link href={photoGalleryHref(tripId, safeFilters)}>Voltar às fotos recentes</Link>}
+        {cursor && <Link href={photoGalleryHref(tripSlug, safeFilters)}>Voltar às fotos recentes</Link>}
       </section>
     </main>
   );

@@ -71,6 +71,8 @@ model User {
 model Trip {
   id           String        @id @default(cuid())
   name         String
+  /// URL segment derived from the name; changes when the trip is renamed.
+  slug         String        @unique
   startsAt     DateTime?
   endsAt       DateTime?
   locationName String?

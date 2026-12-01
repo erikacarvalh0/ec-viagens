@@ -1,18 +1,19 @@
 
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
-import { getTripMemberOrNotFound } from "@/features/members/permissions";
+import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { buildFinancialReport } from "@/features/payments/report";
 import { chargeProgress } from "@/features/payments/status";
 import { financialReportCsv } from "@/features/payments/export";
 import { formatBRL } from "@/features/payments/schema";
 import { prisma } from "@/lib/prisma";
 
-type PageProps = { params: Promise<{ tripId: string }> };
+type PageProps = { params: Promise<{ tripSlug: string }> };
 
 export default async function TripFinancialReportPage({ params }: PageProps) {
-  const { tripId } = await params;
-  const membership = await getTripMemberOrNotFound(tripId, { adminOnly: true });
+  const { tripSlug } = await params;
+  const membership = await getTripMemberBySlugOrNotFound(tripSlug, { adminOnly: true });
+  const tripId = membership.trip.id;
 
   const [charges, members] = await Promise.all([
     prisma.charge.findMany({
@@ -46,7 +47,7 @@ export default async function TripFinancialReportPage({ params }: PageProps) {
 
   return (
     <main className="members-page">
-      <PageHeader backHref={`/trips/${tripId}/payments`} backLabel="Voltar aos pagamentos" eyebrow="RELATÓRIO FINANCEIRO" title={membership.trip.name} />
+      <PageHeader backHref={`/trips/${tripSlug}/payments`} backLabel="Voltar aos pagamentos" eyebrow="RELATÓRIO FINANCEIRO" title={membership.trip.name} />
       <p>Resumo das cobranças registradas nesta viagem.</p>
 
       <section className="payment-plans" aria-label="Resumo financeiro">
@@ -64,7 +65,7 @@ export default async function TripFinancialReportPage({ params }: PageProps) {
         ))}
       </section>
 
-      <a download={`relatorio-financeiro-${tripId}.csv`} href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`}>
+      <a download={`relatorio-financeiro-${tripSlug}.csv`} href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`}>
         Exportar relatório CSV
       </a>
       <h2>Situação por participante</h2>

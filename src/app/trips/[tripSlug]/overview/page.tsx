@@ -3,18 +3,19 @@ import { photosEnabled } from "@/features/photos/availability";
 import Link from "next/link";
 
 import { Card } from "@/design-system";
-import { getTripMemberOrNotFound } from "@/features/members/permissions";
+import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { formatBRL } from "@/features/payments/schema";
 import { chargeProgress } from "@/features/payments/status";
 import { buildTripOverview } from "@/features/trips/overview";
 import { ArchiveTripButton } from "@/features/trips/ArchiveTripButton";
 import { prisma } from "@/lib/prisma";
 
-type PageProps = { params: Promise<{ tripId: string }> };
+type PageProps = { params: Promise<{ tripSlug: string }> };
 
 export default async function TripOverviewPage({ params }: PageProps) {
-  const { tripId } = await params;
-  const membership = await getTripMemberOrNotFound(tripId);
+  const { tripSlug } = await params;
+  const membership = await getTripMemberBySlugOrNotFound(tripSlug);
+  const tripId = membership.trip.id;
   const galleryEnabled = photosEnabled();
   const isAdmin = membership.role === "ADMIN";
   const [memberCount, photoCount, charges] = await Promise.all([
@@ -40,12 +41,12 @@ export default async function TripOverviewPage({ params }: PageProps) {
         <Card padding="lg">
           <h2>Participantes</h2>
           <strong>{summary.memberCount}</strong>
-          <p><Link href={`/trips/${tripId}/members`}>Ver participantes</Link></p>
+          <p><Link href={`/trips/${tripSlug}/members`}>Ver participantes</Link></p>
         </Card>
         {galleryEnabled && <Card padding="lg">
           <h2>Fotos</h2>
           <strong>{summary.photoCount}</strong>
-          <p><Link href={`/trips/${tripId}/photos`}>Abrir galeria</Link></p>
+          <p><Link href={`/trips/${tripSlug}/photos`}>Abrir galeria</Link></p>
         </Card>}
         <Card padding="lg">
           <h2>{isAdmin ? "Valor total previsto" : "Total das suas cobranças"}</h2>
@@ -53,13 +54,13 @@ export default async function TripOverviewPage({ params }: PageProps) {
           <p>Pago: {formatBRL(summary.paidCents)}</p>
           <p>Em aberto: {formatBRL(summary.outstandingCents)}</p>
           <p>Cobranças vencidas: {summary.overdueCount}</p>
-          <p><Link href={`/trips/${tripId}/payments`}>Ver pagamentos</Link></p>
+          <p><Link href={`/trips/${tripSlug}/payments`}>Ver pagamentos</Link></p>
         </Card>
       </section>
       <nav aria-label="Áreas da viagem">
-        <p><Link href={`/trips/${tripId}/travel`}>Transporte e caronas</Link></p>
-        {isAdmin && <p><Link href={`/trips/${tripId}/edit`}>Editar dados da viagem</Link></p>}
-        {isAdmin && <p><Link href={`/trips/${tripId}/payments/report`}>Relatório financeiro</Link></p>}
+        <p><Link href={`/trips/${tripSlug}/travel`}>Transporte e caronas</Link></p>
+        {isAdmin && <p><Link href={`/trips/${tripSlug}/edit`}>Editar dados da viagem</Link></p>}
+        {isAdmin && <p><Link href={`/trips/${tripSlug}/payments/report`}>Relatório financeiro</Link></p>}
       </nav>
     </main>
   );

@@ -18,6 +18,9 @@ vi.mock("./invitations", () => ({
   acceptInvitation: mocks.acceptInvitation,
 }));
 vi.mock("./permissions", () => ({ changeMemberRole: mocks.changeMemberRole }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: { trip: { findUniqueOrThrow: async () => ({ slug: "chapada-2027" }) } },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect, unstable_rethrow: vi.fn() }));
 
@@ -105,6 +108,6 @@ describe("member actions", () => {
   it("opens the trip after redeeming an invitation", async () => {
     mocks.acceptInvitation.mockResolvedValue("trip-a");
 
-    await expect(redeemInvitation("token-a", { error: "" })).rejects.toThrow("redirect:/trips/trip-a/members");
+    await expect(redeemInvitation("token-a", { error: "" })).rejects.toThrow("redirect:/trips/chapada-2027/members");
   });
 });

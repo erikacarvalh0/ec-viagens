@@ -41,7 +41,7 @@ export async function createPaymentPlan(
     return { error: "Não foi possível criar o plano. Verifique suas permissões." };
   }
 
-  revalidatePath(`/trips/${tripId}/payments`);
+  revalidatePath("/trips/[tripSlug]/payments", "page");
   return { error: "", success: true };
 }
 
@@ -109,6 +109,6 @@ export async function deletePaymentPlan(tripId: string, planId: string): Promise
     return { error: "Não foi possível excluir o plano. Tente novamente." };
   }
 
-  revalidatePath(`/trips/${tripId}/payments`);
+  revalidatePath("/trips/[tripSlug]/payments", "page");
   return { error: "", success: true };
 }

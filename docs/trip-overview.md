@@ -1,6 +1,6 @@
 # Trip overview
 
-Authenticated trip members can view `/trips/:tripId/overview`.
+Authenticated trip members can view `/trips/:tripSlug/overview`.
 The dashboard summarizes participants, private photos and payment totals.
 
 Administrators see all trip charges. Other members see only their own

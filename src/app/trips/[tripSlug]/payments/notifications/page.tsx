@@ -1,11 +1,11 @@
 
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/design-system";
-import { getTripMemberOrNotFound } from "@/features/members/permissions";
+import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { ReviewButton } from "@/features/notifications/ReviewButton";
 import { prisma } from "@/lib/prisma";
 
-type PageProps = { params: Promise<{ tripId: string }> };
+type PageProps = { params: Promise<{ tripSlug: string }> };
 
 const labels: Record<string, string> = {
   PENDING: "Agendado",
@@ -19,8 +19,9 @@ const labels: Record<string, string> = {
 };
 
 export default async function TripNotificationsPage({ params }: PageProps) {
-  const { tripId } = await params;
-  const membership = await getTripMemberOrNotFound(tripId, { adminOnly: true });
+  const { tripSlug } = await params;
+  const membership = await getTripMemberBySlugOrNotFound(tripSlug, { adminOnly: true });
+  const tripId = membership.trip.id;
 
   const charges = await prisma.charge.findMany({
     where: { plan: { tripId } },
@@ -44,7 +45,7 @@ export default async function TripNotificationsPage({ params }: PageProps) {
 
   return (
     <main className="members-page">
-      <PageHeader backHref={`/trips/${tripId}/payments`} backLabel="Voltar aos pagamentos" eyebrow="WHATSAPP" title={`Lembretes de ${membership.trip.name}`} />
+      <PageHeader backHref={`/trips/${tripSlug}/payments`} backLabel="Voltar aos pagamentos" eyebrow="WHATSAPP" title={`Lembretes de ${membership.trip.name}`} />
       <p>
         Acompanhamento dos últimos 100 lembretes. “Aceito pela Meta”
         não significa que a mensagem foi entregue.

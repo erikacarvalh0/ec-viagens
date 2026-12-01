@@ -25,6 +25,6 @@ export async function revokeInvitation(tripId: string, invitationId: string): Pr
     };
   }
 
-  revalidatePath(`/trips/${tripId}/members`);
+  revalidatePath("/trips/[tripSlug]/members", "page");
   return { error: "", success: true };
 }

@@ -59,7 +59,7 @@ export async function schedulePaymentReminder(
       update: {},
     });
 
-    revalidatePath(`/trips/${tripId}/payments`);
+    revalidatePath("/trips/[tripSlug]/payments", "page");
     return { error: "", success: true };
   } catch (error) {
     logUnexpectedError("notifications.schedulePaymentReminder", error);
