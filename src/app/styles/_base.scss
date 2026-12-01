@@ -52,6 +52,47 @@ button {
   font-size: 12px;
 }
 
+// CityField: the city search and its list of matches.
+.city-field {
+  position: relative;
+}
+
+.city-field__list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 264px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--ec-surface);
+  border: 1px solid var(--ec-border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgb(41 38 53 / 12%);
+}
+
+.city-field__list li {
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.city-field__empty {
+  padding: 10px 12px;
+  color: var(--app-muted);
+  font-size: 14px;
+}
+
+.city-field__list li:hover,
+.city-field__list li[aria-selected="true"] {
+  background: #f3efff;
+  color: var(--ec-primary);
+}
+
 // CopyField: a value shown whole, with its copy button.
 .copy-field {
   display: grid;

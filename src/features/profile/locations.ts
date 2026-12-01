@@ -1,5 +1,6 @@
 import cities from "./brazil-cities.json";
 import states from "./brazil-states.json";
+import { simplify } from "./city-search";
 
 /**
  * Brazilian states and cities for the profile and travel forms. The data is
@@ -12,11 +13,6 @@ export type BrazilCity = [name: string, ddd: string];
 
 // JSON imports type pairs as string[]; locations.test.ts checks the shape.
 const citiesByUf = cities as unknown as Record<string, BrazilCity[]>;
-
-/** For comparisons that ignore case, accents and extra spaces. */
-function simplify(value: string) {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().replace(/\s+/g, " ").toLowerCase();
-}
 
 export function isBrazilUf(value: string) {
   return Object.hasOwn(citiesByUf, value);

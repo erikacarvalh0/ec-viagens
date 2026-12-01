@@ -5,9 +5,14 @@ WhatsApp number at `/settings/profile`. Email is displayed but is
 not editable in this flow. The server action always derives the user
 ID from the authenticated session, not from client input.
 
-State and city are chosen from lists: first the state, then one of its
-cities, capital first. The cities come from `/api/locations/<UF>`, built
-statically from `src/features/profile/brazil-cities.json`. The state is
+The state is chosen from a list, then the city by searching that state's
+cities (`CityField`, a WAI-ARIA combobox): the search ignores case,
+accents and punctuation and lists the exact name, then names that start
+with the text, then names that contain it; with nothing typed it lists
+every city, capital first. Arrow keys, Enter, Tab or a click choose a
+city, and a name typed in full is matched when leaving the field. The
+cities come from `/api/locations/<UF>`, built statically from
+`src/features/profile/brazil-cities.json`. The state is
 saved as its UF (`SP`) and the city with its official name; the server
 rejects a city outside the chosen state. Values typed by hand before the
 lists (`sp`, `sao paulo`) are matched to the lists when the form opens;

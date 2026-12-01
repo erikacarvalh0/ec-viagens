@@ -5,16 +5,17 @@ import { useEffect, useId, useState } from "react";
 import { Button, Input, Select } from "@/design-system";
 
 import states from "./brazil-states.json";
+import { CityField } from "./CityField";
 import type { BrazilCity } from "./locations";
 import { BRAZIL_DDI, digitsOnly, onlyPrefix, submittedWhatsapp, whatsappWithDdd } from "./whatsapp";
 
 type CityList = { uf: string; status: "loading" | "ready" | "error"; cities: BrazilCity[] };
 
 /**
- * State and city chosen from lists (the state's cities come from
- * /api/locations/<UF>, capital first) and the WhatsApp number, which starts
- * with Brazil's DDI and takes the city's DDD. Submits `state` (UF), `city`
- * and `whatsapp` (digits) with the parent form.
+ * The state chosen from a list, then a search over its cities (which come
+ * from /api/locations/<UF>, capital first), and the WhatsApp number, which
+ * starts with Brazil's DDI and takes the city's DDD. Submits `state` (UF),
+ * `city` and `whatsapp` (digits) with the parent form.
  */
 export function LocationFields({
   initial,
@@ -51,11 +52,10 @@ export function LocationFields({
   }, [uf, attempt]);
 
   const status = list?.uf === uf ? list.status : "loading";
-  // Until the list arrives, the saved city stays selectable so the form still sends it.
-  const options: BrazilCity[] = status === "ready" ? list!.cities : city ? [[city, ""]] : [];
+  const cities = status === "ready" ? list!.cities : [];
   const placeholder = !uf
     ? "Escolha o estado primeiro"
-    : status === "loading" && !city ? "Carregando cidades..." : "Selecione a cidade";
+    : status === "ready" ? "Digite para buscar a cidade" : "Carregando cidades...";
 
   return (
     <>
@@ -80,24 +80,21 @@ export function LocationFields({
       </div>
       <div className="form-field">
         <label htmlFor={`${id}-city`}>Cidade</label>
-        <Select
+        <CityField
           id={`${id}-city`}
-          name="city"
+          cities={cities}
           value={city}
+          placeholder={placeholder}
           required={required}
-          disabled={disabled || options.length === 0}
-          onChange={(event) => {
-            const name = event.target.value;
+          disabled={disabled || !uf}
+          // Read-only, not disabled, while the cities load: the saved city is still sent.
+          readOnly={status !== "ready"}
+          onChange={setCity}
+          onPick={([name, ddd]) => {
             setCity(name);
-            const ddd = options.find(([option]) => option === name)?.[1];
-            if (ddd) setWhatsapp((number) => whatsappWithDdd(number, ddd));
+            setWhatsapp((number) => whatsappWithDdd(number, ddd));
           }}
-        >
-          <option value="">{placeholder}</option>
-          {options.map(([name]) => (
-            <option key={name} value={name}>{name}</option>
-          ))}
-        </Select>
+        />
         {uf && status === "error" && (
           <small role="alert">
             Não foi possível carregar as cidades.{" "}
