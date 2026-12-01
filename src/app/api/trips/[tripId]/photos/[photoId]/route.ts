@@ -3,6 +3,7 @@ import { findTripMembership } from "@/features/members/permissions";
 import { downloadPrivatePhoto } from "@/features/photos/storage";
 import { auth } from "@/lib/auth";
 import { logUnexpectedError } from "@/lib/errors";
+import { refuseFileRequest } from "@/lib/refusal";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -11,17 +12,17 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ tripId: string; photoId: string }> },
 ) {
-  if (!photosEnabled()) return new Response("Not found", { status: 404 });
+  if (!photosEnabled()) return refuseFileRequest(request, 404);
   const { tripId, photoId } = await params;
   const userId = (await auth())?.user?.id;
-  if (!userId) return new Response("Unauthorized", { status: 401 });
-  if (!(await findTripMembership(tripId, userId))) return new Response("Forbidden", { status: 403 });
+  if (!userId) return refuseFileRequest(request, 401);
+  if (!(await findTripMembership(tripId, userId))) return refuseFileRequest(request, 403);
 
   const photo = await prisma.photo.findFirst({
     where: { id: photoId, tripId },
     select: { storageKey: true, thumbnailKey: true },
   });
-  if (!photo) return new Response("Not found", { status: 404 });
+  if (!photo) return refuseFileRequest(request, 404);
 
   try {
     const searchParams = new URL(request.url).searchParams;

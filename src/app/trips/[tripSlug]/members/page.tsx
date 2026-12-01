@@ -48,6 +48,7 @@ export default async function TripMembersPage({ params }: PageProps) {
   return (
     <MemberManagement
       isAdmin={membership.role === "ADMIN"}
+      archived={Boolean(membership.trip.archivedAt)}
       invitations={invitations.map((invitation) => ({
         id: invitation.id,
         status: invitation.status,
