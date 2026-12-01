@@ -68,6 +68,7 @@ model User {
   memberships TripMember[]
   photos      Photo[]
   emailVerifiedAt DateTime?
+  acceptedInvitations Invitation[]
 }
 
 model Trip {
@@ -137,9 +138,15 @@ model Invitation {
   id        String           @id @default(cuid())
   tripId    String
   tokenHash String           @unique
+  /// The token encrypted with a key derived from AUTH_SECRET, so admins can
+  /// copy a pending link again. Null for links created before that.
+  tokenCiphertext String?
   expiresAt DateTime
   status    InvitationStatus @default(PENDING)
   createdAt DateTime         @default(now())
+  /// Who accepted the invitation (unknown for those accepted before this was kept).
+  acceptedById String?
+  acceptedBy   User?         @relation(fields: [acceptedById], references: [id], onDelete: SetNull)
   trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
 }
 

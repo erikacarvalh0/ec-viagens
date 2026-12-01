@@ -58,6 +58,18 @@
   color: var(--app-danger);
 }
 
+.member-role-form small.muted {
+  max-width: 240px;
+  color: var(--app-muted);
+}
+
+// A pending invitation's link, opened to copy again.
+.invitation-copy summary {
+  color: var(--ec-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
 @media (max-width: 650px) {
   .member-list li {
     align-items: flex-start;

@@ -14,6 +14,10 @@ type Invitation = {
   status: "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";
   expiresAt: string;
   createdAt: string;
+  /** Unknown for invitations accepted before this was kept. */
+  acceptedByName: string | null;
+  /** The link of a valid pending invitation, to copy again. */
+  url: string | null;
 };
 
 export function InvitationList({ tripId, invitations }: { tripId: string; invitations: Invitation[] }) {
@@ -25,10 +29,10 @@ export function InvitationList({ tripId, invitations }: { tripId: string; invita
   return (
     <Card padding="lg">
       <h2>Convites gerados</h2>
-      <p>Os links são individuais e não podem ser recuperados após a geração.</p>
+      <p>Cada link é individual. Enquanto o convite estiver pendente, você pode copiar o link de novo.</p>
       {renewedUrl && (
         <InvitationShareLink url={renewedUrl}>
-          <p>Seu novo link foi gerado. Copie e compartilhe agora: ele não poderá ser recuperado depois.</p>
+          <p>Seu novo link foi gerado. Ele também fica na lista enquanto estiver pendente.</p>
         </InvitationShareLink>
       )}
       {invitations.length === 0 ? <p>Nenhum convite gerado ainda.</p> : (
@@ -40,7 +44,18 @@ export function InvitationList({ tripId, invitations }: { tripId: string; invita
             } as const)[invitation.status];
             return (
               <li key={invitation.id}>
-                <span>{status} · Criado em {new Date(invitation.createdAt).toLocaleDateString("pt-BR")}</span>
+                <span>
+                  {invitation.status === "ACCEPTED" && invitation.acceptedByName
+                    ? `Aceito por ${invitation.acceptedByName}`
+                    : status}
+                  {" · "}Criado em {new Date(invitation.createdAt).toLocaleDateString("pt-BR")}
+                </span>
+                {invitation.url && !expired && (
+                  <details className="invitation-copy">
+                    <summary>Mostrar link</summary>
+                    <InvitationShareLink url={invitation.url} />
+                  </details>
+                )}
                 {expired && (
                   <Button type="button" variant="secondary" disabled={pending}
                     onClick={() => {
