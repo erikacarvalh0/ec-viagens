@@ -1,4 +1,4 @@
-import { photosEnabled } from "@/features/photos/availability";
+import { galleryEnabled } from "@/features/photos/availability";
 import Link from "next/link";
 
 import { toDateInputValue } from "@/lib/dates";
@@ -34,7 +34,7 @@ export default async function DashboardPage() {
         {" · "}
         <Link href="/settings/notifications">Preferências de notificações</Link>
       </nav>
-      <Dashboard initialTrips={trips} galleryEnabled={photosEnabled()} />
+      <Dashboard initialTrips={trips} galleryEnabled={galleryEnabled()} />
     </>
   );
 }

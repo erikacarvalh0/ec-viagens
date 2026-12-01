@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/PageHeader";
-import { photosEnabled } from "@/features/photos/availability";
+import { driveGalleryEnabled, galleryEnabled as isGalleryEnabled } from "@/features/photos/availability";
 import Link from "next/link";
 
 import { Card } from "@/design-system";
@@ -16,11 +16,13 @@ export default async function TripOverviewPage({ params }: PageProps) {
   const { tripSlug } = await params;
   const membership = await getTripMemberBySlugOrNotFound(tripSlug);
   const tripId = membership.trip.id;
-  const galleryEnabled = photosEnabled();
+  const galleryEnabled = isGalleryEnabled();
+  // Photos in a Drive folder are counted in Drive, not in the app.
+  const photosInDrive = driveGalleryEnabled() && Boolean(membership.trip.driveFolderId);
   const isAdmin = membership.role === "ADMIN";
   const [memberCount, photoCount, charges] = await Promise.all([
     prisma.tripMember.count({ where: { tripId } }),
-    galleryEnabled ? prisma.photo.count({ where: { tripId } }) : Promise.resolve(0),
+    galleryEnabled && !photosInDrive ? prisma.photo.count({ where: { tripId } }) : Promise.resolve(0),
     prisma.charge.findMany({
       where: { plan: { tripId }, ...(!isAdmin ? { memberId: membership.id } : {}) },
       select: { amountCents: true, status: true, dueAt: true, installments: { select: { amountCents: true, status: true } } },
@@ -45,7 +47,7 @@ export default async function TripOverviewPage({ params }: PageProps) {
         </Card>
         {galleryEnabled && <Card padding="lg">
           <h2>Fotos</h2>
-          <strong>{summary.photoCount}</strong>
+          {photosInDrive ? <p>Na pasta do Google Drive</p> : <strong>{summary.photoCount}</strong>}
           <p><Link href={`/trips/${tripSlug}/photos`}>Abrir galeria</Link></p>
         </Card>}
         <Card padding="lg">

@@ -82,6 +82,8 @@ model Trip {
   mapUrl       String?
   createdAt    DateTime      @default(now())
   archivedAt   DateTime?
+  /// Google Drive folder the gallery shows, shared with the app's service account.
+  driveFolderId String?
   memberships  TripMember[]
   invitations  Invitation[]
   paymentPlans PaymentPlan[]
