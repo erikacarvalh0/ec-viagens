@@ -169,3 +169,24 @@ button {
 .info-tip__bubble[hidden] {
   display: none;
 }
+
+.ec-color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ec-color-picker__swatch.ec-input {
+  flex: 0 0 48px;
+  width: 48px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: var(--ec-radius-md);
+  cursor: pointer;
+}
+
+.ec-color-picker .ec-input:not(.ec-color-picker__swatch) {
+  flex: 1 1 110px;
+  min-width: 0;
+}

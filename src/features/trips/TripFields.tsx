@@ -1,5 +1,5 @@
 import { FieldError, errorProps } from "@/components/FieldError";
-import { Input, type InputProps } from "@/design-system";
+import { ColorPicker, Input, type InputProps } from "@/design-system";
 
 import type { TripDraft } from "./trip";
 
@@ -42,6 +42,19 @@ export function TripFields({ idPrefix, initial = {}, errors, disabled, autoFocus
       {field("locationName", "Destino", { maxLength: 120, placeholder: "Ex.: Ibiúna, SP" })}
       {field("address", "Endereço", { maxLength: 200, placeholder: "Ex.: Estrada dos Ipês, 120 · Ibiúna, SP" })}
       {field("mapUrl", "Link do mapa", { type: "url", placeholder: "https://maps.google.com/..." })}
+      <div className="form-field">
+        <label htmlFor={`${idPrefix}-themeColor`}>Cor da viagem</label>
+        <small id={`${idPrefix}-theme-hint`} className="muted">Personalize a identidade visual da viagem ou mantenha as cores do vamos juntas.</small>
+        <ColorPicker
+          id={`${idPrefix}-themeColor`}
+          name="themeColor"
+          initial={initial.themeColor}
+          disabled={disabled}
+          invalid={Boolean(errors.themeColor)}
+          describedBy={`${idPrefix}-theme-hint${errors.themeColor ? ` ${idPrefix}-themeColor-error` : ""}`}
+        />
+        <FieldError id={`${idPrefix}-themeColor-error`} message={errors.themeColor} />
+      </div>
     </>
   );
 }
