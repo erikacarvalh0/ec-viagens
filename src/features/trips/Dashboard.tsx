@@ -11,7 +11,7 @@ import { createTrip } from "./actions";
 import { TripForm } from "./TripForm";
 import { filterTripsByArchive } from "./history";
 import { searchTrips } from "./search";
-import { sortTrips, type TripSort } from "./sort";
+import { sortTrips, sortTripsByPriority, type TripSort } from "./sort";
 import { nextTripId, roleContextText, tripCardProps, type TripSummary } from "./trip-card";
 
 /** The page showing the trips: the overview, active trips or the history. */
@@ -40,9 +40,8 @@ export function Dashboard({ trips, view, today }: DashboardProps) {
   const archived = view === "history";
   const listed = filterTripsByArchive(trips, archived);
   const next = archived ? null : nextTripId(listed, today);
-  const visible = sortTrips(searchTrips(listed, search), sort)
-    // The next trip leads the list, highlighted.
-    .sort((a, b) => Number(b.id === next) - Number(a.id === next));
+  const searched = searchTrips(listed, search);
+  const visible = archived ? sortTrips(searched, sort) : sortTripsByPriority(searched, today, sort);
   const firstVisit = !archived && listed.length === 0;
   const [title, description] = firstVisit
     ? ["Sua próxima história começa aqui.", "Você ainda não tem viagens ativas. Crie uma viagem ou aceite um convite."]

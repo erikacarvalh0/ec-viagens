@@ -16,11 +16,10 @@ describe("trip theme variables", () => {
     expect(variables).toMatchObject({
       "--ec-primary": palette.primary,
       "--ec-primary-hover": palette.primaryHover,
-      "--ec-background": palette.background,
       "--ec-brand-primary": palette.brandPrimary,
       "--ec-brand-negative-secondary": palette.brandNegativeSecondary,
     });
-    for (const token of ["--ec-error", "--ec-success", "--ec-warning"]) {
+    for (const token of ["--ec-background", "--ec-error", "--ec-success", "--ec-warning"]) {
       expect(variables).not.toHaveProperty(token);
     }
   });

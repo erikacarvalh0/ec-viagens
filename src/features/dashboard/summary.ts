@@ -4,8 +4,8 @@ import { buildFinancialReport } from "@/features/payments/report";
 import { chargeProgress } from "@/features/payments/status";
 import { filterTripsByArchive } from "@/features/trips/history";
 import { memberTrips } from "@/features/trips/member-trips";
-import { sortTrips } from "@/features/trips/sort";
-import { nextTripId, type TripSummary } from "@/features/trips/trip-card";
+import { sortTripsByPriority } from "@/features/trips/sort";
+import { type TripSummary } from "@/features/trips/trip-card";
 import { prisma } from "@/lib/prisma";
 
 /** One of the user's own charges with something left to pay. */
@@ -127,9 +127,9 @@ export async function loadAdminSummary(tripId: string, memberCount: number, now 
  * the trip's payments and financial report; nothing here widens access.
  */
 export async function loadOverview(userId: string, today: string, now = new Date()): Promise<Overview> {
-  const active = sortTrips(filterTripsByArchive(await memberTrips(userId), false), "date-asc");
+  const active = sortTripsByPriority(filterTripsByArchive(await memberTrips(userId), false), today);
   if (active.length === 0) return { kind: "empty" };
-  const featured = active.find((trip) => trip.id === nextTripId(active, today)) ?? active[0];
+  const featured = active[0];
   const trips = [featured, ...active.filter((trip) => trip !== featured)];
 
   const memberships = await prisma.tripMember.findMany({

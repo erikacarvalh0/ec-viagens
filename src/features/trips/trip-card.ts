@@ -3,6 +3,7 @@ import { tripThemeVariables } from "@/features/shell/theme";
 import type { TripPalette } from "./theme";
 import type { ShellRole } from "@/features/shell/context";
 
+import { sortTripsByPriority, tripDatePriority } from "./sort";
 import { formatTripDates, type Trip } from "./trip";
 
 /** A trip in the user's lists, with the user's role in it and its size. */
@@ -30,15 +31,14 @@ export function daysUntil(date: string, today: string): number {
 
 /** The active trip that starts soonest, today or later: the card shown first and highlighted. */
 export function nextTripId(trips: Trip[], today: string): string | null {
-  const upcoming = trips
-    .filter((trip) => !trip.archivedAt && trip.startsAt && trip.startsAt >= today)
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const upcoming = sortTripsByPriority(trips.filter((trip) => !trip.archivedAt && tripDatePriority(trip, today) < 2), today);
   return upcoming[0]?.id ?? null;
 }
 
 function countdown(trip: Trip, today: string): string | null {
   if (!trip.startsAt) return null;
   const days = daysUntil(trip.startsAt, today);
+  if (days < 0 && tripDatePriority(trip, today) === 0) return "A viagem está acontecendo. Aproveite!";
   if (days === 0) return "É hoje! Boa viagem.";
   if (days === 1) return "Falta 1 dia. Já está chegando!";
   if (days > 1) return `Faltam ${days} dias. Já está chegando!`;
@@ -60,7 +60,7 @@ export function tripCardProps(trip: TripSummary, { next, today }: { next: boolea
     style: tripThemeVariables(trip.themePalette),
     variant: archived ? "archived" : next ? "primary" : "secondary",
     role: archived ? "Arquivada" : ROLE_LABEL[trip.role],
-    eyebrow: archived ? archivedLabel(trip) : next ? "SUA PRÓXIMA VIAGEM" : "EM PLANEJAMENTO",
+    eyebrow: archived ? archivedLabel(trip) : tripDatePriority(trip, today) === 0 ? "EM ANDAMENTO" : tripDatePriority(trip, today) === 3 ? "ENCERRADA" : next ? "SUA PRÓXIMA VIAGEM" : "EM PLANEJAMENTO",
     name: trip.name,
     location: trip.locationName || "Destino a definir",
     dates: formatTripDates(trip),

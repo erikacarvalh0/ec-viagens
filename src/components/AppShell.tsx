@@ -23,10 +23,12 @@ import { Badge, Select } from "@/design-system";
 import { logout } from "@/features/auth/actions";
 import { resolveShellContext, type NavId, type ShellRole, type ShellTrip } from "@/features/shell/context";
 
+import { sortTripsByPriority } from "@/features/trips/sort";
 import { tripThemeVariables } from "@/features/shell/theme";
 
 type AppShellProps = {
   userName: string;
+  today: string;
   trips: ShellTrip[];
   galleryEnabled: boolean;
   children: ReactNode;
@@ -53,7 +55,7 @@ const ROLE_NOTE: Record<ShellRole | "space", [string, string]> = {
  * the menu leads to that trip's pages and shows the role the user has there;
  * elsewhere it leads to pages that ask which trip.
  */
-export function AppShell({ userName, trips, galleryEnabled, children }: AppShellProps) {
+export function AppShell({ userName, today, trips, galleryEnabled, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { trip, active, crumbs } = resolveShellContext(pathname, trips);
@@ -75,7 +77,7 @@ export function AppShell({ userName, trips, galleryEnabled, children }: AppShell
       ? [{ id: "gallery", label: "Galeria", href: base ? `${base}/photos` : "/gallery", icon: Camera } as NavItem]
       : []),
   ];
-  const selectableTrips = trips.filter((item) => !item.archived || item.slug === trip?.slug);
+  const selectableTrips = sortTripsByPriority(trips.filter((item) => !item.archived || item.slug === trip?.slug), today);
   const [noteTitle, noteText] = ROLE_NOTE[role ?? "space"];
 
   const link = ({ id, label, href, icon: Icon }: NavItem) => (
