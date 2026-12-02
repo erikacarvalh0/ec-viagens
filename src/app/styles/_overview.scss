@@ -1,0 +1,111 @@
+// The overview (/dashboard), layouts 01–03.
+
+.overview {
+  display: grid;
+  gap: 24px;
+}
+
+.overview .page-heading {
+  margin-bottom: 0;
+}
+
+.overview__metrics,
+.overview__trip-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview__metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.overview__trips {
+  display: grid;
+  gap: 16px;
+}
+
+.overview__trip-list {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.overview__panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.overview__total {
+  margin: 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ec-border);
+  color: var(--ec-muted);
+  font: 400 12px/18px var(--ec-font);
+}
+
+.overview__total strong {
+  margin-right: 8px;
+  color: var(--ec-text);
+  font: 600 24px/35px var(--ec-font);
+}
+
+.overview__rows {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview__rows > * {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.overview__rows dt,
+.overview__rows li > p:first-child {
+  display: grid;
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 12px/18px var(--ec-font);
+}
+
+.overview__rows small {
+  color: var(--ec-muted);
+  font: 400 11px/16px var(--ec-font);
+}
+
+.overview__rows dd,
+.overview__rows li > p:last-child {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+}
+
+.overview__rows dd strong,
+.overview__rows li strong {
+  min-width: 90px;
+  color: var(--ec-text);
+  font: 600 13px/20px var(--ec-font);
+  text-align: right;
+}
+
+.overview__none,
+.overview__note {
+  margin: 0;
+  color: var(--ec-muted);
+  font: 400 12px/18px var(--ec-font);
+}
+
+@media (max-width: 1024px) {
+  .overview__metrics,
+  .overview__trip-list,
+  .overview__panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

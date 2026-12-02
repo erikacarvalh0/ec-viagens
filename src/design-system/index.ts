@@ -27,3 +27,15 @@ export type { EmptyStateProps } from "./primitives/EmptyState";
 
 export { TripCard } from "./primitives/TripCard";
 export type { TripCardProps } from "./primitives/TripCard";
+
+export { AttentionCard } from "./primitives/AttentionCard";
+export type { AttentionCardProps, AttentionItem } from "./primitives/AttentionCard";
+
+export { LinkButton } from "./primitives/LinkButton";
+export type { LinkButtonProps } from "./primitives/LinkButton";
+
+export { Metric } from "./primitives/Metric";
+export type { MetricProps } from "./primitives/Metric";
+
+export { SectionHeading } from "./primitives/SectionHeading";
+export type { SectionHeadingProps } from "./primitives/SectionHeading";

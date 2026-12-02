@@ -567,3 +567,156 @@ html:has(.ec-dialog[open]) {
     padding: 20px 16px;
   }
 }
+
+/* A link that looks like a Button. */
+.ec-link-button {
+  text-decoration: none;
+}
+
+.ec-link-button:focus-visible,
+.ec-link:focus-visible {
+  outline: 2px solid var(--ec-focus-color);
+  outline-offset: 2px;
+}
+
+/* Inline link to another page: primary, 12/18 semibold. */
+.ec-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ec-primary);
+  font: 600 12px/18px var(--ec-font);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ec-link:hover {
+  text-decoration: underline;
+}
+
+/* Metric: 104 high, radius 12, icon in a tinted square. */
+.ec-metric {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 104px;
+  padding: 16px 20px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-surface);
+}
+
+.ec-metric__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ec-radius-md);
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+}
+
+.ec-metric__body {
+  min-width: 0;
+}
+
+.ec-metric__body p {
+  margin: 0;
+}
+
+.ec-metric__label {
+  color: var(--ec-muted);
+  font: 400 12px/18px var(--ec-font);
+}
+
+.ec-metric__value {
+  color: var(--ec-text);
+  font: 600 24px/35px var(--ec-font);
+}
+
+.ec-metric__detail {
+  color: var(--ec-muted);
+  font: 400 11px/16px var(--ec-font);
+}
+
+/* SectionHeading: 17/24 semibold, with an optional link. */
+.ec-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ec-section-heading h2 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 17px/24px var(--ec-font);
+}
+
+/* Panel: a white card with a title row, for the overview's composed cards. */
+.ec-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-surface);
+}
+
+.ec-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ec-panel__head h2 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 17px/24px var(--ec-font);
+}
+
+/* Attention: items with an icon, a title, a line and a link. */
+.ec-attention__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ec-attention__list li {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.ec-attention__list li + li {
+  border-top: 1px solid var(--ec-border);
+}
+
+.ec-attention__list li:first-child {
+  padding-top: 0;
+}
+
+.ec-attention__list p {
+  margin: 0;
+}
+
+.ec-attention__title {
+  color: var(--ec-text);
+  font: 600 13px/20px var(--ec-font);
+}
+
+.ec-attention__text,
+.ec-attention__empty {
+  margin: 0 0 4px;
+  color: var(--ec-muted);
+  font: 400 11px/16px var(--ec-font);
+}
+
+.ec-attention__empty {
+  font-size: 13px;
+  line-height: 20px;
+}
