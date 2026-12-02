@@ -80,9 +80,10 @@ test("a failed link is issued again without a second charge, and participants se
     await page.getByRole("button", { name: "Criar plano" }).click();
     await expect(page.getByText("Plano criado com sucesso!")).toBeVisible();
     await expect(page.getByLabel("Nome do plano")).toHaveValue("");
-    const createdPlan = page.locator(".ec-card", { has: page.getByRole("heading", { name: "Hospedagem" }) });
-    await expect(createdPlan).toContainText("R$ 10,00 por participante");
-    await expect(createdPlan).toContainText("Parcelamento em até 2x");
+    const createdPlan = page.locator("section", { has: page.getByRole("heading", { name: "Planos de pagamento" }) })
+      .locator("tbody tr", { hasText: "Hospedagem" });
+    await expect(createdPlan).toContainText("R$ 10,00");
+    await expect(createdPlan).toContainText("Em até 2x");
 
     const plan = await db.paymentPlan.findFirstOrThrow({ where: { tripId: trip.id } });
     const other = await db.paymentPlan.create({ data: { tripId: trip.id, name: "Transfer", amountCents: 5000 } });
@@ -94,13 +95,17 @@ test("a failed link is issued again without a second charge, and participants se
     }
     await page.reload();
     await page.getByLabel("Plano de pagamento").selectOption(plan.id);
-    await page.getByLabel(ana).check();
-    await page.getByLabel(bia).check();
+    await page.getByRole("checkbox", { name: ana }).check();
+    await page.getByRole("checkbox", { name: bia }).check();
     await page.getByLabel("Data de vencimento").fill("2030-01-15");
     await page.getByRole("button", { name: "Gerar 2 cobranças no Asaas" }).click();
     await expect(page.getByText(`Não foi possível gerar o link para ${ana} e ${bia}.`)).toBeVisible();
-    const planCard = page.locator(".ec-card", { has: page.getByRole("heading", { name: "Hospedagem" }) });
-    await expect(planCard.getByRole("button", { name: "Gerar link de pagamento" })).toHaveCount(2);
+    // Each charge's dialog offers to generate the missing link.
+    for (const name of [ana, bia]) {
+      await page.getByRole("button", { name: `Detalhes da cobrança: ${name} · Hospedagem` }).click();
+      await expect(page.getByRole("dialog").getByRole("button", { name: "Gerar link de pagamento" })).toBeVisible();
+      await page.getByRole("dialog").getByRole("button", { name: "Fechar" }).click();
+    }
 
     // Issuing again links those same charges.
     await page.getByRole("button", { name: "Gerar 2 cobranças no Asaas" }).click();
@@ -112,8 +117,10 @@ test("a failed link is issued again without a second charge, and participants se
     // Ana has no charge in "Transfer", so she does not see it.
     const guest = await guestContext.newPage();
     await guest.goto("http://127.0.0.1:3100/trips/" + trip.slug + "/payments");
-    await expect(guest.getByRole("heading", { name: "Hospedagem" })).toBeVisible();
-    await expect(guest.getByRole("heading", { name: "Transfer" })).toHaveCount(0);
+    await expect(guest.getByRole("heading", { name: "Tudo certo com a sua parte." })).toBeVisible();
+    await expect(guest.locator(".ec-table tbody")).toContainText("Hospedagem");
+    await expect(guest.locator(".ec-table tbody")).not.toContainText("Transfer");
+    await expect(guest.locator(".ec-metric", { hasText: "Em aberto" })).toContainText("R$ 10,00");
   } finally {
     await guestContext.close();
     await db.$transaction([
@@ -152,7 +159,7 @@ test("card installments show as paid, with why", async ({ page, context, request
     expect(await webhook.json()).toEqual({ result: "processed" });
 
     await page.goto("/trips/" + trip.slug + "/payments");
-    await expect(page.getByText("Parcela 3/3", { exact: false })).toContainText("Paga");
+    await expect(page.locator("tbody tr", { hasText: "Pacote · 3ª parcela" })).toContainText("Paga");
     await expect(page.getByText(/Parcelado no cartão de crédito/)).toBeVisible();
   } finally {
     await db.$transaction([

@@ -4,7 +4,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
 import { SubmitButton } from "@/components/SubmitButton";
-import { Card, Input, Select } from "@/design-system";
+import { Input, Select } from "@/design-system";
 
 import { createPaymentPlan } from "./actions";
 import { MAX_INSTALLMENTS, MIN_INSTALLMENT_CENTS, formatBRL, installmentLimit } from "./schema";
@@ -36,9 +36,9 @@ export function PaymentPlanForm({ tripId }: { tripId: string }) {
   const limit = cents === null ? MAX_INSTALLMENTS : installmentLimit(cents);
 
   return (
-    <Card padding="lg">
+    <section className="ec-panel payments-form">
       <h2>Novo plano de pagamento</h2>
-      <p>
+      <p className="payments-form__intro">
         Defina quanto cada participante vai pagar e em até quantas vezes ela pode parcelar no Pix,
         boleto ou cartão. Ao emitir as cobranças, cada participante escolhida recebe uma cobrança desse valor.
       </p>
@@ -113,6 +113,6 @@ export function PaymentPlanForm({ tripId }: { tripId: string }) {
         <FormFeedback error={state.error} success={state.success && "Plano criado com sucesso!"} />
         <SubmitButton pendingLabel="Criando...">Criar plano</SubmitButton>
       </form>
-    </Card>
+    </section>
   );
 }

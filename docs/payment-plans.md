@@ -31,3 +31,25 @@ charge. Whichever links it first keeps its link; the other's is closed.
 
 Admins see every plan and charge. A participant sees only the plans with a
 charge for her, and only her own charges in them.
+
+## Pages
+
+`/trips/<slug>/payments` follows layouts 20 (admins) and 21 (participants).
+
+- Admins: "Novo plano de pagamento" and "Emitir cobranças" side by side, links
+  to the report and the reminders, a table of plans (value per participant,
+  due day, installments, charges, "Excluir plano" while nothing was paid) and
+  a table of the trip's charges.
+- Participants: metrics (open amount, paid amount, next due date) and a table
+  of their own charges only.
+- A charge bought in installments shows one row per installment
+  ("Hospedagem · 2ª parcela"). Its actions sit on the next installment to pay.
+- Each charge's "Detalhes" opens a dialog with what can be done: the payment
+  link, "Gerar link de pagamento" / "Atualizar pelo Asaas" and "Cancelar
+  cobrança" for admins, scheduling a reminder for admins, and the monthly
+  reminder day for the person charged. A row notes "Lembretes parados" or
+  "Lembrete cancelado" for admins.
+
+The report (`/payments/report`, layout 22) shows the expected, received and
+pending totals, how to read them, and a balance table per participant with a
+total row; "Exportar CSV" downloads the same balances.

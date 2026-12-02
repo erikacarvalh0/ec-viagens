@@ -27,13 +27,19 @@ test("reminders wait for consent, and admins learn when a participant withdraws 
     const carlaCharge = await chargeFor(withdrawing.id);
 
     await page.goto("/trips/" + trip.slug + "/payments");
-    const row = (name: string) => page.locator("div", { has: page.getByText(new RegExp(`^${name} —`)) }).last();
-    // LB-05: no consent, no button to press.
-    await expect(row("Bia Lembretes").getByRole("button", { name: "Agendar lembrete" })).toBeDisabled();
-    await expect(row("Bia Lembretes").getByText("A participante ainda não autorizou lembretes por e-mail.")).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    const details = async (name: string) => {
+      await page.getByRole("button", { name: `Detalhes da cobrança: ${name} · Pacote` }).click();
+      return dialog;
+    };
+    // Bia has not allowed reminders, so scheduling one stays off.
+    await expect((await details("Bia Lembretes")).getByRole("button", { name: "Agendar lembrete" })).toBeDisabled();
+    await expect(dialog.getByText("A participante ainda não autorizou lembretes por e-mail.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Fechar" }).click();
 
-    await row("Carla Lembretes").getByRole("button", { name: "Agendar lembrete" }).click();
-    await expect(page.getByText("Lembrete agendado para amanhã ao meio-dia.")).toBeVisible();
+    await (await details("Carla Lembretes")).getByRole("button", { name: "Agendar lembrete" }).click();
+    await expect(dialog.getByText("Lembrete agendado para amanhã ao meio-dia.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Fechar" }).click();
 
     // LB-07: she withdraws consent; the reminder is cancelled and the admin is told.
     const guest = await guestContext.newPage();
@@ -45,8 +51,10 @@ test("reminders wait for consent, and admins learn when a participant withdraws 
       .toEqual({ status: "CANCELLED" });
 
     await page.reload();
-    await expect(row("Carla Lembretes").getByRole("status").filter({ hasText: "O lembrete agendado foi cancelado" })).toBeVisible();
-    await expect(row("Carla Lembretes").getByRole("button", { name: "Agendar lembrete" })).toBeDisabled();
+    await expect(page.locator("tbody tr", { hasText: "Carla Lembretes" })).toContainText("Lembrete cancelado");
+    await details("Carla Lembretes");
+    await expect(dialog.getByRole("status").filter({ hasText: "O lembrete agendado foi cancelado" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Agendar lembrete" })).toBeDisabled();
     await page.goto("/trips/" + trip.slug + "/payments/notifications");
     await expect(page.getByText("Motivo: A participante retirou a autorização de lembretes por e-mail.")).toBeVisible();
   } finally {

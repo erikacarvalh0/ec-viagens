@@ -43,9 +43,14 @@ participants without consent.
 
 ## Reminders scheduled by an admin
 
-On the payments page, an admin can schedule one extra reminder for an open
-charge with a payment link ("Agendar lembrete"). It goes out at 15:00 UTC on
+On the payments page, in a charge's "Detalhes", an admin can schedule one
+extra reminder for an open charge with a payment link ("Agendar lembrete"). It goes out at 15:00 UTC on
 the next calendar day (12:00 in São Paulo), the same time as monthly reminders.
+
+The reminders page (`/payments/notifications`, layout 23) lists the latest
+100 reminders in a table: participant, charge, schedule, state and the next
+step (the reason a reminder was cancelled, when it was sent, or "Marcar como
+revisado" for a result that needs review).
 
 ## Queue and sending
 
@@ -101,7 +106,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://<staging-host>/api/cron/pay
    the variables above in Vercel. Use separate keys for staging and production.
 3. In staging, allow reminders at `/settings/notifications`, schedule a
    reminder for your own charge, run the cron by hand the next day after 12:00
-   (São Paulo), and check the e-mail and the "Acompanhar lembretes por e-mail"
+   (São Paulo), and check the e-mail and the "Lembretes de pagamento"
    page.
 
 The free plan sends up to 100 e-mails a day and 3,000 a month, including

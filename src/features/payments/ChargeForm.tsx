@@ -4,7 +4,7 @@ import { startTransition, useActionState, useRef, useState } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
 import { SubmitButton } from "@/components/SubmitButton";
-import { Button, Card, Checkbox, Input, Select } from "@/design-system";
+import { Button, Checkbox, Input, Select } from "@/design-system";
 
 import { issueCharges, type IssueChargesState } from "./charges";
 
@@ -54,9 +54,9 @@ export function ChargeForm({
   }
 
   return (
-    <Card padding="lg">
+    <section className="ec-panel payments-form">
       <h2>Emitir cobranças</h2>
-      <p>
+      <p className="payments-form__intro">
         Gere um link individual no Asaas para cada participante selecionada. Ela
         escolhe Pix, boleto ou cartão e em quantas vezes pagar, até o limite do plano.
       </p>
@@ -122,6 +122,6 @@ export function ChargeForm({
           {selected.size > 1 ? `Gerar ${selected.size} cobranças no Asaas` : "Gerar cobrança no Asaas"}
         </SubmitButton>
       </form>
-    </Card>
+    </section>
   );
 }
