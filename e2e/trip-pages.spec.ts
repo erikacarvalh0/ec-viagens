@@ -59,13 +59,18 @@ test("archived trips offer no invitation, and trips with charges no deletion", a
     await expect(page.getByRole("button", { name: "Gerar link de convite" })).toHaveCount(0);
 
     await page.goto(`/trips/${trip.slug}/edit`);
+    await page.getByRole("button", { name: "Excluir viagem" }).click();
     await expect(page.getByLabel("Digite EXCLUIR para confirmar")).toBeVisible();
 
     const plan = await db.paymentPlan.create({ data: { tripId: trip.id, name: "Hospedagem", amountCents: 10000 } });
     await db.charge.create({ data: { paymentPlanId: plan.id, memberId: member.id, amountCents: 10000, dueAt: new Date(), reminderDay: 10 } });
     await page.reload();
-    await expect(page.getByText("Esta viagem não pode ser excluída:")).toBeVisible();
-    await expect(page.getByText(/Ela tem cobranças, e o histórico financeiro precisa ser preservado/)).toBeVisible();
+    await page.getByRole("button", { name: "Excluir viagem" }).click();
+    const blocked = page.getByRole("dialog", { name: "Exclusão indisponível" });
+    await expect(blocked.getByText("Há cobranças vinculadas à viagem. Para preservar os registros, prefira arquivar.")).toBeVisible();
+    await expect(blocked.getByRole("button", { name: "Excluir indisponível" })).toBeDisabled();
+    // Already archived: nothing else to offer.
+    await expect(blocked.getByRole("button", { name: "Arquivar em vez disso" })).toHaveCount(0);
     await expect(page.getByLabel("Digite EXCLUIR para confirmar")).toHaveCount(0);
   } finally {
     // Charges keep their trip from being deleted.

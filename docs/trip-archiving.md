@@ -1,6 +1,7 @@
 # Trip archiving
 
-Admins can archive and restore trips from the trip overview.
+Admins can archive and restore trips from the trip's page. Archiving asks
+first in a dialog (layout 31); restoring doesn't, since nothing is lost.
 Archiving sets a nullable `Trip.archivedAt` timestamp without deleting
 payments, participants, invitations or private photos. All existing
 trip permissions remain in force. The dashboard defaults to active
