@@ -45,3 +45,6 @@ export type { TabItem, TabsProps } from "./primitives/Tabs";
 
 export { Table } from "./primitives/Table";
 export type { TableColumn, TableProps } from "./primitives/Table";
+
+export { ColorPicker } from "./primitives/ColorPicker";
+export type { ColorPickerProps } from "./primitives/ColorPicker";
