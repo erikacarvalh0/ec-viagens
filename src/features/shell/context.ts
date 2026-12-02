@@ -5,6 +5,7 @@ import type { MemberRole } from "@prisma/client";
 export type ShellTrip = {
   slug: string;
   name: string;
+  startsAt?: string;
   role: MemberRole;
   /** Holds a title (organization, van coordination): shown as "Responsável". */
   responsible: boolean;
