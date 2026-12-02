@@ -25,22 +25,28 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await page.goto(oldOverview.replace(/\/overview$/, ""));
   await expect(page).toHaveURL(oldOverview);
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Editar dados da viagem" }).click();
+  await page.getByRole("link", { name: "Editar viagem" }).click();
   // The address given when creating the trip is kept.
   await expect(page.getByLabel("Endereço")).toHaveValue("Estrada dos Ipês, 120");
   await page.getByLabel("Nome da viagem *").fill(edited);
   await page.getByRole("button", { name: "Salvar alterações" }).click();
-  await expect(page).toHaveURL(/\/trips\/viagem-e2e-atualizada(-\d+)?\/edit\?salvo=1$/);
+  // Saving returns to the trip's page, at its new address.
+  await expect(page).toHaveURL(/\/trips\/viagem-e2e-atualizada(-\d+)?\/overview\?salvo=1$/);
   await expect(page.getByRole("status")).toContainText("Viagem atualizada.");
+  await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
   // The old address stops working and points to the user's trips instead.
   await page.goto(oldOverview);
   await expect(page.getByRole("heading", { name: "Não encontramos esta página" })).toBeVisible();
   await page.getByRole("link", { name: edited, exact: true }).click();
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
   const overview = page.url();
-  page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "Arquivar viagem", exact: true }).click();
-  await expect(page.getByText("Esta viagem está arquivada.")).toBeVisible();
+  const confirm = page.getByRole("dialog", { name: `Arquivar ${edited}?` });
+  await confirm.getByRole("button", { name: "Arquivar viagem" }).click();
+  await expect(confirm).toBeHidden();
+  // The archived trip's page (layout 34).
+  await expect(page.getByText(/Participantes, funções e deslocamentos são preservados/)).toBeVisible();
+  await expect(page.getByRole("link", { name: `Ver registros: ${edited}` })).toBeVisible();
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: edited, exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "Histórico de viagens" }).click();
@@ -59,11 +65,11 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await search.fill(edited);
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
   await page.goto(overview);
-  await page.getByRole("link", { name: "Editar dados da viagem" }).click();
+  await page.getByRole("link", { name: "Editar viagem" }).click();
+  await page.getByRole("button", { name: "Excluir viagem" }).click();
   const remove = page.getByRole("button", { name: "Excluir viagem permanentemente" });
   await expect(remove).toBeDisabled();
   await page.getByLabel("Digite EXCLUIR para confirmar").fill("EXCLUIR");
-  page.once("dialog", dialog => dialog.accept());
   await remove.click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.reload();

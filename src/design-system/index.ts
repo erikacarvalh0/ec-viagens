@@ -39,3 +39,6 @@ export type { MetricProps } from "./primitives/Metric";
 
 export { SectionHeading } from "./primitives/SectionHeading";
 export type { SectionHeadingProps } from "./primitives/SectionHeading";
+
+export { Tabs } from "./primitives/Tabs";
+export type { TabItem, TabsProps } from "./primitives/Tabs";

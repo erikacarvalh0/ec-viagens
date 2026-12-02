@@ -8,14 +8,13 @@ import { formatBRL } from "@/features/payments/schema";
 import { NewTripButton } from "@/features/trips/NewTripButton";
 import { tripCardProps, type TripSummary } from "@/features/trips/trip-card";
 
+import { AdminAttention, AdminFinance } from "./AdminPanels";
+import { count, percent, tripPath } from "./format";
 import { shortDate } from "./format";
-import type { AdminSummary, OpenCharge, Overview as OverviewData } from "./summary";
+import type { OpenCharge, Overview as OverviewData } from "./summary";
 
 type Loaded = Exclude<OverviewData, { kind: "empty" }>;
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const percent = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
-const tripPath = (trip: { slug: string }, page: string) => `/trips/${encodeURIComponent(trip.slug)}/${page}`;
 
 const TITLE = {
   VAN_COORDINATOR: { short: "Van", function: "Coordenar van", task: "Organizar a ida e a volta de van", heading: (trip: string) => `Você coordena a van do ${trip}.` },
@@ -76,34 +75,6 @@ function UpcomingTrips({ data, today }: { data: Loaded; today: string }) {
   );
 }
 
-function AdminFinance({ trip, admin }: { trip: TripSummary; admin: AdminSummary }) {
-  return (
-    <section className="ec-panel overview__finance" aria-label={`Financeiro · ${trip.name}`}>
-      <div className="ec-panel__head">
-        <h2>Financeiro · {trip.name}</h2>
-        <Link href={tripPath(trip, "payments/report")} className="ec-link">Ver relatório →</Link>
-      </div>
-      {admin.expectedCents === 0 ? (
-        <p className="overview__none">Nenhuma cobrança emitida nesta viagem ainda. <Link href={tripPath(trip, "payments")} className="ec-link">Criar um plano de pagamento →</Link></p>
-      ) : (
-        <>
-          <p className="overview__total"><strong>{formatBRL(admin.expectedCents)}</strong> previstos na viagem</p>
-          <dl className="overview__rows">
-            <div>
-              <dt>Recebido<small>Pagamentos registrados</small></dt>
-              <dd><Badge tone="success">{percent(admin.paidCents, admin.expectedCents)}%</Badge><strong>{formatBRL(admin.paidCents)}</strong></dd>
-            </div>
-            <div>
-              <dt>Pendente<small>{count(admin.openCharges, "cobrança em aberto", "cobranças em aberto")}{admin.overdueCents > 0 && ` · ${formatBRL(admin.overdueCents)} em atraso`}</small></dt>
-              <dd><Badge tone="warning">{percent(admin.outstandingCents, admin.expectedCents)}%</Badge><strong>{formatBRL(admin.outstandingCents)}</strong></dd>
-            </div>
-          </dl>
-        </>
-      )}
-    </section>
-  );
-}
-
 function PersonalFinance({ charges }: { charges: OpenCharge[] }) {
   return (
     <section className="ec-panel overview__finance" aria-label="Seus pagamentos">
@@ -145,23 +116,6 @@ export function Overview({ data, today }: { data: Loaded; today: string }) {
 
   if (data.kind === "admin" && data.admin) {
     const admin = data.admin;
-    const items: AttentionItem[] = [];
-    if (admin.pendingInvitations > 0) {
-      items.push({
-        icon: Users,
-        title: `${count(admin.pendingInvitations, "convite aguarda", "convites aguardam")} aceite`,
-        text: `${featured.name} · Acompanhe os convites enviados.`,
-        link: { label: "Gerenciar convites", href: tripPath(featured, "members") },
-      });
-    }
-    if (admin.missingTransport > 0) {
-      items.push({
-        icon: CarFront,
-        title: `${count(admin.missingTransport, "pessoa sem transporte informado", "pessoas sem transporte informado")}`,
-        text: `${featured.name} · Consulte as preferências do grupo.`,
-        link: { label: "Consultar deslocamentos", href: tripPath(featured, "travel") },
-      });
-    }
     return (
       <main className="overview">
         <PageHeading
@@ -176,7 +130,7 @@ export function Overview({ data, today }: { data: Loaded; today: string }) {
         ]} />
         <UpcomingTrips data={data} today={today} />
         <div className="overview__panels">
-          <AttentionCard title="Atenção do administrador" badge={pendencies(items.length)} items={items} empty="Nada pendente por aqui." />
+          <AdminAttention trip={featured} admin={admin} />
           <AdminFinance trip={featured} admin={admin} />
         </div>
         <p className="overview__note">Acesso administrativo apenas às viagens em que você é administradora.</p>

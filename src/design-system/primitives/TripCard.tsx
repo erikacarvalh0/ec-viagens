@@ -15,8 +15,9 @@ export type TripCardProps = {
   people: string;
   /** One line beside the action ("Faltam 52 dias. Já está chegando!"). */
   supporting: ReactNode;
-  actionLabel: string;
-  href: string;
+  /** The card's link; without `href` the card has no action (it is already the trip's page). */
+  actionLabel?: string;
+  href?: string;
   /** The heading level of the trip name in the page outline. */
   headingLevel?: 2 | 3;
 };
@@ -24,6 +25,7 @@ export type TripCardProps = {
 /**
  * EC/TripCard: a trip with its role, destination, dates and people. The
  * whole card follows its one link, whose name says which trip it opens.
+ * Without `href` (on the trip's own page) it is a plain summary.
  */
 export function TripCard({
   variant = "secondary",
@@ -56,10 +58,12 @@ export function TripCard({
       </p>
       <div className="ec-trip-card__footer">
         <span>{supporting}</span>
-        <Link href={href} className="ec-trip-card__action" aria-label={`${actionLabel}: ${name}`}>
-          {actionLabel}
-          <ArrowRight aria-hidden="true" size={16} strokeWidth={1.7} />
-        </Link>
+        {href && actionLabel && (
+          <Link href={href} className="ec-trip-card__action" aria-label={`${actionLabel}: ${name}`}>
+            {actionLabel}
+            <ArrowRight aria-hidden="true" size={16} strokeWidth={1.7} />
+          </Link>
+        )}
       </div>
     </article>
   );

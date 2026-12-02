@@ -89,6 +89,38 @@ export function openCharge(charge: ChargeRow, trip: { name: string; slug: string
 }
 
 /**
+ * A trip's group and finances for its admins: pending invitations, members
+ * without a transport mode and the financial report's totals. Callers must
+ * have checked the user administers the trip.
+ */
+export async function loadAdminSummary(tripId: string, memberCount: number, now = new Date()): Promise<AdminSummary> {
+  const [pendingInvitations, missingTransport, charges] = await Promise.all([
+    prisma.invitation.count({ where: { tripId, status: "PENDING", expiresAt: { gt: now } } }),
+    prisma.tripMember.count({
+      where: { tripId, OR: [{ travel: null }, { travel: { transportMode: null } }, { travel: { transportMode: "" } }] },
+    }),
+    prisma.charge.findMany({
+      where: { plan: { tripId } },
+      select: { id: true, memberId: true, amountCents: true, status: true, dueAt: true, installments: { select: { amountCents: true, status: true } } },
+    }),
+  ]);
+  const progress = charges.map((charge) => ({ charge, ...chargeProgress(charge, now) }));
+  const report = buildFinancialReport(progress.map(({ charge, status, paidCents }) => ({
+    id: charge.id, memberId: charge.memberId, amountCents: charge.amountCents, status, paidCents,
+  })));
+  return {
+    memberCount,
+    pendingInvitations,
+    missingTransport,
+    expectedCents: report.expectedCents,
+    paidCents: report.paidCents,
+    outstandingCents: report.outstandingCents,
+    overdueCents: report.overdueCents,
+    openCharges: progress.filter(({ status }) => status === "PENDING" || status === "OVERDUE").length,
+  };
+}
+
+/**
  * What the overview shows the user (layouts 01–03). Its version follows the
  * role held in the featured trip, the next one: admin, responsible (a member
  * with a title) or participant. Amounts come from the same calculations as
@@ -127,33 +159,7 @@ export async function loadOverview(userId: string, today: string, now = new Date
   const awaitingTransport = trips.filter((trip) => !transportInformed(byTrip.get(trip.id)?.travel ?? null));
   const kind = featured.role;
 
-  let admin: AdminSummary | null = null;
-  if (kind === "admin") {
-    const [pendingInvitations, missingTransport, charges] = await Promise.all([
-      prisma.invitation.count({ where: { tripId: featured.id, status: "PENDING", expiresAt: { gt: now } } }),
-      prisma.tripMember.count({
-        where: { tripId: featured.id, OR: [{ travel: null }, { travel: { transportMode: null } }, { travel: { transportMode: "" } }] },
-      }),
-      prisma.charge.findMany({
-        where: { plan: { tripId: featured.id } },
-        select: { id: true, memberId: true, amountCents: true, status: true, dueAt: true, installments: { select: { amountCents: true, status: true } } },
-      }),
-    ]);
-    const progress = charges.map((charge) => ({ charge, ...chargeProgress(charge, now) }));
-    const report = buildFinancialReport(progress.map(({ charge, status, paidCents }) => ({
-      id: charge.id, memberId: charge.memberId, amountCents: charge.amountCents, status, paidCents,
-    })));
-    admin = {
-      memberCount: featured.memberCount,
-      pendingInvitations,
-      missingTransport,
-      expectedCents: report.expectedCents,
-      paidCents: report.paidCents,
-      outstandingCents: report.outstandingCents,
-      overdueCents: report.overdueCents,
-      openCharges: progress.filter(({ status }) => status === "PENDING" || status === "OVERDUE").length,
-    };
-  }
+  const admin = kind === "admin" ? await loadAdminSummary(featured.id, featured.memberCount, now) : null;
 
   let responsibility: Responsibility | null = null;
   if (kind === "responsible") {
