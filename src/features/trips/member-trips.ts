@@ -2,6 +2,7 @@ import { shellRole } from "@/features/shell/context";
 import { toDateInputValue } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
+import { tripPaletteSchema } from "./theme";
 import type { TripSummary } from "./trip-card";
 
 /** The user's trips, newest first, with the user's role in each, as the trip lists show them. */
@@ -29,5 +30,6 @@ export async function memberTrips(userId: string): Promise<TripSummary[]> {
     archivedAt: trip.archivedAt?.toISOString() ?? null,
     role: shellRole({ role, responsible: _count.titles > 0 }),
     memberCount: trip._count.memberships,
+    themePalette: tripPaletteSchema.safeParse(trip.themePalette).data ?? null,
   }));
 }
