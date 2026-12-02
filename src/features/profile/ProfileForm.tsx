@@ -9,13 +9,17 @@ import { LocationFields } from "./LocationFields";
 import { updateProfile } from "./profile";
 import { type ProfileDraft, profileSchema } from "./schema";
 
-export function ProfileForm({ initial }: { initial: ProfileDraft }) {
+export function ProfileForm({ initial, email }: {
+  initial: ProfileDraft;
+  /** The Google account's e-mail, shown and not editable. */
+  email: string;
+}) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
 
   return (
-    <form className="trip-form" onChange={() => setSaved(false)} onSubmit={(event) => {
+    <form className="trip-form account-form" onChange={() => setSaved(false)} onSubmit={(event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       const field = (name: keyof ProfileDraft) => String(form.get(name) ?? "");
@@ -40,9 +44,16 @@ export function ProfileForm({ initial }: { initial: ProfileDraft }) {
         <label htmlFor="profile-name">Nome *</label>
         <Input id="profile-name" name="name" defaultValue={initial.name} maxLength={100} required disabled={pending} />
       </div>
-      <LocationFields initial={initial} disabled={pending} />
+      <div className="form-field">
+        <label htmlFor="profile-email">E-mail da conta Google</label>
+        <Input id="profile-email" value={email} readOnly disabled aria-describedby="profile-email-hint" />
+        <small id="profile-email-hint" className="muted">Você entra com a conta Google deste e-mail.</small>
+      </div>
+      <div className="account-form__place">
+        <LocationFields initial={initial} disabled={pending} />
+      </div>
       <FormFeedback error={error} success={saved && "Perfil atualizado com sucesso."} />
-      <Button type="submit" disabled={pending}>{pending ? "Salvando..." : "Salvar perfil"}</Button>
+      <Button className="account-form__submit" type="submit" disabled={pending}>{pending ? "Salvando..." : "Salvar perfil"}</Button>
     </form>
   );
 }

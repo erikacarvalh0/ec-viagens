@@ -1,0 +1,127 @@
+// Profile and communication preferences (layouts 24 and 25), the gallery's empty state (33).
+
+.account-page,
+.gallery-empty {
+  display: grid;
+  gap: 24px;
+}
+
+.account-page .page-heading,
+.gallery-empty .page-heading {
+  margin-bottom: 0;
+}
+
+.account-page {
+  max-width: 780px;
+}
+
+.account-card {
+  gap: 20px;
+  padding: 24px;
+}
+
+.account-card h2 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 20px/28px var(--ec-font);
+}
+
+.account-card__title {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 15px/22px var(--ec-font);
+}
+
+.account-card__text {
+  margin: 0;
+  color: var(--ec-muted);
+  font: 400 14px/20px var(--ec-font);
+}
+
+.account-card__actions {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.account-card__actions .ec-button {
+  min-width: 280px;
+}
+
+.account-form {
+  display: grid;
+  gap: 20px;
+}
+
+.account-form .form-field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+// Estado and Cidade on one row, WhatsApp below.
+.account-form__place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 20px;
+}
+
+.account-form__place > .form-field:last-child {
+  grid-column: 1 / -1;
+}
+
+.account-form__submit {
+  justify-self: start;
+  min-width: 220px;
+}
+
+.consent-form {
+  display: grid;
+  gap: 24px;
+}
+
+.consent-form .account-card {
+  display: grid;
+}
+
+// The box on the right of the text, as in the layout.
+.consent-option.ec-checkbox {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.consent-option > span {
+  display: grid;
+  gap: 4px;
+}
+
+.consent-option__title {
+  color: var(--ec-text);
+  font: 600 15px/22px var(--ec-font);
+}
+
+.consent-option__text {
+  color: var(--ec-muted);
+  font: 400 14px/20px var(--ec-font);
+}
+
+.account-page__footer {
+  margin: 0;
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .account-form__place {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-form__submit,
+  .account-card__actions,
+  .account-card__actions .ec-button,
+  .account-card__actions form {
+    justify-self: stretch;
+    width: 100%;
+    min-width: 0;
+  }
+}

@@ -33,6 +33,10 @@ could not upload to a personal Drive anyway.
   account is configured, the Drive gallery replaces the S3 gallery
   (`PHOTOS_ENABLED`) for that trip. Unlinking only clears the field; nothing
   changes in Drive.
+- Without a linked folder and without the S3 gallery, the page shows layout
+  33's empty state ("A galeria ainda não tem uma pasta.") with the folder form
+  for admins, and a note that the photos stay in Drive, visible only to the
+  trip's members.
 
 Only scopes that need no Google security assessment are used: `drive.readonly`
 for a service account goes through no OAuth consent, and uploads will use
