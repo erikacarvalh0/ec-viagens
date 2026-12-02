@@ -42,15 +42,15 @@ test("the travel form validates each field on blur and fills in the origins", as
     await expect(page.getByRole("tooltip")).toHaveText("Deixe aqui o aeroporto ou a rodoviária da sua passagem de ida.");
 
     // "Outros" asks what the transport is.
-    await page.getByLabel("Meio de transporte até o local *").selectOption("Outros");
-    await page.getByLabel("Qual meio de transporte? *").focus();
+    await page.getByLabel("Modalidade *").selectOption("Outros");
+    await page.getByLabel("Qual modalidade? *").focus();
     await page.getByLabel("Origem da ida *").focus();
     await expect(page.getByText("Escreva qual é o meio de transporte.")).toBeVisible();
-    await page.getByLabel("Qual meio de transporte? *").fill("Bicicleta");
+    await page.getByLabel("Qual modalidade? *").fill("Bicicleta");
     await expect(page.getByText("Escreva qual é o meio de transporte.")).toHaveCount(0);
 
     // Saving with fields missing shows every message and saves nothing.
-    await page.getByRole("button", { name: "Salvar informações" }).click();
+    await page.getByRole("button", { name: "Salvar meu transporte" }).click();
     await expect(page.getByText("Informe a data de ida.")).toBeVisible();
     await expect(page.getByText("Escolha o período de volta.")).toBeVisible();
     expect(await db.travelInfo.count({ where: { member: { userId: user.id } } })).toBe(0);
@@ -64,7 +64,7 @@ test("the travel form validates each field on blur and fills in the origins", as
     await page.getByLabel("Data de volta *").fill("2027-01-15");
     await page.getByLabel("Período de volta *").selectOption("EVENING");
     await page.getByLabel("Origem da ida *").fill("Aeroporto de Viracopos");
-    await page.getByRole("button", { name: "Salvar informações" }).click();
+    await page.getByRole("button", { name: "Salvar meu transporte" }).click();
     await expect(page.getByText("Informações salvas!")).toBeVisible();
     await expect.poll(() => db.travelInfo.findFirst({
       where: { member: { userId: user.id } },
@@ -73,8 +73,8 @@ test("the travel form validates each field on blur and fills in the origins", as
 
     // A saved transport typed under "Outros" comes back there.
     await page.reload();
-    await expect(page.getByLabel("Meio de transporte até o local *")).toHaveValue("Outros");
-    await expect(page.getByLabel("Qual meio de transporte? *")).toHaveValue("Bicicleta");
+    await expect(page.getByLabel("Modalidade *")).toHaveValue("Outros");
+    await expect(page.getByLabel("Qual modalidade? *")).toHaveValue("Bicicleta");
   } finally {
     await db.trip.delete({ where: { id: trip.id } });
     await db.user.delete({ where: { id: user.id } });
@@ -82,40 +82,32 @@ test("the travel form validates each field on blur and fills in the origins", as
   }
 });
 
-test("offering a ride asks which legs, without an error before there is a chance to answer", async ({ page, context }) => {
+test("a ride is offered per leg, and offering on no leg is no offer", async ({ page, context }) => {
   const db = e2eDatabase();
   const user = await signInAs(context, db, "travel-offer", "Olga Oferece");
   const trip = await db.trip.create({ data: { name: "Ride offer E2E", slug: `ride-offer-e2e-${randomUUID()}` } });
+  const saved = () => db.travelInfo.findFirst({
+    where: { member: { userId: user.id } },
+    select: { offersRide: true, rideOutbound: true, rideReturn: true },
+  });
   try {
     // An admin, so the other fields may stay blank.
     await db.tripMember.create({ data: { tripId: trip.id, userId: user.id, role: "ADMIN" } });
     await page.goto(`/trips/${trip.slug}/travel`);
-    const legs = page.getByRole("group", { name: "Em quais trechos?" });
-    const error = page.getByText("Escolha pelo menos um trecho para oferecer carona.");
-    await expect(legs).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Sua ida" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Seu retorno" })).toBeVisible();
 
-    await page.getByLabel("Ofereço carona", { exact: true }).check();
-    await expect(legs.getByLabel("Na ida")).toBeVisible();
-    // Moving on from the checkbox is not an error yet.
-    await page.getByLabel("Quero compartilhar Uber").check();
-    await expect(error).toHaveCount(0);
-
-    // Saving without a leg is.
-    await page.getByRole("button", { name: "Salvar informações" }).click();
-    await expect(error).toBeVisible();
-    expect(await db.travelInfo.count({ where: { member: { userId: user.id } } })).toBe(0);
-
-    await legs.getByLabel("Na volta").check();
-    await expect(error).toHaveCount(0);
-    await page.getByRole("button", { name: "Salvar informações" }).click();
+    await page.getByLabel("Ofereço carona no retorno").check();
+    await page.getByRole("button", { name: "Salvar meu transporte" }).click();
     await expect(page.getByText("Informações salvas!")).toBeVisible();
-    await expect.poll(() => db.travelInfo.findFirst({
-      where: { member: { userId: user.id } },
-      select: { offersRide: true, rideOutbound: true, rideReturn: true },
-    })).toEqual({ offersRide: true, rideOutbound: false, rideReturn: true });
+    await expect.poll(saved).toEqual({ offersRide: true, rideOutbound: false, rideReturn: true });
 
-    await page.getByLabel("Ofereço carona", { exact: true }).uncheck();
-    await expect(legs).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByLabel("Ofereço carona no retorno")).toBeChecked();
+    await page.getByLabel("Ofereço carona no retorno").uncheck();
+    await page.getByRole("button", { name: "Salvar meu transporte" }).click();
+    await expect(page.getByText("Informações salvas!")).toBeVisible();
+    await expect.poll(saved).toEqual({ offersRide: false, rideOutbound: false, rideReturn: false });
   } finally {
     await db.trip.delete({ where: { id: trip.id } });
     await db.user.delete({ where: { id: user.id } });
@@ -148,27 +140,38 @@ test("ride lists show the person's own choices and, to admins, everyone's", asyn
     await db.tripMember.create({ data: { tripId: trip.id, userId: admin.id, role: "ADMIN" } });
 
     const page = await contexts[0].newPage();
-    await page.goto(`http://127.0.0.1:3100/trips/${trip.slug}/travel`);
-    const card = (title: string) => page.locator(".travel-groups .ec-card", { has: page.getByRole("heading", { name: title }) });
-    await expect(card("Oferecem carona")).toContainText("Dora Motorista");
-    await expect(card("Precisam de carona")).toContainText("Rita Carona (você)");
-    await expect(card("Interessadas em van")).not.toContainText("Dora Motorista");
+    const group = `http://127.0.0.1:3100/trips/${trip.slug}/travel/group`;
+    await page.goto(group);
+    await expect(page.getByRole("heading", { name: "Vamos organizar o caminho do grupo." })).toBeVisible();
+    const card = (p: typeof page, title: string) => p.locator(".travel-list", { has: p.getByRole("heading", { name: title }) });
+    await expect(card(page, "Oferecem carona")).toContainText("Dora Motorista");
+    await expect(card(page, "Oferecem carona")).toContainText("Somente ida");
+    await expect(card(page, "Precisam de carona")).toContainText("Rita Carona (você)");
+    await expect(card(page, "Interessados em van")).not.toContainText("Dora Motorista");
+    // The counts of offers show to everyone; lists she is not concerned by stay hidden.
+    await expect(page.locator(".ec-metric", { hasText: "Oferecem carona" })).toContainText("1 na ida · 0 no retorno");
+    await expect(page.locator(".ec-metric", { hasText: "Interesse em van" })).toContainText("Aparece para quem tem interesse em van");
 
     // Choosing Uber puts her in that list as soon as it is saved.
+    await page.getByRole("link", { name: "Meu transporte" }).click();
     await page.getByLabel("Quero compartilhar Uber").check();
-    await page.getByRole("button", { name: "Salvar informações" }).click();
+    await page.getByRole("button", { name: "Salvar meu transporte" }).click();
     await expect(page.getByText("Informações salvas!")).toBeVisible();
-    await expect(card("Compartilhar Uber")).toContainText("Rita Carona (você)");
+    await page.goto(group);
+    await expect(card(page, "Compartilhar Uber")).toContainText("Rita Carona (você)");
 
     const driverPage = await contexts[1].newPage();
-    await driverPage.goto(`http://127.0.0.1:3100/trips/${trip.slug}/travel`);
-    await expect(driverPage.locator(".travel-groups")).toContainText("Rita Carona");
+    await driverPage.goto(group);
+    await expect(card(driverPage, "Precisam de carona")).toContainText("Rita Carona");
 
     const adminPage = await contexts[2].newPage();
-    await adminPage.goto(`http://127.0.0.1:3100/trips/${trip.slug}/travel`);
-    await expect(adminPage.locator(".travel-groups .ec-card", { hasText: "Interessadas em van" })).toContainText("Dora Motorista");
-    await expect(adminPage.getByText("Rita Carona: Carro — precisa de carona, quer compartilhar Uber")).toBeVisible();
-    await expect(adminPage.getByText("Dora Motorista: Carro — oferece carona (ida), tem interesse em van")).toBeVisible();
+    await adminPage.goto(group);
+    await expect(card(adminPage, "Interessados em van")).toContainText("Dora Motorista");
+    await expect(card(adminPage, "Informações pendentes")).toContainText("Alice Admin");
+    const row = (name: string) => adminPage.locator(".ec-table tbody tr", { hasText: name });
+    await expect(row("Rita Carona")).toContainText("Carro");
+    await expect(row("Rita Carona")).toContainText("precisa de carona, quer compartilhar Uber");
+    await expect(row("Dora Motorista")).toContainText("oferece carona (ida), tem interesse em van");
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
     await db.trip.delete({ where: { id: trip.id } });

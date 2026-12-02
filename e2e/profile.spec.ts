@@ -127,7 +127,7 @@ test("the travel form saves the same state, city and WhatsApp fields", async ({ 
     await caretAtEnd(page.getByLabel("WhatsApp"));
     await page.keyboard.type("912345678");
 
-    await page.getByRole("button", { name: "Salvar informações" }).click();
+    await page.getByRole("button", { name: "Salvar meu transporte" }).click();
     await expect(page.getByText("Informações salvas!")).toBeVisible();
     await expect.poll(() => db.user.findUnique({
       where: { id: user.id },

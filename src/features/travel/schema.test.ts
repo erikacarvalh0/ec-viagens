@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adminTravelDetailsSchema, travelDetailsSchema, travelFormErrors } from "./schema";
+import { adminTravelDetailsSchema, travelDetailsSchema, travelFormErrors, travelValuesFromFormData } from "./schema";
 
 const valid = {
   city: "São Paulo",
@@ -99,6 +99,11 @@ describe("travel details validation", () => {
         returnAt: "2027-01-09",
       }).success,
     ).toBe(false);
+  });
+
+  it("reads a ride offered on either leg as a ride offer", () => {
+    expect(travelValuesFromFormData(formOf({ ...valid, rideReturn: true }))).toMatchObject({ offersRide: true, rideOutbound: false, rideReturn: true });
+    expect(travelValuesFromFormData(formOf(valid))).toMatchObject({ offersRide: false });
   });
 
   it("keeps ride and van interests independent", () => {
