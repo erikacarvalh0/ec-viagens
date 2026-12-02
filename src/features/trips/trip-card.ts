@@ -1,4 +1,6 @@
 import type { TripCardProps } from "@/design-system";
+import { tripThemeVariables } from "@/features/shell/theme";
+import type { TripPalette } from "./theme";
 import type { ShellRole } from "@/features/shell/context";
 
 import { formatTripDates, type Trip } from "./trip";
@@ -7,6 +9,7 @@ import { formatTripDates, type Trip } from "./trip";
 export type TripSummary = Trip & {
   role: ShellRole;
   memberCount: number;
+  themePalette?: TripPalette | null;
 };
 
 export const ROLE_LABEL: Record<ShellRole, string> = {
@@ -54,6 +57,7 @@ function archivedLabel(trip: Trip): string {
 export function tripCardProps(trip: TripSummary, { next, today }: { next: boolean; today: string }): TripCardProps {
   const archived = Boolean(trip.archivedAt);
   return {
+    style: tripThemeVariables(trip.themePalette),
     variant: archived ? "archived" : next ? "primary" : "secondary",
     role: archived ? "Arquivada" : ROLE_LABEL[trip.role],
     eyebrow: archived ? archivedLabel(trip) : next ? "SUA PRÓXIMA VIAGEM" : "EM PLANEJAMENTO",

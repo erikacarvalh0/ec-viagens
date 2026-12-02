@@ -1,9 +1,10 @@
 import { ArrowRight, CalendarDays, MapPin, Users } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type TripCardProps = {
   /** `primary` for the next trip, `secondary` for other active ones, `archived` for the history. */
+  style?: CSSProperties;
   variant?: "primary" | "secondary" | "archived";
   /** The user's role in the trip, shown as a badge. */
   role: string;
@@ -28,6 +29,7 @@ export type TripCardProps = {
  * Without `href` (on the trip's own page) it is a plain summary.
  */
 export function TripCard({
+  style,
   variant = "secondary",
   role,
   eyebrow,
@@ -42,7 +44,7 @@ export function TripCard({
 }: TripCardProps) {
   const Heading = `h${headingLevel}` as const;
   return (
-    <article className={`ec-trip-card ec-trip-card--${variant}`}>
+    <article className={`ec-trip-card ec-trip-card--${variant}`} style={style}>
       <div className="ec-trip-card__top">
         <span className="ec-trip-card__role">{role}</span>
         <span className="ec-trip-card__eyebrow">{eyebrow}</span>

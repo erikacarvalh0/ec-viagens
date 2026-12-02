@@ -6,6 +6,10 @@
 :root {
   /* Color */
   --ec-primary: #7254cf;
+  --ec-on-primary: #fff;
+  --ec-surface-tint: #fff;
+  --ec-accent: #7254cf;
+  --ec-primary-shadow: rgb(60 43 91 / 25%);
   --ec-primary-hover: #6143b9;
   --ec-primary-dark: #3c2b5b;
   --ec-background: #f7f8fa;
@@ -78,7 +82,7 @@
 
 .ec-button--primary {
   background: var(--ec-primary);
-  color: #fff;
+  color: var(--ec-on-primary);
 }
 
 .ec-button--primary:not(:disabled):hover {
@@ -130,7 +134,7 @@
 
 .ec-button--primary[aria-busy="true"]:disabled {
   background: var(--ec-primary);
-  color: #fff;
+  color: var(--ec-on-primary);
 }
 
 .ec-button--secondary[aria-busy="true"]:disabled {
@@ -355,7 +359,7 @@
   padding: 22px 24px 20px;
   border: 1px solid var(--ec-border);
   border-radius: var(--ec-radius-xl);
-  background: var(--ec-surface);
+  background: var(--ec-surface-tint);
   color: var(--ec-text);
 }
 
@@ -475,7 +479,7 @@
 
 .ec-trip-card--primary:hover {
   border-color: var(--ec-primary-dark);
-  box-shadow: 0 6px 18px rgb(60 43 91 / 25%);
+  box-shadow: 0 6px 18px var(--ec-primary-shadow);
 }
 
 .ec-trip-card--primary .ec-trip-card__eyebrow,
