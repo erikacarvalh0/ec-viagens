@@ -4,21 +4,25 @@ type BrandLogoProps = {
   variant?: "color" | "negative";
   compact?: boolean;
   className?: string;
+  decorative?: boolean;
+  size?: number;
 };
 
 export function BrandLogo({
   variant = "color",
   compact = false,
   className,
+  decorative = false,
+  size = 64,
 }: BrandLogoProps) {
   const suffix = variant === "negative" ? "neg" : "cor";
-  const width = compact ? 64 : variant === "negative" ? 226 : 228;
-  const height = compact ? 64 : 118;
+  const width = compact ? size : variant === "negative" ? 226 : 228;
+  const height = compact ? size : 118;
 
   return (
     <Image
       src={`/brand/${compact ? "icon" : "logotipo"}_${suffix}.svg`}
-      alt="vamos juntas"
+      alt={decorative ? "" : "vamos juntas"}
       width={width}
       height={height}
       className={className}
