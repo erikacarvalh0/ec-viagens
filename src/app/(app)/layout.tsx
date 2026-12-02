@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { galleryEnabled } from "@/features/photos/availability";
+import { tripPaletteSchema } from "@/features/trips/theme";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
@@ -14,7 +15,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
       where: { userId },
       select: {
         role: true,
-        trip: { select: { slug: true, name: true, archivedAt: true } },
+        trip: { select: { slug: true, name: true, archivedAt: true, themePalette: true } },
         _count: { select: { titles: true } },
       },
     }),
@@ -30,6 +31,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
         role,
         responsible: _count.titles > 0,
         archived: Boolean(trip.archivedAt),
+        themePalette: tripPaletteSchema.safeParse(trip.themePalette).data ?? null,
       }))}
     >
       {children}

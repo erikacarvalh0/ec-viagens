@@ -23,6 +23,8 @@ import { Badge, Select } from "@/design-system";
 import { logout } from "@/features/auth/actions";
 import { resolveShellContext, type NavId, type ShellRole, type ShellTrip } from "@/features/shell/context";
 
+import { tripThemeVariables } from "@/features/shell/theme";
+
 type AppShellProps = {
   userName: string;
   trips: ShellTrip[];
@@ -84,7 +86,7 @@ export function AppShell({ userName, trips, galleryEnabled, children }: AppShell
   );
 
   return (
-    <div className="shell">
+    <div className="shell" style={tripThemeVariables(trip?.themePalette)}>
       <aside className="sidebar" data-open={menuOpen || undefined}>
         <div className="sidebar__head">
           <Link href="/dashboard" className="brand">

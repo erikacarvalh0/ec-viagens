@@ -1,3 +1,4 @@
+import type { TripPalette } from "@/features/trips/theme";
 import type { MemberRole } from "@prisma/client";
 
 /** A trip of the signed-in user, as the app shell needs it. */
@@ -8,6 +9,7 @@ export type ShellTrip = {
   /** Holds a title (organization, van coordination): shown as "Responsável". */
   responsible: boolean;
   archived: boolean;
+  themePalette?: TripPalette | null;
 };
 
 export type ShellRole = "admin" | "responsible" | "participant";

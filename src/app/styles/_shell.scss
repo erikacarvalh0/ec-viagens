@@ -4,6 +4,7 @@
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
   min-height: 100vh;
+  background: var(--ec-background);
 }
 
 .sidebar {

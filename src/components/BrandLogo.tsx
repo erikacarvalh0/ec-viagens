@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ColorIcon, ColorWordmark, NegativeIcon, NegativeWordmark } from "./BrandArtwork";
 
 type BrandLogoProps = {
   variant?: "color" | "negative";
@@ -15,18 +15,20 @@ export function BrandLogo({
   decorative = false,
   size = 64,
 }: BrandLogoProps) {
-  const suffix = variant === "negative" ? "neg" : "cor";
+  const Artwork = compact
+    ? variant === "negative" ? NegativeIcon : ColorIcon
+    : variant === "negative" ? NegativeWordmark : ColorWordmark;
   const width = compact ? size : variant === "negative" ? 226 : 228;
   const height = compact ? size : 118;
 
   return (
-    <Image
-      src={`/brand/${compact ? "icon" : "logotipo"}_${suffix}.svg`}
-      alt={decorative ? "" : "vamos juntas"}
+    <Artwork
+      role={decorative ? undefined : "img"}
+      aria-hidden={decorative || undefined}
+      aria-label={decorative ? undefined : "vamos juntas"}
       width={width}
       height={height}
       className={className}
-      unoptimized
     />
   );
 }
