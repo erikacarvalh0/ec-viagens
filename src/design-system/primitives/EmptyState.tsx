@@ -1,5 +1,6 @@
-import { Heart } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { BrandLogo } from "@/components/BrandLogo";
 
 export type EmptyStateProps = {
   title: string;
@@ -15,7 +16,7 @@ export function EmptyState({ title, description, action, headingLevel = 2 }: Emp
   const Heading = `h${headingLevel}` as const;
   return (
     <section className="ec-empty-state">
-      <Heart aria-hidden="true" className="ec-empty-state__icon" size={20} strokeWidth={1.7} />
+      <BrandLogo compact decorative className="ec-empty-state__icon" size={20} />
       <Heading className="ec-empty-state__title">{title}</Heading>
       {description && <p className="ec-empty-state__description">{description}</p>}
       {action}
