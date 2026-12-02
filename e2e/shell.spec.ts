@@ -16,6 +16,12 @@ test("the menu leads to trip pickers, and inside a trip to that trip's pages, wi
     await expect(nav.getByRole("link", { name: "Visão geral" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByText("Meu espaço / Visão geral")).toBeVisible();
 
+    // The trip list shows the role held in each trip, and that they are independent.
+    await nav.getByRole("link", { name: "Viagens", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Suas próximas histórias." })).toBeVisible();
+    await expect(page.getByRole("article").filter({ hasText: "Shell Membro" }).getByText("Responsável")).toBeVisible();
+    await expect(page.getByText("Você administra Shell Admin e participa de Shell Membro. As permissões são independentes.")).toBeVisible();
+
     // Outside a trip, an area asks which trip.
     await nav.getByRole("link", { name: "Pagamentos" }).click();
     await expect(page.getByRole("heading", { name: "As contas, no contexto certo." })).toBeVisible();
@@ -61,7 +67,7 @@ test("on a phone the menu opens from the Menu button", async ({ page, context })
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await trips.click();
     await expect(page).toHaveURL("/trips");
-    await expect(page.getByRole("heading", { name: "Suas próximas histórias." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sua próxima história começa aqui." })).toBeVisible();
     await expect(trips).toBeHidden();
   } finally {
     await db.user.delete({ where: { id: user.id } });

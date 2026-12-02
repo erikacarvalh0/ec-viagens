@@ -9,11 +9,14 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await signInAs(context, db, "trip", "Trip Browser Test");
   await db.$disconnect();
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Nova viagem", exact: true }).click();
+  // A first trip starts from the empty state.
+  await expect(page.getByRole("heading", { name: "Sua próxima história começa aqui." })).toBeVisible();
+  await page.getByRole("button", { name: "Criar primeira viagem" }).click();
   await page.getByLabel("Nome da viagem *").fill(name);
+  await page.getByLabel("Endereço").fill("Estrada dos Ipês, 120");
   await page.getByRole("button", { name: "Criar viagem", exact: true }).click();
-  await page.getByRole("button", { name: `Ver detalhes de ${name}` }).click();
-  await page.getByRole("link", { name: "Visão geral da viagem" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("link", { name: `Ver viagem: ${name}` }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/trips\/viagem-e2e(-\d+)?\/overview$/);
   const oldOverview = page.url();
@@ -21,6 +24,8 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await expect(page).toHaveURL(oldOverview);
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Editar dados da viagem" }).click();
+  // The address given when creating the trip is kept.
+  await expect(page.getByLabel("Endereço")).toHaveValue("Estrada dos Ipês, 120");
   await page.getByLabel("Nome da viagem *").fill(edited);
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page).toHaveURL(/\/trips\/viagem-e2e-atualizada(-\d+)?\/edit\?salvo=1$/);
@@ -38,14 +43,17 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await expect(page.getByRole("heading", { name: edited, exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "Histórico de viagens" }).click();
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: `Ver histórico: ${edited}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nova viagem" })).toHaveCount(0);
   await page.goto(overview);
   await page.getByRole("button", { name: "Restaurar viagem" }).click();
   await expect(page.getByRole("button", { name: "Arquivar viagem", exact: true })).toBeVisible();
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
-  const search = page.getByRole("searchbox", { name: "Buscar viagens por nome ou destino" });
+  const search = page.getByRole("searchbox", { name: "Buscar viagens" });
   await search.fill("nome inexistente");
   await expect(page.getByRole("heading", { name: edited, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText("Nenhuma viagem encontrada para “nome inexistente”.");
   await search.fill(edited);
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
   await page.goto(overview);

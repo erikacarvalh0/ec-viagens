@@ -93,8 +93,7 @@
 .nav-item:focus-visible,
 .brand:focus-visible,
 .user-menu summary:focus-visible,
-.user-menu__panel :is(a, button):focus-visible,
-.trip-picker__footer a:focus-visible {
+.user-menu__panel :is(a, button):focus-visible {
   outline: 2px solid var(--ec-focus-color);
   outline-offset: 2px;
 }
@@ -253,78 +252,6 @@
 }
 
 // TripPicker: the area pages that ask which trip.
-.trip-picker__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: 16px;
-  margin: 0 0 20px;
-  padding: 0;
-  list-style: none;
-}
-
-.trip-picker__card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  height: 100%;
-}
-
-.trip-picker__card .ec-badge {
-  align-self: flex-start;
-}
-
-.trip-picker__card h2 {
-  margin: 4px 0 0;
-  color: var(--ec-text);
-  font: 600 25px/36px var(--ec-font);
-}
-
-.trip-picker__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0;
-  color: var(--ec-muted);
-  font: 400 12px/18px var(--ec-font);
-}
-
-.trip-picker__facts span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.trip-picker__facts svg {
-  color: var(--ec-primary);
-}
-
-.trip-picker__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid var(--ec-border);
-  color: var(--ec-muted);
-  font: 400 11px/16px var(--ec-font);
-}
-
-.trip-picker__footer a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--ec-text);
-  font: 600 12px/18px var(--ec-font);
-  text-decoration: none;
-}
-
-.trip-picker__footer a:hover {
-  color: var(--ec-primary);
-}
-
 @media (max-width: 1024px) {
   .topbar {
     padding: 0 24px;
