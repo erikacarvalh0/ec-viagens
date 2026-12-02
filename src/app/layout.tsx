@@ -11,7 +11,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "ec-viagens",
+  title: "vamos juntas",
   description: "Organize encontros, viagens e memórias.",
 };
 
