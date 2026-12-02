@@ -1,4 +1,4 @@
-// Payment pages and forms, plus the `.payment-plans` card grid the photo pages reuse.
+// Payment pages and forms.
 
 // Payments (layout 20/21), the report (22) and reminders (23).
 .payments-page {
@@ -140,23 +140,6 @@
   font-weight: 600;
 }
 
-.payment-plans {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-  margin-top: 24px;
-}
-
-.payment-plans h2 {
-  margin-top: 0;
-  font: 600 20px var(--ec-font);
-}
-
-.payment-plans strong {
-  color: var(--ec-primary);
-  font-size: 24px;
-}
-
 .charge-members {
   display: grid;
   gap: 0;
@@ -179,7 +162,7 @@
 
 .charge-members small {
   margin-left: 8px;
-  color: var(--app-muted);
+  color: var(--ec-muted);
 }
 
 .charge-reminders {

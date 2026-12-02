@@ -191,7 +191,7 @@
   border: 1px solid var(--ec-border);
   border-radius: var(--ec-radius-lg);
   background: var(--ec-surface);
-  box-shadow: 0 12px 32px rgb(48 40 62 / 12%);
+  box-shadow: var(--ec-shadow-popover);
 }
 
 .user-menu__panel :is(a, button) {
@@ -265,6 +265,8 @@
 @media (max-width: 767px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+    // The menu bar keeps its height; a short page leaves the spare room to the content.
+    grid-template-rows: auto 1fr;
   }
 
   .sidebar {

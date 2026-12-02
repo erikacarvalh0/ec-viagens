@@ -1,22 +1,13 @@
 // Design tokens, element defaults and typography shared by every screen.
 
-// Older names for the design-system tokens, still used by the partials.
-:root {
-  --app-bg: var(--ec-background);
-  --app-ink: var(--ec-text);
-  --app-muted: var(--ec-muted);
-  --app-line: var(--ec-border);
-  --app-danger: var(--ec-error);
-}
-
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--app-bg);
-  color: var(--app-ink);
+  background: var(--ec-background);
+  color: var(--ec-text);
   font: 400 14px/20px var(--ec-font);
 }
 
@@ -39,7 +30,7 @@ button {
 }
 
 .muted {
-  color: var(--app-muted);
+  color: var(--ec-muted);
   font-size: 13px;
 }
 
@@ -55,7 +46,7 @@ button {
 
 // FieldError: a field's validation message, under the field.
 .field-error {
-  color: var(--app-danger);
+  color: var(--ec-error);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -79,7 +70,7 @@ button {
   background: var(--ec-surface);
   border: 1px solid var(--ec-border);
   border-radius: 8px;
-  box-shadow: 0 12px 32px rgb(41 38 53 / 12%);
+  box-shadow: var(--ec-shadow-popover);
 }
 
 .city-field__list li {
@@ -91,7 +82,7 @@ button {
 
 .city-field__empty {
   padding: 10px 12px;
-  color: var(--app-muted);
+  color: var(--ec-muted);
   font-size: 14px;
 }
 
@@ -133,7 +124,7 @@ button {
 }
 
 .ec-select[aria-invalid="true"] {
-  border-color: var(--app-danger);
+  border-color: var(--ec-error);
 }
 
 // A label with an InfoTip beside it; the tip opens over the field below.
@@ -167,12 +158,12 @@ button {
   max-width: 320px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: var(--app-ink);
-  color: #fff;
+  background: var(--ec-text);
+  color: var(--ec-surface);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.45;
-  box-shadow: 0 12px 32px rgb(41 38 53 / 18%);
+  box-shadow: var(--ec-shadow-popover);
 }
 
 .info-tip__bubble[hidden] {

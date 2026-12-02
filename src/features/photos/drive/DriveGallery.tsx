@@ -1,6 +1,5 @@
-import Link from "next/link";
 
-import { Card } from "@/design-system";
+import { EmptyState, LinkButton, Notice } from "@/design-system";
 import { logUnexpectedError } from "@/lib/errors";
 
 import { DriveFolderForm, DriveShareSteps } from "./DriveFolderForm";
@@ -47,62 +46,70 @@ export async function DriveGallery({
   if (loaded.status === "no-access") {
     return (
       <>
-        <p>
+        <Notice tone="warning" title="A galeria está indisponível">
           {isAdmin
             ? "O app perdeu o acesso à pasta do Drive. Compartilhe a pasta de novo seguindo os passos abaixo, ou desvincule e vincule outra."
             : "As fotos desta viagem estão indisponíveis no momento. Avise uma administradora."}
-        </p>
+        </Notice>
         {isAdmin && <DriveShareSteps serviceAccountEmail={serviceAccountEmail()} />}
         {unlink}
       </>
     );
   }
   if (loaded.status === "unavailable") {
-    return <p>Não foi possível carregar as fotos do Google Drive agora. Tente novamente em alguns minutos.</p>;
+    return (
+      <Notice tone="warning" title="Não foi possível carregar as fotos">
+        O Google Drive não respondeu agora. Tente novamente em alguns minutos.
+      </Notice>
+    );
   }
 
   const { folder, photos, nextPageToken } = loaded;
   const gallery = `/trips/${tripSlug}/photos`;
   return (
     <>
-      <p>
-        As fotos vêm da pasta <strong>{folder.name}</strong> do Google Drive e aparecem aqui só para as participantes
-        desta viagem. Para adicionar fotos, envie pela{" "}
-        <a href={driveFolderUrl(folder.id)} target="_blank" rel="noopener noreferrer">pasta no Drive</a>.
-      </p>
+      <Notice title={`Pasta “${folder.name}” no Google Drive`}>
+        As fotos aparecem aqui só para as participantes desta viagem. Para adicionar fotos, envie pela{" "}
+        <a className="ec-link" href={driveFolderUrl(folder.id)} target="_blank" rel="noopener noreferrer">pasta no Drive</a>.
+      </Notice>
       {unlink}
-      <section className="payment-plans">
-        {photos.map((photo) => (
-          <Card key={photo.id} padding="md">
-            {/* The image URL is authenticated and private, not an external CDN. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/api/trips/${tripId}/drive-photos/${photo.id}`}
-              alt={photo.caption || "Foto da viagem"}
-              loading="lazy"
-              width={360}
-              height={360}
-              className="photo-image"
-            />
-            <p>
-              <a href={`/api/trips/${tripId}/drive-photos/${photo.id}?size=large`} target="_blank" rel="noopener noreferrer">
-                Ver foto maior
-              </a>
-            </p>
-            <p><a href={driveFileUrl(photo.id)} target="_blank" rel="noopener noreferrer">Abrir no Drive</a></p>
-            {photo.caption && <p>{photo.caption}</p>}
-            <p>
-              {photo.ownerName ? `Enviada por ${photo.ownerName} em ` : "Enviada em "}
-              {photo.createdAt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
-            </p>
-          </Card>
-        ))}
-        {!photos.length && <p>Nenhuma foto na pasta ainda.</p>}
-        {nextPageToken && (
-          <Link href={`${gallery}?page=${encodeURIComponent(nextPageToken)}`}>Ver mais fotos →</Link>
-        )}
-        {pageToken && <Link href={gallery}>Voltar às fotos recentes</Link>}
-      </section>
+      {photos.length ? (
+        <ul className="photo-grid" aria-label="Fotos da viagem">
+          {photos.map((photo) => (
+            <li key={photo.id} className="photo-card">
+              {/* The image URL is authenticated and private, not an external CDN. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/trips/${tripId}/drive-photos/${photo.id}`}
+                alt={photo.caption || "Foto da viagem"}
+                loading="lazy"
+                width={360}
+                height={360}
+                className="photo-image"
+              />
+              <div className="photo-card__body">
+                {photo.caption && <p className="photo-card__caption">{photo.caption}</p>}
+                <p className="photo-card__meta">
+                  {photo.ownerName ? `Enviada por ${photo.ownerName} em ` : "Enviada em "}
+                  {photo.createdAt.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+                </p>
+                <p className="photo-card__links">
+                  <a className="ec-link" href={`/api/trips/${tripId}/drive-photos/${photo.id}?size=large`} target="_blank" rel="noopener noreferrer">
+                    Ver foto maior
+                  </a>
+                  <a className="ec-link" href={driveFileUrl(photo.id)} target="_blank" rel="noopener noreferrer">Abrir no Drive</a>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : <EmptyState title="Nenhuma foto na pasta ainda." description="As fotos enviadas para a pasta do Drive aparecem aqui." />}
+      {(nextPageToken || pageToken) && (
+        <nav className="photos-page__pages" aria-label="Páginas da galeria">
+          {pageToken && <LinkButton variant="ghost" href={gallery}>Voltar às fotos recentes</LinkButton>}
+          {nextPageToken && <LinkButton variant="secondary" href={`${gallery}?page=${encodeURIComponent(nextPageToken)}`}>Ver mais fotos</LinkButton>}
+        </nav>
+      )}
     </>
   );
 }

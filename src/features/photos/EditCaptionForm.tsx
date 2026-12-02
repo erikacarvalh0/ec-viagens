@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
-import { Button } from "@/design-system";
+import { Button, Input } from "@/design-system";
 
 import { updatePhotoCaption } from "./captions";
 
@@ -22,13 +22,13 @@ export function EditCaptionForm({
   const [message, setMessage] = useState("");
 
   return (
-    <div>
+    <div className="photo-caption">
       {!editing ? (
-        <Button type="button" variant="ghost" onClick={() => setEditing(true)}>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(true)}>
           Editar legenda
         </Button>
       ) : (
-        <form onSubmit={(event) => {
+        <form className="photo-caption__form" onSubmit={(event) => {
           event.preventDefault();
           startTransition(async () => {
             const result = await updatePhotoCaption(tripId, photoId, caption);
@@ -36,25 +36,28 @@ export function EditCaptionForm({
             if (result.success) setEditing(false);
           });
         }}>
-          <label>
-            Legenda
-            <input
+          <div className="form-field">
+            <label htmlFor={`caption-${photoId}`}>Legenda</label>
+            <Input
+              id={`caption-${photoId}`}
               type="text"
               value={caption}
               maxLength={200}
               onChange={(event) => setCaption(event.target.value)}
             />
-          </label>
-          <Button type="submit" disabled={pending}>
+          </div>
+          <div className="photo-caption__actions">
+          <Button type="submit" size="sm" disabled={pending}>
             {pending ? "Salvando..." : "Salvar legenda"}
           </Button>
-          <Button type="button" variant="ghost" disabled={pending} onClick={() => {
+          <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => {
             setCaption(initialCaption);
             setEditing(false);
             setMessage("");
           }}>
             Cancelar
           </Button>
+          </div>
         </form>
       )}
       <FormFeedback success={message} />

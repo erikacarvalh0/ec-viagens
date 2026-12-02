@@ -1,8 +1,138 @@
-// Photo gallery.
+// Photo gallery: the app's own uploads or a linked Drive folder.
+
+.photos-page {
+  display: grid;
+  gap: 24px;
+}
+
+.photos-page .page-heading {
+  margin-bottom: 0;
+}
+
+.photos-page__tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.photo-form h2 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 17px/24px var(--ec-font);
+}
+
+.photo-form .form-field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.photo-form__file {
+  font: 400 13px/20px var(--ec-font);
+}
+
+.photo-form__file::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--ec-radius-md);
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+  font: 600 13px/20px var(--ec-font);
+  cursor: pointer;
+}
+
+.photo-form__actions,
+.photos-page__pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-surface);
+}
+
+.photo-card .photo-image {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.photo-card__body {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+
+.photo-card__body p {
+  margin: 0;
+}
+
+.photo-card__caption {
+  color: var(--ec-text);
+  font: 600 14px/20px var(--ec-font);
+}
+
+.photo-card__meta {
+  color: var(--ec-muted);
+  font-size: 12px;
+}
+
+.photo-card__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font: 600 13px/20px var(--ec-font);
+}
+
+.photo-card__manage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+// While the caption is being edited, its form takes the whole row.
+.photo-caption:has(form) {
+  flex-basis: 100%;
+}
+
+.photo-caption__form {
+  display: grid;
+  gap: 8px;
+}
+
+.photo-caption__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
 .photo-image {
+  display: block;
   max-width: 100%;
   height: auto;
+}
+
+@media (max-width: 767px) {
+  .photos-page__tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 // How to share a Drive folder with the app.

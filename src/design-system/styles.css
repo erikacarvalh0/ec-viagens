@@ -28,6 +28,8 @@
   --ec-inverse-border: #66517c;
 
   /* Shape */
+  /* Menus, suggestion lists and tooltips that float over the page. */
+  --ec-shadow-popover: 0 12px 32px rgb(48 40 62 / 12%);
   --ec-radius-xs: 4px;
   --ec-radius-sm: 6px;
   --ec-radius-md: 8px;
@@ -765,6 +767,11 @@ html:has(.ec-dialog[open]) {
     overflow-x: auto;
     scrollbar-width: none;
   }
+}
+
+/* A button in a table cell keeps its label on one line. */
+.ec-table .ec-button {
+  white-space: nowrap;
 }
 
 /* Visible to screen readers only. */
