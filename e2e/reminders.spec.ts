@@ -38,7 +38,7 @@ test("reminders wait for consent, and admins learn when a participant withdraws 
     // LB-07: she withdraws consent; the reminder is cancelled and the admin is told.
     const guest = await guestContext.newPage();
     await guest.goto("http://127.0.0.1:3100/settings/notifications");
-    await guest.getByLabel("Autorizo receber lembretes de pagamento desta aplicação por e-mail.").uncheck();
+    await guest.getByLabel("Autorizo lembretes de pagamento por e-mail").uncheck();
     await guest.getByRole("button", { name: "Salvar preferência" }).click();
     await expect(guest.getByText("Preferência atualizada.")).toBeVisible();
     await expect.poll(() => db.notification.findFirst({ where: { referenceId: carlaCharge.id }, select: { status: true } }))

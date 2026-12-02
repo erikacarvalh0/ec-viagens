@@ -1,8 +1,10 @@
 # Member profile
 
 Authenticated members can edit their own name, city, state and
-WhatsApp number at `/settings/profile`. Email is displayed but is
-not editable in this flow. The server action always derives the user
+WhatsApp number at `/settings/profile` (layout 24). The Google account's
+e-mail shows in a disabled field and is not editable in this flow. A second
+card links to the communication preferences (layout 25, e-mail reminders
+only) and signs out. The server action always derives the user
 ID from the authenticated session, not from client input.
 
 The state is chosen from a list, then the city by searching that state's

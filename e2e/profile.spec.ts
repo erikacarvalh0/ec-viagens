@@ -14,6 +14,11 @@ test("the profile picks the state, then searches its cities", async ({ page, con
   const user = await signInAs(context, db, "profile");
   try {
     await page.goto("/settings/profile");
+    // The Google account's e-mail shows and cannot be edited; the account card links on.
+    await expect(page.getByLabel("E-mail da conta Google")).toHaveValue(user.email);
+    await expect(page.getByLabel("E-mail da conta Google")).toBeDisabled();
+    await expect(page.getByRole("link", { name: "Preferências de comunicação" })).toHaveAttribute("href", "/settings/notifications");
+    await expect(page.getByRole("button", { name: "Sair da conta" })).toBeVisible();
     const state = page.getByLabel("Estado");
     const city = page.getByRole("combobox", { name: "Cidade" });
     const whatsapp = page.getByLabel("WhatsApp");

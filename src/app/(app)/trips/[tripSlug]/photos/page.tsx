@@ -3,7 +3,7 @@ import { driveGalleryEnabled, galleryEnabled, photosEnabled } from "@/features/p
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Button, Card } from "@/design-system";
+import { Button, Card, EmptyState, Notice } from "@/design-system";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { PhotoUploadForm } from "@/features/photos/PhotoUploadForm";
 import { DriveFolderForm } from "@/features/photos/drive/DriveFolderForm";
@@ -49,10 +49,20 @@ export default async function TripPhotosPage({
   }
 
   if (!photosEnabled()) {
+    // Layout 33, as the state before a Drive folder is linked.
     return (
-      <main className="members-page">
+      <main className="members-page gallery-empty">
         {header}
-        {linkFolder || <p>Esta viagem ainda não tem uma pasta de fotos. Uma administradora pode vincular uma pasta do Google Drive.</p>}
+        <EmptyState
+          title="A galeria ainda não tem uma pasta."
+          description={isAdmin
+            ? "Vincule uma pasta do Google Drive abaixo para o grupo ver e baixar as fotos."
+            : "Uma administradora pode vincular uma pasta do Google Drive para o grupo ver as fotos."}
+        />
+        {linkFolder}
+        <Notice title="As fotos ficam no Google Drive">
+          A pasta é vinculada por uma administradora e as fotos aparecem somente para quem participa desta viagem.
+        </Notice>
       </main>
     );
   }
