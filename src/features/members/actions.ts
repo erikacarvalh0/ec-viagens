@@ -9,6 +9,7 @@ import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { ArchivedTripError } from "./errors";
+import { parseInvitationOptions } from "./invitation-options";
 import { acceptInvitation, createInvitation } from "./invitations";
 import { changeMemberRole } from "./permissions";
 
@@ -17,6 +18,7 @@ export type MemberActionState = ActionState & { invitationUrl?: string };
 export async function generateInvitation(
   tripId: string,
   _previous: MemberActionState,
+  data: FormData = new FormData(),
 ): Promise<MemberActionState> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
 
@@ -24,11 +26,14 @@ export async function generateInvitation(
     return { error: "Configure NEXT_PUBLIC_APP_URL para compartilhar convites." };
   }
 
+  let options;
+  try { options = parseInvitationOptions(data); } catch { return { error: "Informe uma data de expiração e um limite de utilizações válidos." }; }
   try {
-    const token = await createInvitation(tripId);
+    const token = await createInvitation(tripId, options);
     const invitationUrl = new URL(`/invite/${token}`, baseUrl).toString();
     revalidatePath("/trips/[tripSlug]/members", "page");
 
+    revalidatePath("/trips/[tripSlug]/members/invitations", "page");
     return { error: "", invitationUrl };
   } catch (error) {
     logUnexpectedError("members.generateInvitation", error);
