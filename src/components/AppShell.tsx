@@ -15,11 +15,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { BrandLogo } from "@/components/BrandLogo";
-import { Badge } from "@/design-system";
+import { Badge, Select } from "@/design-system";
 import { logout } from "@/features/auth/actions";
 import { resolveShellContext, type NavId, type ShellRole, type ShellTrip } from "@/features/shell/context";
 
@@ -53,6 +53,7 @@ const ROLE_NOTE: Record<ShellRole | "space", [string, string]> = {
  */
 export function AppShell({ userName, trips, galleryEnabled, children }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { trip, active, crumbs } = resolveShellContext(pathname, trips);
   const [menuOpen, setMenuOpen] = useState(false);
   const role = trip?.shellRole;
@@ -72,6 +73,7 @@ export function AppShell({ userName, trips, galleryEnabled, children }: AppShell
       ? [{ id: "gallery", label: "Galeria", href: base ? `${base}/photos` : "/gallery", icon: Camera } as NavItem]
       : []),
   ];
+  const selectableTrips = trips.filter((item) => !item.archived || item.slug === trip?.slug);
   const [noteTitle, noteText] = ROLE_NOTE[role ?? "space"];
 
   const link = ({ id, label, href, icon: Icon }: NavItem) => (
@@ -102,8 +104,25 @@ export function AppShell({ userName, trips, galleryEnabled, children }: AppShell
 
         <div className="sidebar__menu" id="sidebar-menu">
           <nav aria-label="Navegação principal" className="sidebar__nav">
-            <p className="sidebar__label">SEU ESPAÇO</p>
-            {main.map(link)}
+            {main.slice(0, 2).map(link)}
+            <div className="sidebar__trip-selector">
+              <label className="sidebar__label" htmlFor="sidebar-trip">Viagem atual</label>
+              <Select
+                id="sidebar-trip"
+                value={trip?.slug ?? ""}
+                onChange={(event) => {
+                  const slug = event.target.value;
+                  router.push(slug ? `/trips/${encodeURIComponent(slug)}/overview` : "/dashboard");
+                  setMenuOpen(false);
+                }}
+              >
+                <option value="">Selecione...</option>
+                {selectableTrips.map((item) => (
+                  <option key={item.slug} value={item.slug}>{item.name}</option>
+                ))}
+              </Select>
+            </div>
+            {main.slice(2).map(link)}
             <div className="sidebar__history">
               {link({ id: "history", label: "Histórico de viagens", href: "/history", icon: History })}
             </div>
