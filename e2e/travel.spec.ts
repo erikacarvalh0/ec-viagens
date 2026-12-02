@@ -19,10 +19,13 @@ test("the travel form validates each field on blur and fills in the origins", as
     await expect(page.getByLabel("Origem da volta *")).toHaveValue("Ibiúna");
     await expect(page.getByLabel("Origem da ida *")).toHaveValue("");
 
-    // Leaving a required field empty shows its message right away.
-    await page.getByLabel("Estado *").focus();
-    await page.getByLabel("WhatsApp *").focus();
-    await expect(page.getByText("Escolha o estado.")).toBeVisible();
+    // Leaving a required field empty shows its message right away. Retried
+    // until the page is hydrated: before that, nothing listens for the blur.
+    await expect(async () => {
+      await page.getByLabel("Estado *").focus();
+      await page.getByLabel("WhatsApp *").focus();
+      await expect(page.getByText("Escolha o estado.")).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await page.getByLabel("Data de ida *").focus();
     await expect(page.getByText("Informe o WhatsApp com DDD.")).toBeVisible();
 
