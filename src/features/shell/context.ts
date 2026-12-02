@@ -32,6 +32,7 @@ const tripPages: Array<[RegExp, NavId, string]> = [
   [/^\/overview$/, "trips", "Resumo da viagem"],
   [/^\/edit$/, "trips", "Editar viagem"],
   [/^\/members$/, "participants", "Participantes"],
+  [/^\/members\/invitations$/, "participants", "Convites"],
   [/^\/travel$/, "transport", "Transporte"],
   [/^\/payments$/, "payments", "Pagamentos"],
   [/^\/payments\/report$/, "payments", "Relatório financeiro"],

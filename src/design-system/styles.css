@@ -526,6 +526,8 @@
 
 /* Dialog: a 14px-radius panel over a darkened page. */
 .ec-dialog {
+  /* Opened from a table cell or a centered block, it keeps its own alignment. */
+  text-align: start;
   width: min(100% - 32px, 640px);
   max-height: calc(100% - 32px);
   padding: 0;
@@ -719,4 +721,142 @@ html:has(.ec-dialog[open]) {
 .ec-attention__empty {
   font-size: 13px;
   line-height: 20px;
+}
+
+/* Visible to screen readers only. */
+.ec-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* EC/TableHeader + EC/TableRow: rows 62px tall, a 12px-radius frame. */
+.ec-table-frame {
+  overflow: hidden;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-surface);
+}
+
+.ec-table {
+  width: 100%;
+  border-collapse: collapse;
+  /* Columns share the width evenly, whatever each row holds. */
+  table-layout: fixed;
+}
+
+.ec-table th {
+  height: 33px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ec-border);
+  background: var(--ec-background);
+  color: var(--ec-muted);
+  font: 600 10px/16px var(--ec-font);
+  text-align: start;
+}
+
+.ec-table--headless thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.ec-table td {
+  overflow-wrap: anywhere;
+  height: 62px;
+  padding: 8px 16px;
+  color: var(--ec-text);
+  font: 400 13px/20px var(--ec-font);
+}
+
+.ec-table tbody tr + tr td {
+  border-top: 1px solid var(--ec-border);
+}
+
+.ec-table .ec-table__cell--end {
+  text-align: end;
+}
+
+.ec-table td.ec-table__cell--strong {
+  font-weight: 600;
+}
+
+.ec-table td.ec-table__cell--muted {
+  color: var(--ec-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  .ec-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .ec-table,
+  .ec-table tbody,
+  .ec-table tr,
+  .ec-table td {
+    display: block;
+  }
+
+  .ec-table tr {
+    padding: 12px 16px;
+  }
+
+  .ec-table tbody tr + tr {
+    border-top: 1px solid var(--ec-border);
+  }
+
+  .ec-table td,
+  .ec-table tbody tr + tr td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    height: auto;
+    padding: 4px 0;
+    border: 0;
+    text-align: end;
+  }
+
+  .ec-table td::before {
+    content: attr(data-label);
+    color: var(--ec-muted);
+    font: 400 12px/20px var(--ec-font);
+    text-align: start;
+  }
+
+  .ec-table td.ec-table__cell--strong {
+    display: block;
+    text-align: start;
+  }
+
+  .ec-table td.ec-table__cell--strong::before {
+    content: none;
+  }
+}
+
+/* A dialog's buttons: Cancelar first, the main action next. */
+.ec-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.ec-dialog__actions > .ec-button {
+  min-width: 160px;
+}
+
+@media (max-width: 767px) {
+  .ec-dialog__actions {
+    flex-direction: column;
+  }
 }

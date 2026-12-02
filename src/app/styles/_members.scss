@@ -1,116 +1,117 @@
-// Participants page: invitations, member list, roles and responsibilities.
+// Participants (layouts 12, 13), invitations (14) and the access dialog (15).
 
-.member-invitation {
-  margin: 28px 0;
-}
-
-.member-invitation p {
-  color: var(--app-muted);
-  font-size: 13px;
-}
-
-.member-invitation__link {
+.group-page {
   display: grid;
-  gap: 10px;
-  margin-top: 18px;
-  overflow-wrap: anywhere;
+  gap: 24px;
 }
 
-.member-invitation__link a {
-  color: var(--ec-primary);
-  font-size: 13px;
+.group-page .page-heading {
+  margin-bottom: 0;
 }
 
-
-.member-list {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.member-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.group-page__list {
+  display: grid;
   gap: 16px;
-  padding: 17px 0;
-  border-bottom: 1px solid var(--app-line);
 }
 
-.member-list li > div {
-  display: grid;
-  gap: 5px;
-}
-
-.member-list small,
-.member-list span {
-  color: var(--app-muted);
-  font-size: 12px;
-}
-
-.member-role-form {
-  display: grid;
-  gap: 5px;
-}
-
-.member-role-form small,
-.member-invitation [role="alert"] {
-  color: var(--app-danger);
-}
-
-.member-role-form small.muted {
-  max-width: 240px;
-  color: var(--app-muted);
-}
-
-// A pending invitation's link, opened to copy again.
-.invitation-copy summary {
-  color: var(--ec-primary);
+// "Gerenciar acesso": a link-looking button inside a table row.
+.member-access__open {
+  padding: 0;
+  border: 0;
+  background: none;
   font-size: 13px;
+  line-height: 20px;
   cursor: pointer;
 }
 
-@media (max-width: 650px) {
-  .member-list li {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+.member-access__open:focus-visible {
+  outline: 2px solid var(--ec-focus-color);
+  outline-offset: 2px;
 }
 
-.member-admin-controls {
+.member-access {
   display: grid;
-  gap: 12px;
-  width: min(100%, 350px);
+  gap: 20px;
 }
 
-.responsibilities {
-  display: grid;
-  gap: 12px;
-}
-
-.responsibilities__form,
-.responsibilities__form label {
+.member-access__field {
   display: grid;
   gap: 8px;
 }
 
-.responsibilities__form label {
-  font-size: 12px;
+.member-access__field label {
+  color: var(--ec-text);
+  font: 500 12px/18px var(--ec-font);
 }
 
-.responsibilities__assigned,
-.responsibilities__public {
+.member-access__field small {
+  color: var(--ec-muted);
+  font: 400 11px/16px var(--ec-font);
+}
+
+.invitation-board {
   display: grid;
-  gap: 5px;
-  padding: 10px 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
 }
 
-.responsibilities__assigned {
-  border-top: 1px solid var(--app-line);
+.invitation-board__card {
+  gap: 20px;
 }
 
-.responsibilities__assigned p {
-  margin: 4px 0;
-  color: var(--app-muted);
-  font-size: 12px;
+.invitation-board__card h2,
+.invitation-board__title {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 20px/28px var(--ec-font);
+}
+
+.invitation-board__card p {
+  margin: 0;
+}
+
+.invitation-board__muted {
+  color: var(--ec-muted);
+  font: 400 13px/20px var(--ec-font);
+}
+
+.invitation-board__generate {
+  width: 100%;
+}
+
+.invitation-board__list {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.invitation-board__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.invitation-share {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1024px) {
+  .invitation-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.group-page__functions,
+.group-page__functions > span {
+  display: grid;
+  gap: 2px;
+}
+
+.group-page__functions small {
+  color: var(--ec-muted);
+  font: 400 11px/16px var(--ec-font);
 }

@@ -57,10 +57,18 @@ Import them from `@/design-system`.
 - **Dialog** — a modal on the native `<dialog>`, controlled by `open` and
   `onClose`. The browser keeps focus inside and returns it to what opened
   it; Esc and a click on the backdrop call `onClose`; the page behind it
-  doesn't scroll. `title` names it; `description` is optional.
+  doesn't scroll. `title` names it; `description` is optional. Its buttons
+  go in `.ec-dialog__actions`: Cancelar first, the main action next.
+
+- **Table** — EC/TableHeader + EC/TableRow: a native table with a
+  screen-reader `caption`, `columns` (`align: "end"`, `strong`, `muted`)
+  and `rows`. `hideHeader` keeps the header for screen readers only
+  (EC/ParticipantRow). Below 768px each row becomes a card, each cell
+  labeled with its column.
 
 A raw `<button>` is only allowed when the element is deliberately not a
-design-system button and has its own class: the sidebar controls
+design-system button and has its own class: "Gerenciar acesso" in the
+participants table (`.member-access__open`, a link-looking button), the sidebar controls
 (`AppShell`, which also has the account menu's "Sair" and the phone
 "Menu" toggle) and the Google-branded sign-in button (`.auth-google__button`).
 
