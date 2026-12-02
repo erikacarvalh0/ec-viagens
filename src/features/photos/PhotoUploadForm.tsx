@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
-import { Button } from "@/design-system";
+import { Button, Input } from "@/design-system";
 
 import { validateSelectedPhoto } from "./upload-client";
 
@@ -28,7 +28,7 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
   }, [selectedFile]);
 
   return (
-    <form ref={formRef} onSubmit={(event) => {
+    <form ref={formRef} className="ec-panel photo-form" aria-labelledby="photo-upload-title" onSubmit={(event) => {
       event.preventDefault();
       const error = validateSelectedPhoto(selectedFile);
       if (error) {
@@ -53,9 +53,12 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
         }
       });
     }}>
-      <label>
-        Foto (JPEG ou PNG, até 5 MB)
+      <h2 id="photo-upload-title">Adicionar foto</h2>
+      <div className="form-field">
+        <label htmlFor="photo-file">Foto (JPEG ou PNG, até 5 MB)</label>
         <input
+          id="photo-file"
+          className="photo-form__file"
           type="file"
           name="photo"
           accept="image/jpeg,image/png"
@@ -69,7 +72,7 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
             setMessage("");
           }}
         />
-      </label>
+      </div>
       {previewUrl && (
         // The blob URL is local to the user's browser and never publicly exposed.
         // eslint-disable-next-line @next/next/no-img-element
@@ -81,10 +84,10 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
         />
       )}
       <FormFeedback error={selectionError} />
-      <label>
-        Legenda (opcional)
-        <input type="text" name="caption" maxLength={200} disabled={pending} />
-      </label>
+      <div className="form-field">
+        <label htmlFor="photo-caption">Legenda (opcional)</label>
+        <Input id="photo-caption" type="text" name="caption" maxLength={200} disabled={pending} />
+      </div>
       <Button type="submit" disabled={pending || !selectedFile || Boolean(selectionError)}>
         {pending ? "Enviando..." : "Adicionar foto"}
       </Button>

@@ -16,8 +16,9 @@ gallery unavailable), the app's current behavior stays.
 
 ## Tokens
 
-`styles.css` defines every color, radius and the font as `--ec-*` custom
-properties. Use them instead of literal values. The root layout loads Inter
+`styles.css` defines every color, radius, the popover shadow
+(`--ec-shadow-popover`) and the font as `--ec-*` custom properties. Use them
+instead of literal values; the app's partials have no token names of their own. The root layout loads Inter
 with `next/font` into `--ec-font-inter`.
 
 ## Components

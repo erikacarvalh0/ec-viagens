@@ -1,9 +1,8 @@
 import { PageHeading } from "@/components/PageHeading";
 import { driveGalleryEnabled, galleryEnabled, photosEnabled } from "@/features/photos/availability";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Button, Card, EmptyState, Notice } from "@/design-system";
+import { Button, EmptyState, Input, LinkButton, Notice, Select } from "@/design-system";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { PhotoUploadForm } from "@/features/photos/PhotoUploadForm";
 import { DriveFolderForm } from "@/features/photos/drive/DriveFolderForm";
@@ -35,7 +34,7 @@ export default async function TripPhotosPage({
     // Drive's page tokens are opaque; an invalid one only makes Drive return an error.
     const pageToken = typeof query.page === "string" && query.page.length <= 2000 ? query.page : undefined;
     return (
-      <main className="members-page">
+      <main className="members-page photos-page">
         {header}
         <DriveGallery
           tripId={tripId}
@@ -90,64 +89,76 @@ export default async function TripPhotosPage({
   const visiblePhotos = photos.slice(0, PHOTO_PAGE_SIZE);
 
   return (
-    <main className="members-page">
+    <main className="members-page photos-page">
       {header}
-      <p>As fotos são privadas e acessíveis somente às participantes desta viagem.</p>
+      <Notice title="Fotos privadas">As fotos são acessíveis somente às participantes desta viagem.</Notice>
       {linkFolder}
-      <PhotoUploadForm tripId={tripId} />
-      <form method="get" action={`/trips/${tripSlug}/photos`}>
-        <label htmlFor="photo-search">Buscar na legenda</label>
-        <input id="photo-search" name="search" maxLength={100} defaultValue={safeFilters.search || ""} />
-        <label htmlFor="photo-uploader">Enviada por</label>
-        <select id="photo-uploader" name="uploaderId" defaultValue={safeFilters.uploaderId || ""}>
-          <option value="">Todas as participantes</option>
-          {uploaders.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
-        </select>
-        <label htmlFor="photo-captioned">Legendas</label>
-        <select id="photo-captioned" name="captioned" defaultValue={safeFilters.captioned || ""}>
-          <option value="">Todas as fotos</option>
-          <option value="yes">Somente fotos com legenda</option>
-        </select>
-        <Button type="submit">Filtrar fotos</Button>
-        <Link href={`/trips/${tripSlug}/photos`}>Limpar filtros</Link>
-      </form>
-      <section className="payment-plans">
-        {visiblePhotos.map((photo) => (
-          <Card key={photo.id} padding="md">
-            {/* The image URL is authenticated and private, not an external CDN. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/api/trips/${tripId}/photos/${photo.id}?size=thumb`}
-              alt={photo.caption || "Foto da viagem"}
-              loading="lazy"
-              width={360}
-              height={360}
-              className="photo-image"
-            />
-            <p><a href={`/api/trips/${tripId}/photos/${photo.id}`} target="_blank" rel="noopener noreferrer">Ver foto maior</a></p>
-            <p><a href={`/api/trips/${tripId}/photos/${photo.id}?download=1`}>Baixar foto</a></p>
-            {photo.caption && <p>{photo.caption}</p>}
-            <p>Enviada por {photo.uploadedBy.name}</p>
-            {(isAdmin || photo.uploadedById === membership.userId) && (
-              <>
-                <EditCaptionForm
-                  tripId={tripId}
-                  photoId={photo.id}
-                  initialCaption={photo.caption || ""}
-                />
-                <DeletePhotoButton tripId={tripId} photoId={photo.id} />
-              </>
-            )}
-          </Card>
-        ))}
-        {!photos.length && <p>Nenhuma foto adicionada ainda.</p>}
-        {nextCursor && (
-          <Link href={photoGalleryHref(tripSlug, safeFilters, nextCursor)}>
-            Ver fotos anteriores →
-          </Link>
-        )}
-        {cursor && <Link href={photoGalleryHref(tripSlug, safeFilters)}>Voltar às fotos recentes</Link>}
-      </section>
+      <div className="photos-page__tools">
+        <PhotoUploadForm tripId={tripId} />
+        <form className="ec-panel photo-form" method="get" action={`/trips/${tripSlug}/photos`} aria-labelledby="photo-filter-title">
+          <h2 id="photo-filter-title">Filtrar fotos</h2>
+          <div className="form-field">
+            <label htmlFor="photo-search">Buscar na legenda</label>
+            <Input id="photo-search" name="search" maxLength={100} defaultValue={safeFilters.search || ""} />
+          </div>
+          <div className="form-field">
+            <label htmlFor="photo-uploader">Enviada por</label>
+            <Select id="photo-uploader" name="uploaderId" defaultValue={safeFilters.uploaderId || ""}>
+              <option value="">Todas as participantes</option>
+              {uploaders.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
+            </Select>
+          </div>
+          <div className="form-field">
+            <label htmlFor="photo-captioned">Legendas</label>
+            <Select id="photo-captioned" name="captioned" defaultValue={safeFilters.captioned || ""}>
+              <option value="">Todas as fotos</option>
+              <option value="yes">Somente fotos com legenda</option>
+            </Select>
+          </div>
+          <div className="photo-form__actions">
+            <Button type="submit">Filtrar fotos</Button>
+            <LinkButton variant="ghost" href={`/trips/${tripSlug}/photos`}>Limpar filtros</LinkButton>
+          </div>
+        </form>
+      </div>
+      {visiblePhotos.length ? (
+        <ul className="photo-grid" aria-label="Fotos da viagem">
+          {visiblePhotos.map((photo) => (
+            <li key={photo.id} className="photo-card">
+              {/* The image URL is authenticated and private, not an external CDN. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/trips/${tripId}/photos/${photo.id}?size=thumb`}
+                alt={photo.caption || "Foto da viagem"}
+                loading="lazy"
+                width={360}
+                height={360}
+                className="photo-image"
+              />
+              <div className="photo-card__body">
+                {photo.caption && <p className="photo-card__caption">{photo.caption}</p>}
+                <p className="photo-card__meta">Enviada por {photo.uploadedBy.name}</p>
+                <p className="photo-card__links">
+                  <a className="ec-link" href={`/api/trips/${tripId}/photos/${photo.id}`} target="_blank" rel="noopener noreferrer">Ver foto maior</a>
+                  <a className="ec-link" href={`/api/trips/${tripId}/photos/${photo.id}?download=1`}>Baixar foto</a>
+                </p>
+                {(isAdmin || photo.uploadedById === membership.userId) && (
+                  <div className="photo-card__manage">
+                    <EditCaptionForm tripId={tripId} photoId={photo.id} initialCaption={photo.caption || ""} />
+                    <DeletePhotoButton tripId={tripId} photoId={photo.id} />
+                  </div>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : <EmptyState title="Nenhuma foto adicionada ainda." description="As fotos enviadas pelo grupo aparecem aqui." />}
+      {(nextCursor || cursor) && (
+        <nav className="photos-page__pages" aria-label="Páginas da galeria">
+          {cursor && <LinkButton variant="ghost" href={photoGalleryHref(tripSlug, safeFilters)}>Voltar às fotos recentes</LinkButton>}
+          {nextCursor && <LinkButton variant="secondary" href={photoGalleryHref(tripSlug, safeFilters, nextCursor)}>Ver fotos anteriores</LinkButton>}
+        </nav>
+      )}
     </main>
   );
 }
