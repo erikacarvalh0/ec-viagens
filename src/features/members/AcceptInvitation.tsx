@@ -13,10 +13,10 @@ export function AcceptInvitation({ token }: { token: string }) {
   const [state, formAction] = useActionState(action, { error: "" });
 
   return (
-    <form action={formAction}>
-      <SubmitButton pendingLabel="Entrando...">Aceitar convite</SubmitButton>
+    <form action={formAction} className="auth-card__form">
+      <SubmitButton className="auth-card__action" pendingLabel="Entrando...">Aceitar convite</SubmitButton>
       <FormFeedback error={state.error} />
-      {state.error && <p><Link href="/dashboard">Ir para minhas viagens</Link></p>}
+      {state.error && <p><Link className="ec-link" href="/dashboard">Ir para minhas viagens</Link></p>}
     </form>
   );
 }

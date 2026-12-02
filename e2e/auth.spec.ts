@@ -5,7 +5,8 @@ import { e2eDatabase, signInAs } from "./session";
 test("anonymous visitors are redirected from dashboard to Google login", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
-  await expect(page.getByRole("button", { name: "Entrar com Google" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bem-vinda à sua próxima viagem." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
   await expect(page.getByLabel("Senha")).toHaveCount(0);
 });
 
@@ -17,11 +18,11 @@ test("the old registration page keeps a safe invitation callback", async ({ page
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("Entrar com Google starts OAuth at Google", async ({ page }) => {
+test("Continuar com Google starts OAuth at Google", async ({ page }) => {
   await page.route("https://accounts.google.com/**", route => route.abort());
   const authorize = page.waitForRequest(request => request.url().startsWith("https://accounts.google.com/"));
   await page.goto("/login");
-  await page.getByRole("button", { name: "Entrar com Google" }).click();
+  await page.getByRole("button", { name: "Continuar com Google" }).click();
   const url = new URL((await authorize).url());
   expect(url.searchParams.get("client_id")).toBe("e2e-google-client-id");
   expect(url.searchParams.get("redirect_uri")).toBe("http://127.0.0.1:3100/api/auth/callback/google");
