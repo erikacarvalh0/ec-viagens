@@ -43,6 +43,12 @@ test("sidebar selects a trip and restores generic navigation", async ({ page, co
     await expect(nav.getByRole("link", { name: "Transporte" })).toHaveAttribute("href", "/transport");
     await page.goto(`/trips/${trips[0].slug}/overview`);
     await expect(selector).toHaveValue(trips[0].slug);
+
+    await nav.getByRole("link", { name: "Viagens", exact: true }).click();
+    await page.getByRole("link", { name: /: Viagem B$/ }).click();
+    await expect(page).toHaveURL(`/trips/${trips[1].slug}/overview`);
+    await expect(selector).toHaveValue(trips[1].slug);
+    await expect(nav.getByRole("link", { name: "Transporte" })).toHaveAttribute("href", `/trips/${trips[1].slug}/travel`);
   } finally {
     try {
       await db.trip.deleteMany({ where: { id: { in: trips.map((trip) => trip.id) } } });
