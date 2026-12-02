@@ -10,7 +10,6 @@ export function tripThemeVariables(palette?: TripPalette | null): CSSProperties 
     "--ec-primary-shadow": "color-mix(in srgb, " + palette.primaryActive + " 25%, transparent)",
     "--ec-primary-hover": palette.primaryHover,
     "--ec-primary-dark": palette.primaryActive,
-    "--ec-background": palette.background,
     "--ec-subtle": palette.subtle,
     "--ec-border": palette.border,
     "--ec-focus-color": palette.focus,
