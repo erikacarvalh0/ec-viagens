@@ -63,9 +63,15 @@ Import them from `@/design-system`.
 - **Tabs** — EC/Tab: links between pages of one place ("Visão da viagem",
   "Participantes"…). Each tab is its own page, so the current one has
   `aria-current="page"` rather than a tab role.
+- **Table** — EC/TableHeader + EC/TableRow: a native table with a
+  screen-reader `caption`, `columns` (`align: "end"`, `strong`, `muted`)
+  and `rows`. `hideHeader` keeps the header for screen readers only
+  (EC/ParticipantRow). Below 768px each row becomes a card, each cell
+  labeled with its column.
 
 A raw `<button>` is only allowed when the element is deliberately not a
-design-system button and has its own class: the sidebar controls
+design-system button and has its own class: "Gerenciar acesso" in the
+participants table (`.member-access__open`, a link-looking button), the sidebar controls
 (`AppShell`, which also has the account menu's "Sair" and the phone
 "Menu" toggle) and the Google-branded sign-in button (`.auth-google__button`).
 

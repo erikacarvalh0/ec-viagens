@@ -56,7 +56,10 @@ test("archived trips offer no invitation, and trips with charges no deletion", a
     const member = await db.tripMember.create({ data: { tripId: trip.id, userId: user.id, role: "ADMIN" } });
     await page.goto(`/trips/${trip.slug}/members`);
     await expect(page.getByText("Esta viagem está arquivada e não recebe novas participantes.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Gerar link de convite" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Convidar pessoa" })).toHaveCount(0);
+    await page.goto(`/trips/${trip.slug}/members/invitations`);
+    await expect(page.getByText("Esta viagem está arquivada e não recebe novas participantes.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gerar convite individual" })).toHaveCount(0);
 
     await page.goto(`/trips/${trip.slug}/edit`);
     await page.getByRole("button", { name: "Excluir viagem" }).click();

@@ -42,3 +42,6 @@ export type { SectionHeadingProps } from "./primitives/SectionHeading";
 
 export { Tabs } from "./primitives/Tabs";
 export type { TabItem, TabsProps } from "./primitives/Tabs";
+
+export { Table } from "./primitives/Table";
+export type { TableColumn, TableProps } from "./primitives/Table";
