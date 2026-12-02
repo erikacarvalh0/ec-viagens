@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 
 import { SubmitButton } from "@/components/SubmitButton";
-import { Badge, Button, Dialog, Notice, Table, type BadgeTone } from "@/design-system";
+import { Badge, Button, Input, Select, Notice, Table, type BadgeTone } from "@/design-system";
 
 import { generateInvitation } from "./actions";
 import { InvitationShareLink } from "./InvitationShareLink";
@@ -13,6 +13,9 @@ import { renewExpiredInvitation } from "./invitation-renewal-action";
 
 export type BoardInvitation = {
   id: string;
+  shared: boolean;
+  maxUses: number | null;
+  useCount: number;
   status: "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";
   expiresAt: string;
   createdAt: string;
@@ -35,15 +38,18 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZon
  * Layout 14: generating an individual link, the link ready to share, and
  * every invitation with what can still be done with it.
  */
-export function InvitationBoard({ tripId, archived, invitations }: {
+export function InvitationBoard({ tripId, archived, invitations, defaultExpiry }: {
   tripId: string;
+  defaultExpiry: string;
   archived: boolean;
   invitations: BoardInvitation[];
 }) {
   const router = useRouter();
   const [state, formAction] = useActionState(generateInvitation.bind(null, tripId), { error: "" });
   const [renewedUrl, setRenewedUrl] = useState<string | null>(null);
-  const [shown, setShown] = useState<BoardInvitation | null>(null);
+  const [type, setType] = useState("individual");
+  const [limited, setLimited] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -72,14 +78,34 @@ export function InvitationBoard({ tripId, archived, invitations }: {
       <div className="invitation-board">
         <section className="ec-panel invitation-board__card" aria-labelledby="invite-heading">
           <h2 id="invite-heading">Convidar para a viagem</h2>
-          <p className="invitation-board__muted">O link é individual e de uso único: vale para uma pessoa entrar na viagem.</p>
+          <p className="invitation-board__muted">{type === "individual" ? "O link é individual e de uso único: vale para uma pessoa entrar na viagem." : "Compartilhe o mesmo link com várias pessoas."}</p>
           {archived ? (
             <Notice tone="warning">Esta viagem está arquivada e não recebe novas participantes. Restaure a viagem para convidar alguém.</Notice>
           ) : (
             <>
-              <p className="invitation-board__muted">Validade de 7 dias. Compartilhe o link gerado apenas com a pessoa convidada.</p>
               <form action={formAction}>
-                <SubmitButton pendingLabel="Gerando..." className="invitation-board__generate">Gerar convite individual</SubmitButton>
+                <div className="ec-field">
+                  <label htmlFor="invite-type">Tipo de convite</label>
+                  <Select id="invite-type" name="type" value={type} onChange={(event) => setType(event.target.value)}>
+                    <option value="individual">Convite individual</option>
+                    <option value="shared">Convite compartilhável</option>
+                  </Select>
+                </div>
+                {type === "shared" && (
+                  <div className="ec-field">
+                    <label htmlFor="invite-limit">Limite de utilizações</label>
+                    <Select id="invite-limit" value={limited ? "limited" : "unlimited"} onChange={(event) => setLimited(event.target.value === "limited")}>
+                      <option value="unlimited">Ilimitado</option>
+                      <option value="limited">Definir limite</option>
+                    </Select>
+                    {limited && <Input name="maxUses" type="number" min={1} required aria-label="Quantidade de utilizações" />}
+                  </div>
+                )}
+                <div className="ec-field">
+                  <label htmlFor="invite-expiry">Data de expiração</label>
+                  <Input id="invite-expiry" name="expiresAt" type="date" defaultValue={defaultExpiry} required />
+                </div>
+                <SubmitButton pendingLabel="Gerando..." className="invitation-board__generate">{type === "individual" ? "Gerar convite individual" : "Gerar convite compartilhável"}</SubmitButton>
               </form>
               {state.error && <Notice tone="error" role="alert">{state.error}</Notice>}
             </>
@@ -90,7 +116,7 @@ export function InvitationBoard({ tripId, archived, invitations }: {
           {freshUrl ? (
             <>
               <p><Badge tone="warning">Convite pendente</Badge></p>
-              <p className="invitation-board__muted">Link individual gerado · válido por 7 dias</p>
+              <p className="invitation-board__muted">Link gerado · compartilhe antes da expiração</p>
               <InvitationShareLink url={freshUrl} />
               <p className="invitation-board__muted">Enquanto o convite estiver pendente, o link também fica na lista abaixo.</p>
             </>
@@ -108,7 +134,7 @@ export function InvitationBoard({ tripId, archived, invitations }: {
         ) : (
           <Table
             caption="Convites gerados"
-            columns={[{ label: "Criado em" }, { label: "Válido até" }, { label: "Estado" }, { label: "Aceito por" }, { label: "Ação", align: "end" }]}
+            columns={[{ label: "Criado em" }, { label: "Tipo" }, { label: "Válido até" }, { label: "Estado" }, { label: "Aceito por" }, { label: "Utilizações" }, { label: "Link" }, { label: "Ação", align: "end" }]}
             rows={invitations.map((invitation) => {
               const expired = invitation.status === "PENDING" && new Date(invitation.expiresAt).getTime() <= now;
               const [label, tone] = expired ? STATUS.EXPIRED : STATUS[invitation.status];
@@ -118,13 +144,16 @@ export function InvitationBoard({ tripId, archived, invitations }: {
                 key: invitation.id,
                 cells: [
                   day(invitation.createdAt),
+                  invitation.shared ? "Compartilhável" : "Individual",
                   open || expired ? day(invitation.expiresAt) : "—",
-                  <Badge key="status" tone={tone}>{label}</Badge>,
+                  <Badge key="status" tone={tone}>{invitation.shared && open ? "Ativo" : invitation.shared && invitation.status === "ACCEPTED" ? "Limite atingido" : label}</Badge>,
                   invitation.acceptedByName ?? "—",
+                  invitation.shared ? `${invitation.useCount}/${invitation.maxUses ?? "∞"}` : invitation.status === "ACCEPTED" ? "1/1" : "0/1",
+                  open && invitation.url ? <Button key="copy" size="sm" variant="ghost" onClick={async () => {
+                    try { await navigator.clipboard.writeText(invitation.url!); setCopied(invitation.id); window.setTimeout(() => setCopied((current) => current === invitation.id ? null : current), 2000); }
+                    catch { setError("Não foi possível copiar o link."); }
+                  }}>{copied === invitation.id ? "Link copiado!" : "Copiar link"}</Button> : "—",
                   <span key="actions" className="invitation-board__actions">
-                    {open && invitation.url && (
-                      <Button size="sm" variant="ghost" onClick={() => setShown(invitation)}>Mostrar link</Button>
-                    )}
                     {open && (
                       <Button size="sm" variant="ghost" disabled={pending}
                         onClick={() => act(invitation.id, () => revokeInvitation(tripId, invitation.id))}>
@@ -146,17 +175,6 @@ export function InvitationBoard({ tripId, archived, invitations }: {
         )}
       </section>
 
-      <Dialog
-        open={shown !== null}
-        onClose={() => setShown(null)}
-        title="Link do convite"
-        description={shown ? `Pendente · válido até ${day(shown.expiresAt)}. Compartilhe apenas com a pessoa convidada.` : undefined}
-      >
-        {shown?.url && <InvitationShareLink url={shown.url} />}
-        <div className="ec-dialog__actions">
-          <Button variant="secondary" onClick={() => setShown(null)}>Fechar</Button>
-        </div>
-      </Dialog>
     </>
   );
 }
