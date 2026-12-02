@@ -80,7 +80,7 @@ function checkTravel(value: TravelFields, context: z.RefinementCtx, requireAll: 
   if (value.offersRide && !value.rideOutbound && !value.rideReturn) {
     context.addIssue({
       code: "custom",
-      // The form shows it under the legs ("Em quais trechos?").
+      // The form offers rides per leg, so only a request built by hand gets here.
       path: ["rideLegs"],
       message: "Escolha pelo menos um trecho para oferecer carona.",
     });
@@ -112,6 +112,8 @@ export function travelValuesFromFormData(formData: FormData) {
     ].map((key) => [key, String(formData.get(key) ?? "")]),
   );
   for (const key of travelCheckboxes) values[key] = formData.has(key);
+  // The form offers a ride per leg; offering on either leg is offering a ride.
+  values.offersRide = values.offersRide || values.rideOutbound || values.rideReturn;
   return values;
 }
 

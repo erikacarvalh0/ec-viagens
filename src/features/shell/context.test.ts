@@ -29,7 +29,7 @@ describe("resolveShellContext", () => {
     expect(context.active).toBe("history");
     // Its page is reached from the history (layout 34); its other pages keep the trip's name.
     expect(context.crumbs).toEqual(["Histórico", "Serra"]);
-    expect(resolveShellContext("/trips/serra/travel", trips).crumbs).toEqual(["Serra", "Transporte"]);
+    expect(resolveShellContext("/trips/serra/travel", trips).crumbs).toEqual(["Serra", "Meu transporte"]);
   });
 
   it("reveals nothing about a trip the user is not in", () => {
