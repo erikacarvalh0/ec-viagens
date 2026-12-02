@@ -42,7 +42,8 @@ Import them from `@/design-system`.
   one supporting line and one action link; the whole card follows the link.
   `variant`: `primary` (only the next trip, on the dark background),
   `secondary` (other active trips), `archived` (the history). The trip lists
-  fill it with `tripCardProps` (`src/features/trips/trip-card.ts`).
+  fill it with `tripCardProps` (`src/features/trips/trip-card.ts`). On the
+  trip's own page it can go without `href`, as a plain summary.
 - **EmptyState** — a centered card for a list with nothing yet: `title`,
   `description` and usually one primary Button as `action`.
 - **Metric** — one number with its `label`, `icon` and a `detail` that
@@ -59,7 +60,9 @@ Import them from `@/design-system`.
   it; Esc and a click on the backdrop call `onClose`; the page behind it
   doesn't scroll. `title` names it; `description` is optional. Its buttons
   go in `.ec-dialog__actions`: Cancelar first, the main action next.
-
+- **Tabs** — EC/Tab: links between pages of one place ("Visão da viagem",
+  "Participantes"…). Each tab is its own page, so the current one has
+  `aria-current="page"` rather than a tab role.
 - **Table** — EC/TableHeader + EC/TableRow: a native table with a
   screen-reader `caption`, `columns` (`align: "end"`, `strong`, `muted`)
   and `rows`. `hideHeader` keeps the header for screen readers only

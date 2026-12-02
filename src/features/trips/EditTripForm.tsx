@@ -3,59 +3,54 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { FormFeedback } from "@/components/FormFeedback";
 import { useBlurValidation } from "@/components/useBlurValidation";
-import { Button } from "@/design-system";
+import { Button, LinkButton, Notice } from "@/design-system";
 
 import { saveTripChanges } from "./editing";
 import { TripFields } from "./TripFields";
 import { tripDraftErrors, tripDraftFromForm, tripDraftSchema, type TripDraft } from "./trip";
 
-export function EditTripForm({
-  tripId,
-  slug,
-  saved = false,
-  initial,
-}: {
+/** The "Editar <viagem>" card (EC/TripForm, Edit). Saving returns to the trip's page. */
+export function EditTripForm({ tripId, tripName, slug, initial }: {
   tripId: string;
+  tripName: string;
   slug: string;
-  /** Set after a rename moved the page to the new address. */
-  saved?: boolean;
   initial: TripDraft;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState(saved ? "Viagem atualizada." : "");
   const [error, setError] = useState("");
   const validation = useBlurValidation((form) => tripDraftErrors(tripDraftFromForm(form)));
-  const { errors } = validation;
+  const overview = (to: string) => `/trips/${encodeURIComponent(to)}/overview`;
 
   return (
-    <form className="trip-form" {...validation.formProps} onSubmit={(event) => {
-      event.preventDefault();
-      if (!validation.validateAll(event.currentTarget)) return;
-      const parsed = tripDraftSchema.safeParse(tripDraftFromForm(event.currentTarget));
-      if (!parsed.success) return;
-      setError("");
-      startTransition(async () => {
-        const result = await saveTripChanges(tripId, parsed.data);
-        if (result.error) {
-          setMessage("");
-          setError(result.error);
-          return;
-        }
-        if (result.slug && result.slug !== slug) {
+    <section className="ec-panel edit-trip" aria-labelledby="edit-trip-title">
+      <h2 id="edit-trip-title">Editar {tripName}</h2>
+      <p className="edit-trip__hint">O nome é obrigatório. Os outros detalhes podem ser definidos depois.</p>
+      <form className="trip-form" {...validation.formProps} onSubmit={(event) => {
+        event.preventDefault();
+        if (!validation.validateAll(event.currentTarget)) return;
+        const parsed = tripDraftSchema.safeParse(tripDraftFromForm(event.currentTarget));
+        if (!parsed.success) return;
+        setError("");
+        startTransition(async () => {
+          const result = await saveTripChanges(tripId, parsed.data);
+          if (result.error) {
+            setError(result.error);
+            return;
+          }
           // A rename changes the trip's address; the old one stops working.
-          router.replace(`/trips/${result.slug}/edit?salvo=1`);
-          return;
-        }
-        setMessage("Viagem atualizada.");
-        router.refresh();
-      });
-    }}>
-      <TripFields idPrefix="edit-trip" initial={initial} errors={errors} disabled={pending} />
-      <FormFeedback error={error} success={message} />
-      <Button type="submit" loading={pending}>Salvar alterações</Button>
-    </form>
+          router.push(`${overview(result.slug ?? slug)}?salvo=1`);
+          router.refresh();
+        });
+      }}>
+        <TripFields idPrefix="edit-trip" initial={initial} errors={validation.errors} disabled={pending} />
+        {error && <Notice tone="error" role="alert">{error}</Notice>}
+        <div className="trip-form__actions">
+          <LinkButton variant="secondary" href={overview(slug)}>Cancelar</LinkButton>
+          <Button type="submit" loading={pending}>Salvar alterações</Button>
+        </div>
+      </form>
+    </section>
   );
 }

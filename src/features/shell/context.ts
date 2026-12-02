@@ -63,11 +63,11 @@ export function resolveShellContext(pathname: string, trips: ShellTrip[]): Shell
     if (found) {
       // An archived trip's own pages belong to the history.
       const active = page?.[1] === "trips" && found.archived ? "history" : page?.[1] ?? null;
-      return {
-        trip: { ...found, shellRole: shellRole(found) },
-        active,
-        crumbs: [found.name, page?.[2] ?? "Viagem"],
-      };
+      // An archived trip's page is reached from the history (layout 34).
+      const crumbs: [string, string] = found.archived && rest === "/overview"
+        ? ["Histórico", found.name]
+        : [found.name, page?.[2] ?? "Viagem"];
+      return { trip: { ...found, shellRole: shellRole(found) }, active, crumbs };
     }
     // A trip the user can't see: nothing about it is shown.
     return { trip: null, active: null, crumbs: ["Meu espaço", "Viagem"] };

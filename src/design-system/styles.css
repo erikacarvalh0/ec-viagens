@@ -723,6 +723,50 @@ html:has(.ec-dialog[open]) {
   line-height: 20px;
 }
 
+/* EC/Tab: default muted, current on the subtle fill, 44px tall. */
+.ec-tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.ec-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  color: var(--ec-muted);
+  font: 600 13px/20px var(--ec-font);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ec-tab:hover {
+  color: var(--ec-text);
+  background: var(--ec-surface);
+}
+
+.ec-tab[aria-current="page"] {
+  color: var(--ec-primary);
+  background: var(--ec-subtle);
+}
+
+.ec-tab:focus-visible {
+  outline: 2px solid var(--ec-focus-color);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .ec-tabs {
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
 /* Visible to screen readers only. */
 .ec-visually-hidden {
   position: absolute;

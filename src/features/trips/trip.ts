@@ -119,3 +119,41 @@ export function formatTripDates(trip: Pick<Trip, "startsAt" | "endsAt">): string
   if (start.day === end.day) return `${start.day} ${start.month} ${start.year}`;
   return `${start.day}–${end.day} ${end.month} ${end.year}`;
 }
+
+const MONTH_NAMES = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+];
+
+/**
+ * The trip's dates written out, as the trip pages show them: "22 a 25 de
+ * janeiro de 2027", "30 de janeiro a 2 de fevereiro de 2027" across months,
+ * "30 de dezembro de 2026 a 2 de janeiro de 2027" across years.
+ */
+export function formatTripDatesLong(trip: Pick<Trip, "startsAt" | "endsAt">): string {
+  const parts = (value: string) => {
+    const [year, month, day] = value.split("-");
+    return { year, month: MONTH_NAMES[Number(month) - 1], day: String(Number(day)) };
+  };
+  if (!trip.startsAt && !trip.endsAt) return "Datas a definir";
+  if (!trip.startsAt || !trip.endsAt || trip.startsAt === trip.endsAt) {
+    const only = parts(trip.startsAt || trip.endsAt);
+    return `${only.day} de ${only.month} de ${only.year}`;
+  }
+  const start = parts(trip.startsAt);
+  const end = parts(trip.endsAt);
+  if (start.year !== end.year) return `${start.day} de ${start.month} de ${start.year} a ${end.day} de ${end.month} de ${end.year}`;
+  if (start.month !== end.month) return `${start.day} de ${start.month} a ${end.day} de ${end.month} de ${end.year}`;
+  return `${start.day} a ${end.day} de ${end.month} de ${end.year}`;
+}
+
+/** Calendar days spent together, both ends included; null without both dates. */
+export function tripDayCount(trip: Pick<Trip, "startsAt" | "endsAt">): number | null {
+  if (!trip.startsAt || !trip.endsAt) return null;
+  return Math.round((Date.parse(`${trip.endsAt}T00:00:00Z`) - Date.parse(`${trip.startsAt}T00:00:00Z`)) / 86_400_000) + 1;
+}
+
+/** "Ibiúna, SP · 22 a 25 de janeiro de 2027 · <ending>", leaving out what isn't set. */
+export function tripSubtitle(trip: Pick<Trip, "locationName" | "startsAt" | "endsAt">, ending: string): string {
+  return [trip.locationName, trip.startsAt || trip.endsAt ? formatTripDatesLong(trip) : "", ending].filter(Boolean).join(" · ");
+}
