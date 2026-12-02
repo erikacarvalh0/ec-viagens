@@ -9,7 +9,7 @@ test("anonymous visitors are redirected from dashboard to Google login", async (
   await expect(page.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
   await expect(page.getByLabel("Senha")).toHaveCount(0);
   await expect(page.locator(".auth-card").getByRole("img", { name: "vamos juntas" })).toBeVisible();
-  await expect(page.locator(".auth-card .auth-brand")).toHaveAttribute("src", "/brand/logotipo_cor.svg");
+  await expect(page.locator(".auth-card .auth-brand")).toHaveAttribute("viewBox", "0 0 228 118");
 });
 
 test("the old registration page keeps a safe invitation callback", async ({ page }) => {
