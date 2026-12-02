@@ -23,6 +23,7 @@ import { Badge, Select } from "@/design-system";
 import { logout } from "@/features/auth/actions";
 import { resolveShellContext, type NavId, type ShellRole, type ShellTrip } from "@/features/shell/context";
 
+import { sortTrips } from "@/features/trips/sort";
 import { tripThemeVariables } from "@/features/shell/theme";
 
 type AppShellProps = {
@@ -75,7 +76,7 @@ export function AppShell({ userName, trips, galleryEnabled, children }: AppShell
       ? [{ id: "gallery", label: "Galeria", href: base ? `${base}/photos` : "/gallery", icon: Camera } as NavItem]
       : []),
   ];
-  const selectableTrips = trips.filter((item) => !item.archived || item.slug === trip?.slug);
+  const selectableTrips = sortTrips(trips.filter((item) => !item.archived || item.slug === trip?.slug), "date-asc");
   const [noteTitle, noteText] = ROLE_NOTE[role ?? "space"];
 
   const link = ({ id, label, href, icon: Icon }: NavItem) => (
