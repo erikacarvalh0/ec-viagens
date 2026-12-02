@@ -58,6 +58,19 @@
   font: 600 10px/16px var(--ec-font);
 }
 
+.sidebar__trip-selector {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0 0;
+  min-width: 0;
+}
+
+.sidebar__trip-selector .ec-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
 .sidebar__history {
   display: flex;
   flex-direction: column;
