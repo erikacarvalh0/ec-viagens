@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
 import { galleryEnabled } from "@/features/photos/availability";
 import { tripPaletteSchema } from "@/features/trips/theme";
+import { toDateInputValue } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
@@ -13,9 +14,10 @@ export default async function SignedInLayout({ children }: { children: ReactNode
     prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
     prisma.tripMember.findMany({
       where: { userId },
+      orderBy: { trip: { createdAt: "desc" } },
       select: {
         role: true,
-        trip: { select: { slug: true, name: true, archivedAt: true, themePalette: true } },
+        trip: { select: { slug: true, name: true, startsAt: true, archivedAt: true, themePalette: true } },
         _count: { select: { titles: true } },
       },
     }),
@@ -28,6 +30,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
       trips={memberships.map(({ role, trip, _count }) => ({
         slug: trip.slug,
         name: trip.name,
+        startsAt: toDateInputValue(trip.startsAt),
         role,
         responsible: _count.titles > 0,
         archived: Boolean(trip.archivedAt),
