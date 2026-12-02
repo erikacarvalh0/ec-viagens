@@ -7,7 +7,7 @@ function AuthBrand() {
   return (
     <p className="auth-brand">
       <Heart aria-hidden="true" size={22} strokeWidth={1.7} />
-      ecviagens
+      vamos juntas
     </p>
   );
 }
@@ -28,7 +28,7 @@ export function AuthLayout({ title, footnote, children }: {
         <AuthBrand />
         <p className="auth-hero__title">Menos preocupação.<br />Mais boas histórias.</p>
         <p className="auth-hero__text">Planeje, combine e viva a viagem com quem faz tudo valer a pena.</p>
-        <p className="auth-hero__caption">EC VIAGENS · SEU GRUPO, EM UM SÓ LUGAR</p>
+        <p className="auth-hero__caption">VAMOS JUNTAS · SEU GRUPO, EM UM SÓ LUGAR</p>
       </aside>
       <main className="auth-main">
         <section className="auth-card" aria-labelledby="auth-title">
