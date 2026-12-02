@@ -15,3 +15,8 @@ describe("trip sorting", () => {
     expect(trips[0].id).toBe("late");
   });
 });
+
+ it("sorts sidebar options by departure date with undated trips last", () => {
+  const trips = [{ startsAt: "" }, { startsAt: "2027-03-01" }, { startsAt: "2027-01-01" }];
+  expect(sortTrips(trips, "date-asc").map((trip) => trip.startsAt)).toEqual(["2027-01-01", "2027-03-01", ""]);
+});
