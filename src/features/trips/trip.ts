@@ -13,6 +13,7 @@ function validDate(value: string): boolean {
 const tripDate = z.string().refine((value) => !value || validDate(value), "Informe uma data válida.");
 
 const tripFields = {
+  themeColor: z.string().trim().regex(/^(?:#[0-9a-fA-F]{6})?$/, "Informe uma cor hexadecimal válida.").transform((value) => value.toUpperCase()).optional(),
   name: z
     .string()
     .trim()
@@ -61,6 +62,7 @@ export function tripDraftFromForm(form: HTMLFormElement): TripDraft {
   const data = new FormData(form);
   const field = (name: keyof TripDraft) => String(data.get(name) ?? "");
   return {
+    themeColor: data.has("themeColor") ? field("themeColor") : undefined,
     name: field("name"),
     startsAt: field("startsAt"),
     endsAt: field("endsAt"),
