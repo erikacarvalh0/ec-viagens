@@ -8,6 +8,8 @@ test("anonymous visitors are redirected from dashboard to Google login", async (
   await expect(page.getByRole("heading", { name: "Bem-vinda à sua próxima viagem." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
   await expect(page.getByLabel("Senha")).toHaveCount(0);
+  await expect(page.locator(".auth-card").getByRole("img", { name: "vamos juntas" })).toBeVisible();
+  await expect(page.locator(".auth-card .auth-brand")).toHaveAttribute("src", "/brand/logotipo_cor.svg");
 });
 
 test("the old registration page keeps a safe invitation callback", async ({ page }) => {
@@ -35,6 +37,7 @@ test("a signed-in user reaches the dashboard and signs out", async ({ page, cont
   try {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { name: "Sua próxima história começa aqui." })).toBeVisible();
+    await expect(page.getByRole("link", { name: "vamos juntas" })).toBeVisible();
     await page.getByText(/^Olá, /).click();
     await page.getByRole("button", { name: "Sair", exact: true }).click();
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
