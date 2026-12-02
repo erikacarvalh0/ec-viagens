@@ -20,7 +20,9 @@ const tripFields = {
     .max(100, "O nome deve ter no máximo 100 caracteres."),
   startsAt: tripDate,
   endsAt: tripDate,
-  locationName: z.string().trim().max(120),
+  locationName: z.string().trim().max(120, "O destino deve ter no máximo 120 caracteres."),
+  // Optional in requests, so a form loaded before the field existed still saves.
+  address: z.string().trim().max(200, "O endereço deve ter no máximo 200 caracteres.").default(""),
   mapUrl: z.string().trim().max(2048, "O link do mapa deve ter no máximo 2048 caracteres."),
 };
 
@@ -31,7 +33,7 @@ export const tripDraftSchema = z
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["endsAt"],
-        message: "A data de volta não pode ser anterior à data de ida.",
+        message: "A data de retorno não pode ser anterior à data de ida.",
       });
     }
 
@@ -63,6 +65,7 @@ export function tripDraftFromForm(form: HTMLFormElement): TripDraft {
     startsAt: field("startsAt"),
     endsAt: field("endsAt"),
     locationName: field("locationName"),
+    address: field("address"),
     mapUrl: field("mapUrl"),
   };
 }
@@ -79,6 +82,7 @@ export function tripDraftToData(draft: TripDraft) {
     startsAt: draft.startsAt ? calendarDateToUtcNoon(draft.startsAt) : null,
     endsAt: draft.endsAt ? calendarDateToUtcNoon(draft.endsAt) : null,
     locationName: draft.locationName || null,
+    address: draft.address || null,
     mapUrl: draft.mapUrl || null,
   };
 }
@@ -91,23 +95,27 @@ export type Trip = TripDraft & {
   archivedAt?: string | null;
 };
 
+const MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+
+/**
+ * The trip's dates as the trip cards show them: "22–25 jan. 2027",
+ * "30 jan. – 2 fev. 2027" across months, "30 dez. 2026 – 2 jan. 2027" across
+ * years. Calendar dates, so the time zone never shifts a day.
+ */
 export function formatTripDates(trip: Pick<Trip, "startsAt" | "endsAt">): string {
-  function formatDate(value: string): string {
-    return calendarDateToUtcNoon(value).toLocaleDateString("pt-BR", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    });
+  const parts = (value: string) => {
+    const [year, month, day] = value.split("-");
+    return { year, month: MONTHS[Number(month) - 1], day };
+  };
+  if (!trip.startsAt && !trip.endsAt) return "Datas a definir";
+  if (!trip.startsAt || !trip.endsAt) {
+    const only = parts(trip.startsAt || trip.endsAt);
+    return `${only.day} ${only.month} ${only.year}`;
   }
-
-  if (!trip.startsAt && !trip.endsAt) {
-    return "Datas a definir";
-  }
-
-  if (trip.startsAt && trip.endsAt) {
-    return `${formatDate(trip.startsAt)} – ${formatDate(trip.endsAt)}`;
-  }
-
-  return formatDate(trip.startsAt || trip.endsAt);
+  const start = parts(trip.startsAt);
+  const end = parts(trip.endsAt);
+  if (start.year !== end.year) return `${start.day} ${start.month} ${start.year} – ${end.day} ${end.month} ${end.year}`;
+  if (start.month !== end.month) return `${start.day} ${start.month} – ${end.day} ${end.month} ${end.year}`;
+  if (start.day === end.day) return `${start.day} ${start.month} ${start.year}`;
+  return `${start.day}–${end.day} ${end.month} ${end.year}`;
 }

@@ -19,6 +19,7 @@ const draft = {
   startsAt: "2027-05-10",
   endsAt: "2027-05-15",
   locationName: "Ibiúna",
+  address: "",
   mapUrl: "",
 };
 
@@ -38,6 +39,7 @@ describe("editing trip details", () => {
         startsAt: new Date("2027-05-10T12:00:00Z"),
         endsAt: new Date("2027-05-15T12:00:00Z"),
         locationName: "Ibiúna",
+        address: null,
         mapUrl: null,
       },
     });

@@ -7,6 +7,7 @@ const draft = {
   startsAt: "2027-01-10",
   endsAt: "2027-01-15",
   locationName: "Ibiúna",
+  address: "",
   mapUrl: "",
 };
 
@@ -49,13 +50,27 @@ describe("trip draft mapping", () => {
       startsAt: null,
       endsAt: new Date("2027-01-15T12:00:00Z"),
       locationName: null,
+      address: null,
       mapUrl: null,
     });
   });
 });
 
 describe("tripDraftErrors", () => {
-  const draft = { name: "Retiro", startsAt: "", endsAt: "", locationName: "", mapUrl: "" };
+  const draft = { name: "Retiro", startsAt: "", endsAt: "", locationName: "", address: "", mapUrl: "" };
+
+  it("keeps the address, up to 200 characters", () => {
+    expect(tripDraftToData(tripDraftSchema.parse({ ...draft, address: " Estrada dos Ipês, 120 " })).address).toBe("Estrada dos Ipês, 120");
+    expect(tripDraftErrors({ ...draft, address: "a".repeat(201) })).toEqual({
+      address: "O endereço deve ter no máximo 200 caracteres.",
+    });
+  });
+
+  it("accepts a draft without an address, from a form loaded before the field existed", () => {
+    const older: Partial<typeof draft> = { ...draft };
+    delete older.address;
+    expect(tripDraftSchema.parse(older).address).toBe("");
+  });
 
   it("has no messages for a valid draft", () => {
     expect(tripDraftErrors(draft)).toEqual({});
@@ -64,7 +79,7 @@ describe("tripDraftErrors", () => {
   it("gives one message per invalid field", () => {
     expect(tripDraftErrors({ ...draft, name: "ab", startsAt: "2027-01-10", endsAt: "2027-01-05", mapUrl: "http://x" })).toEqual({
       name: "Informe um nome com pelo menos 3 caracteres.",
-      endsAt: "A data de volta não pode ser anterior à data de ida.",
+      endsAt: "A data de retorno não pode ser anterior à data de ida.",
       mapUrl: "Informe um link HTTPS válido para o mapa.",
     });
   });

@@ -8,8 +8,16 @@ test("the new trip form checks each field as the person leaves it", async ({ pag
   const user = await signInAs(context, db, "trip-blur");
   try {
     await page.goto("/dashboard");
-    await page.getByRole("button", { name: "Nova viagem", exact: true }).click();
+    const open = page.getByRole("button", { name: "Criar primeira viagem" });
+    await open.click();
+    const dialog = page.getByRole("dialog", { name: "Nova viagem" });
     const name = page.getByLabel("Nome da viagem *");
+    // The dialog takes the focus to its first field; Esc closes it and gives the focus back.
+    await expect(name).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(open).toBeFocused();
+    await open.click();
 
     await name.fill("ab");
     await expect(page.getByText("Informe um nome com pelo menos 3 caracteres.")).toHaveCount(0);
@@ -21,16 +29,16 @@ test("the new trip form checks each field as the person leaves it", async ({ pag
     await expect(page.getByText("Informe um nome com pelo menos 3 caracteres.")).toHaveCount(0);
 
     await page.getByLabel("Data de ida").fill("2027-01-10");
-    await page.getByLabel("Data de volta").fill("2027-01-05");
-    await page.getByLabel("Data de volta").blur();
-    await expect(page.getByText("A data de volta não pode ser anterior à data de ida.")).toBeVisible();
+    await page.getByLabel("Data de retorno").fill("2027-01-05");
+    await page.getByLabel("Data de retorno").blur();
+    await expect(page.getByText("A data de retorno não pode ser anterior à data de ida.")).toBeVisible();
 
     await page.getByLabel("Link do mapa").fill("http://maps.example.com");
     await page.getByLabel("Link do mapa").blur();
     await expect(page.getByText("Informe um link HTTPS válido para o mapa.")).toBeVisible();
 
     await page.getByRole("button", { name: "Criar viagem", exact: true }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(dialog).toBeVisible();
     expect(await db.tripMember.count({ where: { userId: user.id } })).toBe(0);
   } finally {
     await db.user.delete({ where: { id: user.id } });

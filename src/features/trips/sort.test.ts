@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sortTrips } from "./sort";
 import type { Trip } from "./trip";
-const trip = (id: string, startsAt: string): Trip => ({ id, slug: id, name: id, startsAt, endsAt: "", locationName: "", mapUrl: "", createdAt: "" });
+const trip = (id: string, startsAt: string): Trip => ({ id, slug: id, name: id, startsAt, endsAt: "", locationName: "", address: "", mapUrl: "", createdAt: "" });
 describe("trip sorting", () => {
   const trips = [trip("late", "2027-12-01"), trip("undated", ""), trip("early", "2027-01-01")];
   it("sorts upcoming trips by earliest start date", () => {

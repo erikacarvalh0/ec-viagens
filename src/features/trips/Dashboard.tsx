@@ -1,104 +1,125 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 
 import { PageHeading } from "@/components/PageHeading";
-import { Button } from "@/design-system";
+import { Button, EmptyState, Input, Notice, Select, TripCard } from "@/design-system";
 
 import { createTrip } from "./actions";
-import { TripDetails } from "./TripDetails";
 import { TripForm } from "./TripForm";
-import { TripOverview } from "./TripOverview";
-import type { Trip } from "./trip";
 import { filterTripsByArchive } from "./history";
 import { searchTrips } from "./search";
 import { sortTrips, type TripSort } from "./sort";
+import { nextTripId, roleContextText, tripCardProps, type TripSummary } from "./trip-card";
 
 /** The page showing the trips: the overview, active trips or the history. */
 export type DashboardView = "overview" | "trips" | "history";
 
 const HEADINGS: Record<DashboardView, [string, string]> = {
   overview: ["Sua próxima boa história começa aqui.", "Suas viagens, seu grupo e tudo o que precisa de atenção, em um só lugar."],
-  trips: ["Suas próximas histórias.", "As viagens que você administra ou de que participa."],
-  history: ["Boas histórias ficam.", "Viagens arquivadas, para consultar quando quiser."],
+  trips: ["Suas próximas histórias.", "Encontre uma viagem pelo nome ou destino e reúna o grupo."],
+  history: ["Boas histórias ficam.", "Consulte as viagens arquivadas e os registros preservados do seu grupo."],
 };
 
 type DashboardProps = {
-  initialTrips: Trip[];
+  trips: TripSummary[];
   view: DashboardView;
-  galleryEnabled?: boolean;
+  /** Today's calendar date in Brazil (YYYY-MM-DD), for the countdown and the next trip. */
+  today: string;
 };
 
-export function Dashboard({ initialTrips, view, galleryEnabled = false }: DashboardProps) {
+/** Layouts 04, 05 and 10: the active trips or the history, searchable, as cards. */
+export function Dashboard({ trips, view, today }: DashboardProps) {
   const router = useRouter();
-  const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
+  const [, startRefresh] = useTransition();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<TripSort>("date-asc");
-  const [trips, setTrips] = useState(initialTrips);
-  const selectedTrip = trips.find((trip) => trip.id === selectedTripId);
   const archived = view === "history";
-  const visibleTrips = sortTrips(searchTrips(filterTripsByArchive(trips, archived), search), sort);
-  const [title, description] = HEADINGS[view];
+  const listed = filterTripsByArchive(trips, archived);
+  const next = archived ? null : nextTripId(listed, today);
+  const visible = sortTrips(searchTrips(listed, search), sort)
+    // The next trip leads the list, highlighted.
+    .sort((a, b) => Number(b.id === next) - Number(a.id === next));
+  const firstVisit = !archived && listed.length === 0;
+  const [title, description] = firstVisit
+    ? ["Sua próxima história começa aqui.", "Você ainda não tem viagens ativas. Crie uma viagem ou aceite um convite."]
+    : HEADINGS[view];
+  const context = archived ? null : roleContextText(trips);
+  const openForm = () => setIsFormOpen(true);
 
   return (
     <main className="dashboard">
       <PageHeading
         title={title}
         description={description}
-        action={!archived && (
-          <Button onClick={() => setIsFormOpen(true)}>
+        action={!archived && !firstVisit && (
+          <Button onClick={openForm}>
             <Plus aria-hidden="true" size={17} />
             Nova viagem
           </Button>
         )}
       />
 
-      {selectedTrip ? (
-        <TripDetails galleryEnabled={galleryEnabled} onBack={() => setSelectedTripId(null)} trip={selectedTrip} />
+      {firstVisit ? (
+        <EmptyState
+          title="Vamos planejar o primeiro encontro?"
+          description="Crie uma viagem para começar a organizar os próximos bons momentos."
+          action={<Button onClick={openForm}>Criar primeira viagem</Button>}
+        />
+      ) : listed.length === 0 ? (
+        <EmptyState
+          title="Nenhuma viagem no histórico"
+          description="Quando uma viagem for arquivada, ela continuará disponível aqui para todas as participantes."
+        />
       ) : (
         <>
-        <label className="trip-search">
-          Buscar viagens
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome ou destino" aria-label="Buscar viagens por nome ou destino" />
-        </label>
-        <label htmlFor="trip-sort">Ordenar viagens</label>
-        <select id="trip-sort" value={sort} onChange={(event) => setSort(event.target.value as TripSort)}>
-          <option value="date-asc">Data de ida: mais próxima primeiro</option>
-          <option value="date-desc">Data de ida: mais distante primeiro</option>
-        </select>
-        <TripOverview
-          hydrated
-          archived={archived}
-          onCreate={() => setIsFormOpen(true)}
-          onOpenTrip={setSelectedTripId}
-          trips={visibleTrips}
-        />
+          <div className="trip-filters">
+            <div className="form-field trip-filters__search">
+              <label htmlFor="trip-search">{archived ? "Buscar no histórico" : "Buscar viagens"}</label>
+              <Input id="trip-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome ou destino" />
+            </div>
+            <div className="form-field">
+              <label htmlFor="trip-sort">Ordenar por</label>
+              <Select id="trip-sort" value={sort} onChange={(event) => setSort(event.target.value as TripSort)}>
+                <option value="date-asc">Data de ida · mais próxima</option>
+                <option value="date-desc">Data de ida · mais distante</option>
+              </Select>
+            </div>
+          </div>
+
+          {visible.length === 0 ? (
+            <p className="trip-list__none" role="status">Nenhuma viagem encontrada para “{search.trim()}”.</p>
+          ) : (
+            <ul className="trip-list">
+              {visible.map((trip) => (
+                <li key={trip.id}>
+                  <TripCard {...tripCardProps(trip, { next: trip.id === next, today })} />
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
 
-      {isFormOpen && (
-        <TripForm
-          onClose={() => setIsFormOpen(false)}
-          onCreate={async (draft) => {
-            const { id, slug } = await createTrip(draft);
-
-            setTrips((previous) => [
-              {
-                ...draft,
-                id,
-                slug,
-                createdAt: new Date().toISOString(),
-              },
-              ...previous,
-            ]);
-            setIsFormOpen(false);
-            router.refresh();
-          }}
-        />
+      {context && <Notice title="Cada viagem tem seu próprio contexto"><p>{context}</p></Notice>}
+      {archived && listed.length > 0 && (
+        <Notice title="Os registros continuam com o grupo">
+          <p>Viagens arquivadas preservam participantes, responsabilidades, deslocamentos e registros financeiros conforme seu acesso.</p>
+        </Notice>
       )}
+
+      <TripForm
+        open={isFormOpen}
+        onClose={() => setIsFormOpen(false)}
+        onCreate={async (draft) => {
+          await createTrip(draft);
+          setIsFormOpen(false);
+          startRefresh(() => router.refresh());
+        }}
+      />
     </main>
   );
 }

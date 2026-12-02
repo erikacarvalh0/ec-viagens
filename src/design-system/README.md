@@ -38,11 +38,21 @@ Import them from `@/design-system`.
   `warning`, `error`. Always with text, never as an action.
 - **Notice** — persistent context or feedback, with an optional `title`.
   `tone`: `info`, `warning`, `success`, `error`.
+- **TripCard** — a trip with the user's role, destination, dates, people,
+  one supporting line and one action link; the whole card follows the link.
+  `variant`: `primary` (only the next trip, on the dark background),
+  `secondary` (other active trips), `archived` (the history). The trip lists
+  fill it with `tripCardProps` (`src/features/trips/trip-card.ts`).
+- **EmptyState** — a centered card for a list with nothing yet: `title`,
+  `description` and usually one primary Button as `action`.
+- **Dialog** — a modal on the native `<dialog>`, controlled by `open` and
+  `onClose`. The browser keeps focus inside and returns it to what opened
+  it; Esc and a click on the backdrop call `onClose`; the page behind it
+  doesn't scroll. `title` names it; `description` is optional.
 
 A raw `<button>` is only allowed when the element is deliberately not a
 design-system button and has its own class: the sidebar controls
 (`AppShell`, which also has the account menu's "Sair" and the phone
-"Menu" toggle), the dashed "Criar nova viagem" card (`.new-trip-card`) and the
-Google-branded sign-in button (`.auth-google__button`).
+"Menu" toggle) and the Google-branded sign-in button (`.auth-google__button`).
 
 An abstraction joins this directory once it has two uses in the app.

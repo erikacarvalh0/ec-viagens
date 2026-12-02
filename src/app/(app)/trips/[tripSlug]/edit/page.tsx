@@ -36,6 +36,7 @@ export default async function EditTripPage({ params, searchParams }: PageProps) 
           startsAt: toDateInputValue(trip.startsAt),
           endsAt: toDateInputValue(trip.endsAt),
           locationName: trip.locationName ?? "",
+          address: trip.address ?? "",
           mapUrl: trip.mapUrl ?? "",
         }}
       />

@@ -1,9 +1,9 @@
-import { galleryEnabled } from "@/features/photos/availability";
 import { Dashboard } from "@/features/trips/Dashboard";
 import { memberTrips } from "@/features/trips/member-trips";
+import { brazilDate } from "@/lib/dates";
 import { requireUserId } from "@/lib/session";
 
-export default async function HistoryPage() {
+export default async function Page() {
   const userId = await requireUserId();
-  return <Dashboard initialTrips={await memberTrips(userId)} view="history" galleryEnabled={galleryEnabled()} />;
+  return <Dashboard trips={await memberTrips(userId)} view="history" today={brazilDate(new Date())} />;
 }
