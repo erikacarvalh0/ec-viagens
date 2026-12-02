@@ -15,7 +15,7 @@ export function InvitationShareLink({
   const whatsappText = `Você foi convidada para uma viagem! ${url}`;
 
   return (
-    <div className="member-invitation__link">
+    <div className="invitation-share">
       {children}
       <CopyField
         label="Link do convite"
@@ -24,6 +24,7 @@ export function InvitationShareLink({
         copiedMessage="Link copiado. Envie para a participante pelo canal que preferir."
       />
       <a
+        className="ec-link"
         href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
         rel="noopener noreferrer"
         target="_blank"

@@ -1,7 +1,10 @@
 # Invitation management
 
-Trip administrators can view all invitation statuses and revoke pending
-invites from the member management page. Revocation is trip-scoped and
+Trip administrators manage invitations at `/trips/<slug>/members/invitations`
+("Convidar pessoa" and "Ver convites" on the participants page, layout 14):
+they generate an individual link, which appears ready to copy or send by
+WhatsApp, and see every invitation with its creation date, validity, state
+and who accepted it, revoking pending ones and renewing expired ones. Revocation is trip-scoped and
 permission-checked server-side. Used and revoked links cannot be
 reused; expired links are labeled according to their expiry time.
 
@@ -25,14 +28,13 @@ separate expired (29) and revoked (30) screens are folded into that page
 for this reason. A valid link to an archived trip says the trip no longer
 accepts participants.
 
-A valid link shows "Você está na lista!" with "Continuar com Google" to
-someone signed out (layout 27), and "Falta pouco para fazer parte." with the
-trip's place, dates, the link's expiry and "Aceitar convite" to someone
-signed in (layout 28). Both use the login page's layout (26).
+Archived trips show no "Gerar convite individual". The trip's only admin
+cannot stop being one (the role field in "Gerenciar acesso" is disabled;
+the server refuses it too).
 
-Archived trips show no "Gerar link de convite". The trip's only admin
-cannot remove her own admin role (the button is disabled; the server
-refuses it too).
+The layouts' WhatsApp-bound invitations (a number per invite) aren't
+implemented: invitations stay links, so the list has no person or number
+for pending ones.
 
 Archiving a trip does not remove memberships or prevent participants
 from accessing their historical trips.

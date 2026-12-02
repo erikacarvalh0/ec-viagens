@@ -25,11 +25,18 @@ test("admins copy a pending link again and see who accepted", async ({ page, con
     });
 
     await page.goto(`/trips/${trip.slug}/members`);
-    await page.locator("summary", { hasText: "Mostrar link" }).click();
-    await expect(page.locator(".invitation-copy .copy-field__value")).toHaveText(`http://127.0.0.1:3100/invite/${token}`);
-    // The only admin cannot remove herself.
-    await expect(page.getByRole("button", { name: "Remover admin" })).toBeDisabled();
-    await expect(page.getByText(/Única administradora/)).toBeVisible();
+    // The only admin cannot stop being one.
+    await page.getByRole("button", { name: "Gerenciar acesso: Admin Teste" }).click();
+    const access = page.getByRole("dialog", { name: "Acesso e responsabilidade" });
+    await expect(access.getByLabel("Papel na viagem")).toBeDisabled();
+    await expect(access.getByText(/Única administradora/)).toBeVisible();
+    await access.getByRole("button", { name: "Cancelar" }).click();
+
+    await page.getByRole("link", { name: "Ver convites" }).click();
+    await expect(page).toHaveURL(`/trips/${trip.slug}/members/invitations`);
+    await page.getByRole("button", { name: "Mostrar link" }).click();
+    await expect(page.getByRole("dialog", { name: "Link do convite" }).locator(".copy-field__value")).toHaveText(`http://127.0.0.1:3100/invite/${token}`);
+    await page.keyboard.press("Escape");
 
     // Signed out, the link asks for Google; signed in, it asks to confirm.
     const guest = await guestContext.newPage();
@@ -45,8 +52,9 @@ test("admins copy a pending link again and see who accepted", async ({ page, con
     await expect(guest).toHaveURL(/\/members$/);
 
     await page.reload();
-    await expect(page.getByText(/por Convidada Teste ·/)).toBeVisible();
-    await expect(page.locator("summary", { hasText: "Mostrar link" })).toHaveCount(0);
+    const row = page.getByRole("row", { name: /Convidada Teste/ });
+    await expect(row.getByText("Aceito")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Mostrar link" })).toHaveCount(0);
 
     // The used link now shows the unavailable page, the same as an unknown one.
     await guest.goto(`http://127.0.0.1:3100/invite/${token}`);
@@ -107,11 +115,10 @@ test("titles show to the titled person, admins and whoever has a title", async (
     const visit = async (index: number) => {
       const page = await contexts[index].newPage();
       await page.goto(`http://127.0.0.1:3100/trips/${trip.slug}/members`);
-      await expect(page.getByRole("heading", { name: "Grupo da viagem" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Grupo do Titles E2E" })).toBeVisible();
       return page;
     };
-    const shownTitle = (page: Awaited<ReturnType<typeof visit>>) =>
-      page.locator(".responsibilities__public", { hasText: "Organiza a van da ida" });
+    const shownTitle = (page: Awaited<ReturnType<typeof visit>>) => page.getByText("Organiza a van da ida");
     await expect(shownTitle(await visit(0))).toHaveCount(0);
     await expect(shownTitle(await visit(1))).toBeVisible();
     await expect(shownTitle(await visit(2))).toBeVisible();
