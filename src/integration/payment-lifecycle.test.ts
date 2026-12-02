@@ -12,6 +12,7 @@ vi.mock("@/lib/session", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import TripPaymentsPage from "@/app/(app)/trips/[tripSlug]/payments/page";
+import { ChargeReminderSettings } from "@/features/notifications/ChargeReminderSettings";
 import { POST } from "@/app/api/webhooks/asaas/route";
 import { issueCharges } from "@/features/payments/charges";
 import { prisma } from "@/lib/prisma";
@@ -115,12 +116,17 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     const unboughtHtml = await renderPage();
     expect(unboughtHtml).toContain("Pendente");
     expect(unboughtHtml).toContain(`href="${linkUrl}"`);
-    expect(unboughtHtml).toContain("0 de 1 cobranças pagas");
+    expect(unboughtHtml).toContain("1 cobrança pendente");
+    expect(unboughtHtml).toContain('aria-label="Detalhes da cobrança: Parcela integração"');
     // Her own monthly reminder, on the day she was added to the plan; she has not allowed e-mail reminders yet.
+    // The settings live in the charge's dialog, so they are rendered here on their own.
     const addedOn = Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(8, 10));
-    expect(unboughtHtml).toContain(`Lembrete mensal por e-mail todo dia ${addedOn}`);
-    expect(unboughtHtml).toContain("Parar lembretes");
-    expect(unboughtHtml).toContain('href="/settings/notifications"');
+    const { reminderDay } = await prisma.charge.findUniqueOrThrow({ where: { id: chargeId }, select: { reminderDay: true } });
+    expect(reminderDay).toBe(addedOn);
+    const reminderHtml = renderToStaticMarkup(React.createElement(ChargeReminderSettings, { chargeId, day: reminderDay, stopped: false, needsConsent: true }));
+    expect(reminderHtml).toContain(`Lembrete mensal por e-mail todo dia ${addedOn}`);
+    expect(reminderHtml).toContain("Parar lembretes");
+    expect(reminderHtml).toContain('href="/settings/notifications"');
 
     const callback = (event: object, token = "integration-test-token") => POST(new Request("http://localhost/api/webhooks/asaas", {
       method: "POST", headers: { "Content-Type": "application/json", "asaas-access-token": token },
@@ -150,9 +156,10 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
       expect.objectContaining({ number: 3, amountCents: 4184, status: "PENDING" }),
     ]);
     const partialHtml = await renderPage();
-    expect(partialHtml).toContain("Parcela 1/3");
+    // One row per installment; "Pagar" opens the next one's invoice.
+    expect(partialHtml).toContain("Parcela integração · 1ª parcela");
+    expect(partialHtml).toContain("Parcela integração · 3ª parcela");
     expect(partialHtml).toContain(`href="${invoiceUrl(2)}"`);
-    expect(partialHtml).toContain("Pagar a próxima parcela");
 
     remote[1] = { ...remote[1], status: "RECEIVED", paymentDate: "2027-04-08" };
     remote[2] = { ...remote[2], status: "RECEIVED", paymentDate: "2027-05-07" };
@@ -174,8 +181,8 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     const paidHtml = await renderPage();
     expect(paidHtml).toContain("Paga");
     expect(paidHtml).not.toContain("Pendente");
-    expect(paidHtml).toContain("1 de 1 cobranças pagas");
-    expect(paidHtml).not.toContain("Pagar a próxima parcela");
+    expect(paidHtml).toContain("Nada em aberto");
+    expect(paidHtml).not.toContain(`href="${invoiceUrl(2)}"`);
     // Paid in full: no more reminders.
     expect(paidHtml).not.toContain("Lembrete mensal");
   });

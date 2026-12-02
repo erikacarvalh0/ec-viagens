@@ -885,6 +885,11 @@ html:has(.ec-dialog[open]) {
   .ec-table td.ec-table__cell--strong::before {
     content: none;
   }
+
+  /* A cell with nothing in it (such as no action) leaves no empty label. */
+  .ec-table td:empty {
+    display: none;
+  }
 }
 
 /* A dialog's buttons: Cancelar first, the main action next. */

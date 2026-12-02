@@ -67,11 +67,12 @@ Import them from `@/design-system`.
   screen-reader `caption`, `columns` (`align: "end"`, `strong`, `muted`)
   and `rows`. `hideHeader` keeps the header for screen readers only
   (EC/ParticipantRow). Below 768px each row becomes a card, each cell
-  labeled with its column.
+  labeled with its column; an empty cell is left out.
 
 A raw `<button>` is only allowed when the element is deliberately not a
 design-system button and has its own class: "Gerenciar acesso" in the
-participants table (`.member-access__open`, a link-looking button), the sidebar controls
+participants table (`.member-access__open`, a link-looking button), "Detalhes" in the
+charges table (`.charge-dialog__open`, the same kind), the sidebar controls
 (`AppShell`, which also has the account menu's "Sair" and the phone
 "Menu" toggle) and the Google-branded sign-in button (`.auth-google__button`).
 
