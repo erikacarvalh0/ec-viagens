@@ -21,6 +21,7 @@ export default async function EditTripPage({ params }: PageProps) {
         slug={tripSlug}
         initial={{
           name: trip.name,
+          themeColor: trip.themeColor ?? "",
           startsAt: toDateInputValue(trip.startsAt),
           endsAt: toDateInputValue(trip.endsAt),
           locationName: trip.locationName ?? "",
