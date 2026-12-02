@@ -85,6 +85,9 @@ model Trip {
   archivedAt   DateTime?
   /// Google Drive folder the gallery shows, shared with the app's service account.
   driveFolderId String?
+  themeColor    String?
+  themePalette  Json?
+  themeVersion  Int?
   memberships  TripMember[]
   invitations  Invitation[]
   paymentPlans PaymentPlan[]
