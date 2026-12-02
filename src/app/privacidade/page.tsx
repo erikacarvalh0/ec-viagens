@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Card } from "@/design-system";
 
-export const metadata: Metadata = { title: "Política de privacidade | EC Viagens" };
+export const metadata: Metadata = { title: "Política de privacidade | vamos juntas" };
 
 export default function PrivacyPage() {
   return (
@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <Card padding="lg">
         <p>Versão preliminar: os pontos indicados como pendentes precisam ser definidos antes da publicação definitiva.</p>
         <h2>Dados pessoais e finalidades</h2>
-        <p>O EC Viagens utiliza nome e e-mail da conta Google para identificar participantes e permitir o acesso às viagens. Dados de viagens, responsabilidades, deslocamentos e fotos permitem organizar e compartilhar informações com as participantes autorizadas.</p>
+        <p>A plataforma vamos juntas utiliza nome e e-mail da conta Google para identificar participantes e permitir o acesso às viagens. Dados de viagens, responsabilidades, deslocamentos e fotos permitem organizar e compartilhar informações com as participantes autorizadas.</p>
         <p>Dados de cobrança, CPF quando solicitado e informações de pagamento são utilizados para administrar pagamentos. Preferências de notificação e dados de contato, incluindo WhatsApp quando armazenado, permitem gerenciar comunicações. Os lembretes por e-mail são opcionais; o envio por WhatsApp está pausado.</p>
         <h2>Compartilhamento</h2>
         <p>O serviço utiliza Google para autenticação, Asaas para pagamentos, Resend para lembretes por e-mail, Vercel para hospedagem, Neon para banco de dados e armazenamento privado S3 para fotos.</p>
