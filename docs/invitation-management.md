@@ -22,9 +22,10 @@ An accepted invitation names who accepted it (`acceptedById`; unknown for
 invitations accepted before this was kept).
 
 A link that cannot be used (unknown, accepted, revoked or expired) opens
-the same "Este convite não está mais disponível" page, with the Google
-login or a link to the person's trips, so it reveals nothing about which
-case it was. A valid link to an archived trip says the trip no longer
+the same "Este convite não está mais disponível" page, with a "Voltar ao
+início" button, so it reveals nothing about which case it was. The layouts'
+separate expired (29) and revoked (30) screens are folded into that page
+for this reason. A valid link to an archived trip says the trip no longer
 accepts participants.
 
 Archived trips show no "Gerar convite individual". The trip's only admin

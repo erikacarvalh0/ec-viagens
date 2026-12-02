@@ -38,9 +38,16 @@ test("admins copy a pending link again and see who accepted", async ({ page, con
     await expect(page.getByRole("dialog", { name: "Link do convite" }).locator(".copy-field__value")).toHaveText(`http://127.0.0.1:3100/invite/${token}`);
     await page.keyboard.press("Escape");
 
-    guestId = (await signInAs(guestContext, db, "invite-guest", "Convidada Teste")).id;
+    // Signed out, the link asks for Google; signed in, it asks to confirm.
     const guest = await guestContext.newPage();
     await guest.goto(`http://127.0.0.1:3100/invite/${token}`);
+    await expect(guest.getByRole("heading", { name: "Você está na lista!" })).toBeVisible();
+    await expect(guest.getByRole("button", { name: "Continuar com Google" })).toBeVisible();
+
+    guestId = (await signInAs(guestContext, db, "invite-guest", "Convidada Teste")).id;
+    await guest.goto(`http://127.0.0.1:3100/invite/${token}`);
+    await expect(guest.getByRole("heading", { name: "Falta pouco para fazer parte." })).toBeVisible();
+    await expect(guest.getByText(/Convite individual · uso único · válido até \d{2}\/\d{2}\/\d{4}\./)).toBeVisible();
     await guest.getByRole("button", { name: "Aceitar convite" }).click();
     await expect(guest).toHaveURL(/\/members$/);
 
@@ -52,7 +59,7 @@ test("admins copy a pending link again and see who accepted", async ({ page, con
     // The used link now shows the unavailable page, the same as an unknown one.
     await guest.goto(`http://127.0.0.1:3100/invite/${token}`);
     await expect(guest.getByRole("heading", { name: "Este convite não está mais disponível" })).toBeVisible();
-    await expect(guest.getByRole("link", { name: "Ir para minhas viagens" })).toBeVisible();
+    await expect(guest.getByRole("link", { name: "Voltar ao início" })).toHaveAttribute("href", "/dashboard");
   } finally {
     await guestContext.close();
     await db.trip.delete({ where: { id: trip.id } });
@@ -61,7 +68,7 @@ test("admins copy a pending link again and see who accepted", async ({ page, con
   }
 });
 
-test("an unknown invitation offers the Google login, and an archived trip says so", async ({ page, context, browser }) => {
+test("an unknown invitation leads back home, and an archived trip says so", async ({ page, context, browser }) => {
   const db = e2eDatabase();
   const trip = await db.trip.create({
     data: { name: "Archived invite E2E", slug: `archived-invite-e2e-${randomUUID()}`, archivedAt: new Date() },
@@ -72,7 +79,7 @@ test("an unknown invitation offers the Google login, and an archived trip says s
     const visitor = await anonymous.newPage();
     await visitor.goto(`http://127.0.0.1:3100/invite/${"d".repeat(64)}`);
     await expect(visitor.getByRole("heading", { name: "Este convite não está mais disponível" })).toBeVisible();
-    await expect(visitor.getByRole("button", { name: "Entrar com Google" })).toBeVisible();
+    await expect(visitor.getByRole("link", { name: "Voltar ao início" })).toHaveAttribute("href", "/dashboard");
 
     const token = "e".repeat(64);
     await db.invitation.create({ data: { tripId: trip.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + WEEK) } });
