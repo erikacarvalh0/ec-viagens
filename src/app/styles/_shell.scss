@@ -28,8 +28,11 @@
   text-decoration: none;
 }
 
-.brand svg {
-  color: var(--ec-primary);
+.brand__logo {
+  display: block;
+  width: 144px;
+  max-width: 100%;
+  height: auto;
 }
 
 .sidebar__toggle {
@@ -285,8 +288,8 @@
     justify-content: space-between;
   }
 
-  .brand {
-    font-size: 20px;
+  .brand__logo {
+    width: 112px;
   }
 
   .sidebar__toggle {

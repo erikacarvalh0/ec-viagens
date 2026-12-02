@@ -5,7 +5,6 @@ import {
   Camera,
   CarFront,
   ChevronDown,
-  Heart,
   History,
   LayoutGrid,
   Menu,
@@ -19,6 +18,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { BrandLogo } from "@/components/BrandLogo";
 import { Badge } from "@/design-system";
 import { logout } from "@/features/auth/actions";
 import { resolveShellContext, type NavId, type ShellRole, type ShellTrip } from "@/features/shell/context";
@@ -86,8 +86,7 @@ export function AppShell({ userName, trips, galleryEnabled, children }: AppShell
       <aside className="sidebar" data-open={menuOpen || undefined}>
         <div className="sidebar__head">
           <Link href="/dashboard" className="brand">
-            <Heart aria-hidden="true" size={25} strokeWidth={1.7} />
-            ecviagens
+            <BrandLogo className="brand__logo" />
           </Link>
           <button
             type="button"
