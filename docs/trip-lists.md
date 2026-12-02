@@ -1,7 +1,6 @@
 # Trip lists
 
-`/trips` (layout 04), `/history` (layout 10) and, until the overview is
-redesigned, `/dashboard` list the user's trips as cards (EC/TripCard), with
+`/trips` (layout 04) and `/history` (layout 10) list the user's trips as cards (EC/TripCard), with
 the same search by name or destination and sort by departure date as before.
 
 ## Cards
@@ -24,7 +23,7 @@ names them and says each trip has its own permissions.
 
 ## First visit and the new-trip dialog
 
-Without active trips, `/trips` and `/dashboard` show the first-visit state
+Without active trips, `/trips` and the overview (`docs/overview.md`) show the first-visit state
 (layout 05) with "Criar primeira viagem". "Nova viagem" opens the dialog of
 layout 06: name (required), departure and return dates, destination,
 address and map link. The address (`Trip.address`, up to 200 characters) is

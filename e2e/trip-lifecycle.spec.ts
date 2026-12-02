@@ -16,7 +16,9 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await page.getByLabel("Endereço").fill("Estrada dos Ipês, 120");
   await page.getByRole("button", { name: "Criar viagem", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
-  await page.getByRole("link", { name: `Ver viagem: ${name}` }).click();
+  // The overview now shows the admin version, with the new trip featured.
+  await expect(page.getByRole("heading", { name: "O próximo encontro está nas suas mãos." })).toBeVisible();
+  await page.getByRole("link", { name: `Gerenciar viagem: ${name}` }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/trips\/viagem-e2e(-\d+)?\/overview$/);
   const oldOverview = page.url();
@@ -48,7 +50,7 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await page.goto(overview);
   await page.getByRole("button", { name: "Restaurar viagem" }).click();
   await expect(page.getByRole("button", { name: "Arquivar viagem", exact: true })).toBeVisible();
-  await page.goto("/dashboard");
+  await page.goto("/trips");
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
   const search = page.getByRole("searchbox", { name: "Buscar viagens" });
   await search.fill("nome inexistente");

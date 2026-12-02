@@ -45,6 +45,15 @@ Import them from `@/design-system`.
   fill it with `tripCardProps` (`src/features/trips/trip-card.ts`).
 - **EmptyState** — a centered card for a list with nothing yet: `title`,
   `description` and usually one primary Button as `action`.
+- **Metric** — one number with its `label`, `icon` and a `detail` that
+  gives it context ("Encontrão 2027 · 60% do previsto").
+- **SectionHeading** — a section's `title` (h2) with an optional `action`
+  link ("Ver todas").
+- **AttentionCard** — EC/Attention: what needs the person's attention, each
+  item with an icon, a line and the link where to act; `empty` when nothing.
+  Its `.ec-panel` frame also holds the overview's finance cards.
+- **LinkButton** — a `next/link` that looks like a Button, for actions that
+  go to another page ("Minhas viagens").
 - **Dialog** — a modal on the native `<dialog>`, controlled by `open` and
   `onClose`. The browser keeps focus inside and returns it to what opened
   it; Esc and a click on the backdrop call `onClose`; the page behind it
