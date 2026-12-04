@@ -155,7 +155,6 @@ export function AppShell({ userName, today, trips, galleryEnabled, children }: A
               </summary>
               <div className="user-menu__panel">
                 <Link href="/settings/profile">Meu perfil</Link>
-                <Link href="/settings/notifications">Preferências de comunicação</Link>
                 <form action={logout}>
                   <button type="submit">Sair</button>
                 </form>
