@@ -14,10 +14,12 @@ test("the profile picks the state, then searches its cities", async ({ page, con
   const user = await signInAs(context, db, "profile");
   try {
     await page.goto("/settings/profile");
-    // The Google account's e-mail shows and cannot be edited; the account card links on.
+    // The Google account's e-mail shows and cannot be edited; communication preferences are available inline.
     await expect(page.getByLabel("E-mail da conta Google")).toHaveValue(user.email);
     await expect(page.getByLabel("E-mail da conta Google")).toBeDisabled();
-    await expect(page.getByRole("link", { name: "Preferências de comunicação" })).toHaveAttribute("href", "/settings/notifications");
+    await expect(page.getByRole("checkbox", { name: /Autorizo lembretes de pagamento por e-mail/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Salvar preferência" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Preferências de comunicação" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Sair da conta" })).toBeVisible();
     const state = page.getByLabel("Estado");
     const city = page.getByRole("combobox", { name: "Cidade" });
@@ -144,6 +146,39 @@ test("the travel form saves the same state, city and WhatsApp fields", async ({ 
     await expect(page.getByLabel("WhatsApp")).toHaveValue("5571912345678");
   } finally {
     await db.trip.delete({ where: { id: trip.id } });
+    await db.user.delete({ where: { id: user.id } });
+    await db.$disconnect();
+  }
+});
+
+test("communication preferences persist directly from the profile", async ({ page, context }) => {
+  const db = e2eDatabase();
+  const user = await signInAs(context, db, "profile-consent");
+  try {
+    await db.user.update({ where: { id: user.id }, data: { paymentReminderConsentAt: null } });
+    await page.goto("/settings/profile");
+    const consent = page.getByRole("checkbox", { name: /Autorizo lembretes de pagamento por e-mail/ });
+    const save = page.getByRole("button", { name: "Salvar preferência" });
+    const storedConsent = async () => Boolean((await db.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { paymentReminderConsentAt: true },
+    })).paymentReminderConsentAt);
+    await expect(consent).not.toBeChecked();
+    await consent.check();
+    expect(await storedConsent()).toBe(false);
+    await save.click();
+    await expect(page.getByText("Preferência atualizada.")).toBeVisible();
+    await expect.poll(storedConsent).toBe(true);
+    await page.reload();
+    await expect(consent).toBeChecked();
+    await consent.uncheck();
+    expect(await storedConsent()).toBe(true);
+    await save.click();
+    await expect(page.getByText("Preferência atualizada.")).toBeVisible();
+    await expect.poll(storedConsent).toBe(false);
+    await page.reload();
+    await expect(consent).not.toBeChecked();
+  } finally {
     await db.user.delete({ where: { id: user.id } });
     await db.$disconnect();
   }
