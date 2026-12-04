@@ -13,7 +13,8 @@ test("the profile picks the state, then searches its cities", async ({ page, con
   const db = e2eDatabase();
   const user = await signInAs(context, db, "profile");
   try {
-    await page.goto("/settings/profile");
+    await page.goto("/settings/notifications");
+    await expect(page).toHaveURL(/\/settings\/profile$/);
     // The Google account's e-mail shows and cannot be edited; communication preferences are available inline.
     await expect(page.getByLabel("E-mail da conta Google")).toHaveValue(user.email);
     await expect(page.getByLabel("E-mail da conta Google")).toBeDisabled();
