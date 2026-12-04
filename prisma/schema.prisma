@@ -138,6 +138,9 @@ model TravelInfo {
 }
 
 model Invitation {
+  shared Boolean @default(false)
+  maxUses Int?
+  useCount Int @default(0)
   id        String           @id @default(cuid())
   tripId    String
   tokenHash String           @unique
