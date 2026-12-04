@@ -20,7 +20,7 @@ test("an admin invites, gives a function and an admin role, and a participant se
     await expect(metric("Convites em aberto")).toContainText("0 convites");
 
     // Inviting: the link is shown once generated and the invitation is listed.
-    await page.getByRole("link", { name: "Convidar pessoa" }).click();
+    await page.getByRole("link", { name: "Criar convite" }).click();
     await page.getByRole("button", { name: "Gerar convite individual" }).click();
     const share = page.getByRole("region", { name: "Pronto para compartilhar" });
     await expect(share.locator(".copy-field__value")).toContainText("/invite/");
@@ -59,7 +59,7 @@ test("an admin invites, gives a function and an admin role, and a participant se
     await memberPage.goto(`http://127.0.0.1:3100/trips/${trip.slug}/members`);
     await expect(memberPage.getByRole("heading", { name: "Grupo do Grupo E2E" })).toBeVisible();
     await expect(memberPage.getByText("Participar e colaborar")).toBeVisible();
-    for (const hidden of ["Convidar pessoa", "Convites em aberto", "Ver convites"]) {
+    for (const hidden of ["Criar convite", "Convites em aberto", "Ver convites"]) {
       await expect(memberPage.getByText(hidden)).toHaveCount(0);
     }
     await expect(memberPage.getByRole("button", { name: /Gerenciar acesso/ })).toHaveCount(0);
