@@ -39,6 +39,8 @@ test("a signed-in user reaches the dashboard and signs out", async ({ page, cont
     await expect(page.getByRole("heading", { name: "Sua próxima história começa aqui." })).toBeVisible();
     await expect(page.getByRole("link", { name: "vamos juntas" })).toBeVisible();
     await page.getByText(/^Olá, /).click();
+    await expect(page.getByRole("link", { name: "Meu perfil" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Preferências de comunicação" })).toHaveCount(0);
     await page.getByRole("button", { name: "Sair", exact: true }).click();
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
     await page.goto("/dashboard");
