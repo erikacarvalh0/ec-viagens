@@ -1,4 +1,5 @@
 import { PageHeading } from "@/components/PageHeading";
+import { defaultInvitationDate } from "@/features/members/invitation-options";
 import { InvitationBoard } from "@/features/members/InvitationBoard";
 import { invitationUrl, openToken } from "@/features/members/invitation-link";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
@@ -14,7 +15,7 @@ export default async function TripInvitationsPage({ params }: PageProps) {
   const invitations = await prisma.invitation.findMany({
     where: { tripId },
     select: {
-      id: true, status: true, expiresAt: true, createdAt: true, tokenCiphertext: true,
+      id: true, shared: true, maxUses: true, useCount: true, status: true, expiresAt: true, createdAt: true, tokenCiphertext: true,
       acceptedBy: { select: { name: true } },
     },
     orderBy: { createdAt: "desc" },
@@ -29,12 +30,16 @@ export default async function TripInvitationsPage({ params }: PageProps) {
 
   return (
     <main className="members-page group-page">
-      <PageHeading title="Um convite para cada pessoa." description={`${membership.trip.name} · Links individuais, de uso único.`} />
+      <PageHeading title="Convites" description={`${membership.trip.name} · Convites individuais e compartilháveis.`} />
       <InvitationBoard
         tripId={tripId}
+        defaultExpiry={defaultInvitationDate(now)}
         archived={Boolean(membership.trip.archivedAt)}
         invitations={invitations.map((invitation) => ({
           id: invitation.id,
+          shared: invitation.shared,
+          maxUses: invitation.maxUses,
+          useCount: invitation.useCount,
           status: invitation.status,
           expiresAt: invitation.expiresAt.toISOString(),
           createdAt: invitation.createdAt.toISOString(),
