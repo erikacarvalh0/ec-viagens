@@ -83,7 +83,7 @@ export function InvitationBoard({ tripId, archived, invitations, defaultExpiry }
             <Notice tone="warning">Esta viagem está arquivada e não recebe novas participantes. Restaure a viagem para convidar alguém.</Notice>
           ) : (
             <>
-              <form className="account-form" action={formAction}>
+              <form className="trip-form account-form" action={formAction}>
                 <div className="form-field">
                   <label htmlFor="invite-type">Tipo de convite</label>
                   <Select id="invite-type" name="type" value={type} onChange={(event) => setType(event.target.value)}>
