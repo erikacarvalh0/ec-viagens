@@ -151,12 +151,27 @@
   min-width: 0;
 }
 
-.account-card--connection {
+.ec-panel.account-card--connection {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.account-card--connection .account-card__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-card--connection > form {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.account-card--connection .ec-button {
+  white-space: nowrap;
 }
 
 .consent-form__details {
