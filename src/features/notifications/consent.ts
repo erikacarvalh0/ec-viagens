@@ -34,7 +34,6 @@ export async function updateReminderConsent(consent: boolean) {
         });
       }
     }
-    revalidatePath("/settings/notifications");
     revalidatePath("/settings/profile");
     return { error: "", success: true };
   } catch (error) {
