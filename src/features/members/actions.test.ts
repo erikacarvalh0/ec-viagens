@@ -18,9 +18,6 @@ vi.mock("./invitations", () => ({
   acceptInvitation: mocks.acceptInvitation,
 }));
 vi.mock("./permissions", () => ({ changeMemberRole: mocks.changeMemberRole }));
-vi.mock("@/lib/prisma", () => ({
-  prisma: { trip: { findUniqueOrThrow: async () => ({ slug: "chapada-2027" }) } },
-}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect, unstable_rethrow: vi.fn() }));
 
@@ -105,9 +102,12 @@ describe("member actions", () => {
     expect(result.error).toContain("Seu e-mail não foi confirmado");
   });
 
-  it("opens the trip after redeeming an invitation", async () => {
+  it("opens the profile after redeeming an invitation", async () => {
     mocks.acceptInvitation.mockResolvedValue("trip-a");
 
-    await expect(redeemInvitation("token-a", { error: "" })).rejects.toThrow("redirect:/trips/chapada-2027/members");
+    await expect(redeemInvitation("token-a", { error: "" })).rejects.toThrow("redirect:/settings/profile");
+    expect(mocks.acceptInvitation).toHaveBeenCalledWith("token-a");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/trips/[tripSlug]/members", "page");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
   });
 });
