@@ -27,11 +27,13 @@ export function ConsentForm({ email, initialConsent }: { email: string; initialC
             Quero receber lembretes sobre minhas cobranças no e-mail da minha conta Google. Posso revogar esta autorização quando quiser.
           </span>
         </Checkbox>
-      </div>
-      <div className="ec-panel account-card">
-        <p className="account-card__title">E-mail cadastrado: {email}</p>
-        <p className="account-card__text">A autorização é registrada somente quando você salva sua escolha.</p>
-        <p className="account-card__text">Desmarque a opção e salve para retirar o consentimento.</p>
+        <div className="consent-form__details">
+          <p className="account-card__title">E-mail cadastrado: <span>{email}</span></p>
+          <p className="account-card__text">
+            A autorização é registrada somente quando você salva sua escolha.
+            {" "}Desmarque a opção e salve para retirar o consentimento.
+          </p>
+        </div>
         <FormFeedback success={message} />
         <Button className="account-form__submit" type="submit" disabled={pending}>
           {pending ? "Salvando..." : "Salvar preferência"}
