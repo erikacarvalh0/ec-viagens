@@ -64,7 +64,7 @@ export function MemberManagement({
       <PageHeading
         title="Quem vai viver essa história."
         description={[tripName, count(members.length, "participante", "participantes"), locationName].filter(Boolean).join(" · ")}
-        action={isAdmin && !archived ? <LinkButton href={invitationsHref}>Convidar pessoa</LinkButton> : undefined}
+        action={isAdmin && !archived ? <LinkButton href={invitationsHref}>Criar convite</LinkButton> : undefined}
       />
       {isAdmin && (
         <ul className="overview__metrics">

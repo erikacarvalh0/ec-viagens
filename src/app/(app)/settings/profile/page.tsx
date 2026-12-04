@@ -1,4 +1,6 @@
 import { PageHeading } from "@/components/PageHeading";
+import Link from "next/link";
+
 import { Button } from "@/design-system";
 import { ConsentForm } from "@/features/notifications/ConsentForm";
 import { logout } from "@/features/auth/actions";
@@ -39,6 +41,7 @@ export default async function ProfilePage() {
             </form>
           </section>
           <ConsentForm email={user.email} initialConsent={Boolean(user.paymentReminderConsentAt)} />
+          <p className="account-page__footer"><Link className="ec-link" href="/privacidade">Política de privacidade</Link></p>
         </div>
       </div>
     </main>

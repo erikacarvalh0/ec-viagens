@@ -54,7 +54,6 @@ const spacePages: Record<string, [NavId | null, string, string]> = {
   "/transport": ["transport", "Meu espaço", "Transporte"],
   "/gallery": ["gallery", "Meu espaço", "Galeria"],
   "/settings/profile": [null, "Minha conta", "Meu perfil"],
-  "/settings/notifications": [null, "Minha conta", "Preferências de comunicação"],
 };
 
 /** Which trip, menu item and breadcrumb a path belongs to. */
