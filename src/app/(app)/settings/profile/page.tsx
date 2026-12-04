@@ -1,5 +1,6 @@
 import { PageHeading } from "@/components/PageHeading";
-import { Button, LinkButton } from "@/design-system";
+import { Button } from "@/design-system";
+import { ConsentForm } from "@/features/notifications/ConsentForm";
 import { logout } from "@/features/auth/actions";
 import { matchSavedLocation } from "@/features/profile/locations";
 import { ProfileForm } from "@/features/profile/ProfileForm";
@@ -11,33 +12,35 @@ export default async function ProfilePage() {
   const userId = await requireUserId();
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { name: true, email: true, city: true, state: true, whatsapp: true },
+    select: { name: true, email: true, city: true, state: true, whatsapp: true, paymentReminderConsentAt: true },
   });
 
   return (
-    <main className="members-page account-page">
+    <main className="members-page account-page account-page--profile">
       <PageHeading title="Seu jeito de estar no grupo." description="Mantenha seus dados atualizados para facilitar a organização das viagens." />
-      <section className="ec-panel account-card" aria-labelledby="profile-heading">
-        <h2 id="profile-heading">Informações pessoais</h2>
-        <ProfileForm
-          email={user.email}
-          initial={{
-            name: user.name,
-            // Older profiles may hold a state or city typed by hand.
-            ...matchSavedLocation(user.state, user.city),
-            whatsapp: user.whatsapp ?? "",
-          }}
-        />
-      </section>
-      <section className="ec-panel account-card" aria-label="Conta">
-        <p className="account-card__text">Sua conta está vinculada ao Google.</p>
-        <div className="account-card__actions">
-          <LinkButton variant="secondary" href="/settings/notifications">Preferências de comunicação</LinkButton>
-          <form action={logout}>
-            <Button type="submit" variant="ghost">Sair da conta</Button>
-          </form>
+      <div className="account-page__columns">
+        <section className="ec-panel account-card" aria-labelledby="profile-heading">
+          <h2 id="profile-heading">Informações pessoais</h2>
+          <ProfileForm
+            email={user.email}
+            initial={{
+              name: user.name,
+              // Older profiles may hold a state or city typed by hand.
+              ...matchSavedLocation(user.state, user.city),
+              whatsapp: user.whatsapp ?? "",
+            }}
+          />
+        </section>
+        <div className="account-page__preferences">
+          <section className="ec-panel account-card account-card--connection" aria-label="Conta">
+            <p className="account-card__text">Sua conta está vinculada ao Google.</p>
+            <form action={logout}>
+              <Button type="submit" variant="ghost">Sair da conta</Button>
+            </form>
+          </section>
+          <ConsentForm email={user.email} initialConsent={Boolean(user.paymentReminderConsentAt)} />
         </div>
-      </section>
+      </div>
     </main>
   );
 }
