@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { EmailNotVerifiedError } from "@/features/auth/verified-email";
 import type { ActionState } from "@/lib/action-state";
 import { ExpectedError, logUnexpectedError } from "@/lib/errors";
-import { prisma } from "@/lib/prisma";
 
 import { ArchivedTripError } from "./errors";
 import { parseInvitationOptions } from "./invitation-options";
@@ -71,11 +70,8 @@ export async function redeemInvitation(
   token: string,
   _previous: MemberActionState,
 ): Promise<MemberActionState> {
-  let tripSlug: string;
-
   try {
-    const tripId = await acceptInvitation(token);
-    tripSlug = (await prisma.trip.findUniqueOrThrow({ where: { id: tripId }, select: { slug: true } })).slug;
+    await acceptInvitation(token);
   } catch (error) {
     logUnexpectedError("members.redeemInvitation", error);
     if (error instanceof EmailNotVerifiedError) {
@@ -88,5 +84,6 @@ export async function redeemInvitation(
   }
 
   revalidatePath("/trips/[tripSlug]/members", "page");
-  redirect(`/trips/${tripSlug}/members`);
+  revalidatePath("/dashboard");
+  redirect("/settings/profile");
 }
