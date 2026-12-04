@@ -83,8 +83,8 @@ export function InvitationBoard({ tripId, archived, invitations, defaultExpiry }
             <Notice tone="warning">Esta viagem está arquivada e não recebe novas participantes. Restaure a viagem para convidar alguém.</Notice>
           ) : (
             <>
-              <form action={formAction}>
-                <div className="ec-field">
+              <form className="account-form" action={formAction}>
+                <div className="form-field">
                   <label htmlFor="invite-type">Tipo de convite</label>
                   <Select id="invite-type" name="type" value={type} onChange={(event) => setType(event.target.value)}>
                     <option value="individual">Convite individual</option>
@@ -92,16 +92,21 @@ export function InvitationBoard({ tripId, archived, invitations, defaultExpiry }
                   </Select>
                 </div>
                 {type === "shared" && (
-                  <div className="ec-field">
+                  <div className="form-field">
                     <label htmlFor="invite-limit">Limite de utilizações</label>
                     <Select id="invite-limit" value={limited ? "limited" : "unlimited"} onChange={(event) => setLimited(event.target.value === "limited")}>
                       <option value="unlimited">Ilimitado</option>
                       <option value="limited">Definir limite</option>
                     </Select>
-                    {limited && <Input name="maxUses" type="number" min={1} required aria-label="Quantidade de utilizações" />}
                   </div>
                 )}
-                <div className="ec-field">
+                {type === "shared" && limited && (
+                  <div className="form-field">
+                    <label htmlFor="invite-max-uses">Quantidade de utilizações</label>
+                    <Input id="invite-max-uses" name="maxUses" type="number" min={1} required />
+                  </div>
+                )}
+                <div className="form-field">
                   <label htmlFor="invite-expiry">Data de expiração</label>
                   <Input id="invite-expiry" name="expiresAt" type="date" defaultValue={defaultExpiry} required />
                 </div>
