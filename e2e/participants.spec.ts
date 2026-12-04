@@ -54,7 +54,10 @@ test("admins copy a pending link again and see who accepted", async ({ page, con
     await expect(guest.getByRole("heading", { name: "Falta pouco para fazer parte." })).toBeVisible();
     await expect(guest.getByText(/Convite individual · uso único · válido até \d{2}\/\d{2}\/\d{4}\./)).toBeVisible();
     await guest.getByRole("button", { name: "Aceitar convite" }).click();
-    await expect(guest).toHaveURL(/\/members$/);
+    await expect(guest).toHaveURL(/\/settings\/profile$/);
+    await expect(guest.getByRole("checkbox", { name: /Autorizo lembretes de pagamento por e-mail/ })).not.toBeChecked();
+    await expect(guest.getByRole("button", { name: "Salvar preferência" })).toBeVisible();
+    await expect.poll(() => db.tripMember.count({ where: { tripId: trip.id, userId: guestId, role: "MEMBER" } })).toBe(1);
 
     await page.reload();
     const row = page.getByRole("row", { name: /Convidada Teste/ });
