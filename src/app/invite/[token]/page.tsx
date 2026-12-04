@@ -43,7 +43,7 @@ export default async function InvitationPage({ params }: PageProps) {
   if (!userId) {
     return (
       <AuthLayout title="Você está na lista!" footnote="Na primeira vez, sua conta é criada automaticamente.">
-        <p>Você recebeu um convite individual para a viagem {trip.name}. Entre com sua conta Google para continuar.</p>
+        <p>Você recebeu um convite {invitation.shared ? "compartilhável" : "individual"} para a viagem {trip.name}. Entre com sua conta Google para continuar.</p>
         <GoogleSignInButton callbackUrl={`/invite/${token}`} label="Continuar com Google" />
       </AuthLayout>
     );
@@ -56,7 +56,7 @@ export default async function InvitationPage({ params }: PageProps) {
   return (
     <AuthLayout
       title="Falta pouco para fazer parte."
-      footnote={`Convite individual · uso único · válido até ${expiryDate.format(invitation.expiresAt)}.`}
+      footnote={`Convite ${invitation.shared ? "compartilhável" : "individual · uso único"} · válido até ${expiryDate.format(invitation.expiresAt)}.`}
     >
       <p>Confirme sua participação na viagem {trip.name}{where}.{dates}</p>
       <AcceptInvitation token={token} />

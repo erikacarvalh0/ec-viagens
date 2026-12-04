@@ -9,14 +9,14 @@ import { requireTripAdmin } from "./permissions";
 
 const INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
-export async function createInvitation(tripId: string) {
+export async function createInvitation(tripId: string, options?: { shared: boolean; maxUses: number | null; expiresAt: Date }) {
   const membership = await requireTripAdmin(tripId);
   if (membership.trip?.archivedAt) {
     throw new ArchivedTripError("Archived trips cannot accept new invitations.");
   }
 
   const { token, tokenHash, tokenCiphertext } = newInvitationToken();
-  const expiresAt = new Date(Date.now() + INVITATION_LIFETIME_MS);
+  const expiresAt = options?.expiresAt ?? new Date(Date.now() + INVITATION_LIFETIME_MS);
 
   await prisma.invitation.create({
     data: {
@@ -24,6 +24,7 @@ export async function createInvitation(tripId: string) {
       tokenHash,
       tokenCiphertext,
       expiresAt,
+      ...(options ? { shared: options.shared, maxUses: options.maxUses } : {}),
     },
   });
 
@@ -71,6 +72,33 @@ export async function acceptInvitation(token: string) {
       if (!trip || trip.archivedAt) {
         throw new ArchivedTripError("Archived trips cannot accept new invitations.");
       }
+    }
+
+    if (invitation.shared) {
+      // Serialize redemption with revocation and other uses of this link.
+      await transaction.$queryRaw`SELECT id FROM "Invitation" WHERE id = ${invitation.id} FOR UPDATE`;
+      const current = await transaction.invitation.findUniqueOrThrow({ where: { id: invitation.id } });
+      if (current.status !== "PENDING" || current.expiresAt <= new Date()) {
+        throw new ExpectedError("This invitation is invalid or expired.");
+      }
+      const existing = await transaction.tripMember.findUnique({
+        where: { tripId_userId: { tripId: invitation.tripId, userId } },
+      });
+      if (existing) return;
+      if (current.maxUses !== null && current.useCount >= current.maxUses) {
+        throw new ExpectedError("This invitation has reached its limit.");
+      }
+      const joined = await transaction.tripMember.createMany({
+        data: [{ tripId: invitation.tripId, userId, role: "MEMBER" }],
+        skipDuplicates: true,
+      });
+      if (joined.count === 0) return;
+      const useCount = current.useCount + 1;
+      await transaction.invitation.update({
+        where: { id: invitation.id },
+        data: { useCount, status: current.maxUses !== null && useCount >= current.maxUses ? "ACCEPTED" : "PENDING" },
+      });
+      return;
     }
 
     const claimed = await transaction.invitation.updateMany({
