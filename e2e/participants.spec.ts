@@ -34,9 +34,14 @@ test("admins copy a pending link again and see who accepted", async ({ page, con
 
     await page.getByRole("link", { name: "Ver convites" }).click();
     await expect(page).toHaveURL(`/trips/${trip.slug}/members/invitations`);
-    await page.getByRole("button", { name: "Mostrar link" }).click();
-    await expect(page.getByRole("dialog", { name: "Link do convite" }).locator(".copy-field__value")).toHaveText(`http://127.0.0.1:3100/invite/${token}`);
-    await page.keyboard.press("Escape");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://127.0.0.1:3100" });
+    const table = page.getByRole("table", { name: "Convites gerados" });
+    await expect(table.getByRole("columnheader", { name: "Link", exact: true })).toBeVisible();
+    const pendingRow = table.getByRole("row").filter({ hasText: "Pendente" });
+    await pendingRow.getByRole("button", { name: "Copiar link", exact: true }).click();
+    await expect(pendingRow.getByRole("button", { name: "Link copiado!" })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`http://127.0.0.1:3100/invite/${token}`);
+    await expect(page.getByRole("dialog", { name: "Link do convite" })).toHaveCount(0);
 
     // Signed out, the link asks for Google; signed in, it asks to confirm.
     const guest = await guestContext.newPage();
@@ -54,6 +59,7 @@ test("admins copy a pending link again and see who accepted", async ({ page, con
     await page.reload();
     const row = page.getByRole("row", { name: /Convidada Teste/ });
     await expect(row.getByText("Aceito")).toBeVisible();
+    await expect(row.getByRole("button", { name: /Copiar link|Link copiado!/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Mostrar link" })).toHaveCount(0);
 
     // The used link now shows the unavailable page, the same as an unknown one.
