@@ -51,4 +51,22 @@ describe("ActionButton", () => {
 
     expect(html).toBe('<div><button type="button" class="ec-button ec-button--ghost ec-button--md">Excluir foto</button></div>');
   });
+
+  it("keeps the confirmation dialog closed until the button is used", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ActionButton,
+        {
+          action: async () => ({}), pendingLabel: "Excluindo...", successMessage: "Foto excluída.",
+          confirm: { title: "Excluir esta foto?", description: "A foto é apagada.", label: "Excluir foto" },
+        } as ComponentProps<typeof ActionButton>,
+        "Excluir foto",
+      ),
+    );
+
+    // The native <dialog> is in the page, closed, with nothing inside until it opens.
+    expect(html).toContain('<dialog class="ec-dialog"');
+    expect(html).not.toContain("Excluir esta foto?");
+    expect(html).not.toContain(" open");
+  });
 });

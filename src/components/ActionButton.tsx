@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 
-import { Button, type ButtonProps } from "@/design-system";
+import { Button, Dialog, type ButtonProps } from "@/design-system";
 
 import { FormFeedback } from "./FormFeedback";
 
@@ -11,8 +11,11 @@ type ActionButtonProps = {
   action: () => Promise<{ error?: string }>;
   successMessage: string;
   pendingLabel: string;
-  /** When set, the action only runs after the user confirms this question. */
-  confirmMessage?: string;
+  /**
+   * When set, the action only runs after the person confirms it in a dialog:
+   * its title, what will happen, and the confirming button's label.
+   */
+  confirm?: { title: string; description: string; label: string };
   variant?: ButtonProps["variant"];
   /** Keeps the button off, e.g. while something the action needs is missing. */
   disabled?: boolean;
@@ -26,7 +29,7 @@ export function ActionButton({
   action,
   successMessage,
   pendingLabel,
-  confirmMessage,
+  confirm,
   variant = "ghost",
   disabled = false,
   describedBy,
@@ -34,25 +37,36 @@ export function ActionButton({
 }: ActionButtonProps) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const [confirming, setConfirming] = useState(false);
+
+  const run = () => {
+    setConfirming(false);
+    startTransition(async () => {
+      const result = await action();
+      setMessage(result.error || successMessage);
+    });
+  };
 
   return (
     <div>
       <Button
         disabled={pending || disabled}
         aria-describedby={describedBy}
-        onClick={() => {
-          if (confirmMessage && !window.confirm(confirmMessage)) return;
-          startTransition(async () => {
-            const result = await action();
-            setMessage(result.error || successMessage);
-          });
-        }}
+        onClick={() => (confirm ? setConfirming(true) : run())}
         type="button"
         variant={variant}
       >
         {pending ? pendingLabel : children}
       </Button>
       <FormFeedback success={message} />
+      {confirm && (
+        <Dialog open={confirming} onClose={() => setConfirming(false)} title={confirm.title} description={confirm.description}>
+          <div className="ec-dialog__actions">
+            <Button variant="secondary" onClick={() => setConfirming(false)}>Voltar</Button>
+            <Button variant="danger" onClick={run}>{confirm.label}</Button>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

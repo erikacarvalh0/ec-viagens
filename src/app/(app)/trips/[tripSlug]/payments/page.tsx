@@ -1,14 +1,13 @@
 import { Wallet } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { PageHeading } from "@/components/PageHeading";
 import { Badge, LinkButton, Metric, Notice, SectionHeading, Table, type TableColumn } from "@/design-system";
 import { count, shortDate } from "@/features/dashboard/format";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { ChargeDialog, type ChargeDetails } from "@/features/payments/ChargeDialog";
-import { ChargeForm } from "@/features/payments/ChargeForm";
 import { DeletePlanButton } from "@/features/payments/DeletePlanButton";
-import { PaymentPlanForm } from "@/features/payments/PaymentPlanForm";
+import { ChargesTable, type FilterableRow } from "@/features/payments/ChargesTable";
+import { PaymentsActions } from "@/features/payments/PaymentsActions";
 import { formatBRL, planInstallments } from "@/features/payments/schema";
 import { CHARGE_STATUS_LABELS, CHARGE_STATUS_TONES, chargeProgress } from "@/features/payments/status";
 import { prisma } from "@/lib/prisma";
@@ -44,7 +43,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
           remindersStoppedAt: true,
           member: { select: { user: { select: { name: true, paymentReminderConsentAt: true } } } },
           installments: {
-            select: { id: true, number: true, amountCents: true, status: true, dueAt: true, billingType: true },
+            select: { id: true, number: true, amountCents: true, status: true, dueAt: true, billingType: true, invoiceUrl: true },
             orderBy: { number: "asc" },
           },
         },
@@ -80,7 +79,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
     : [];
 
   const dateOf = (date: Date) => date.toLocaleDateString("pt-BR", { timeZone: "UTC" });
-  const rows: Array<{ key: string; cells: ReactNode[] }> = [];
+  const rows: FilterableRow[] = [];
   let anyOnCard = false;
   let openCents = 0;
   let openCount = 0;
@@ -116,6 +115,15 @@ export default async function TripPaymentsPage({ params }: PageProps) {
         linked: Boolean(charge.asaasPaymentLinkId) || charge.installments.length > 0,
         cancellable: !charge.installments.length,
         paymentUrl: charge.paymentUrl,
+        dueDate: dateOf(charge.dueAt),
+        // Each installment Asaas billed, with its invoice once there is one.
+        invoices: charge.installments.map((installment) => ({
+          id: installment.id,
+          label: charge.installments.length > 1 ? `${installment.number}ª parcela · ${dateOf(installment.dueAt)}` : `Vencimento ${dateOf(installment.dueAt)}`,
+          amount: formatBRL(installment.amountCents),
+          status: { label: CHARGE_STATUS_LABELS[installment.status], tone: CHARGE_STATUS_TONES[installment.status] },
+          url: installment.invoiceUrl,
+        })),
         own: charge.memberId === membership.id,
         reminders: {
           day: charge.reminderDay,
@@ -148,6 +156,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
         charge.installments.forEach((installment, index) => {
           rows.push({
             key: installment.id,
+            filter: { text: `${plan.name} ${installment.number}ª parcela ${charge.member.user.name}`, status: CHARGE_STATUS_LABELS[installment.status], plan: plan.name },
             cells: [
               `${plan.name} · ${installment.number}ª parcela`,
               ...who,
@@ -161,6 +170,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       } else {
         rows.push({
           key: charge.id,
+          filter: { text: `${plan.name} ${charge.member.user.name}`, status: details.status.label, plan: plan.name },
           cells: [plan.name, ...who, dateOf(charge.dueAt), badge(details.status.tone, details.status.label, note), formatBRL(charge.amountCents), action],
         });
       }
@@ -175,9 +185,11 @@ export default async function TripPaymentsPage({ params }: PageProps) {
     { label: "Valor", align: "end" as const },
     { label: "Ação", align: "end" as const },
   ];
-  const chargesTable = rows.length
-    ? <Table caption={isAdmin ? "Cobranças da viagem" : "Suas cobranças"} columns={columns} rows={rows} />
-    : <p className="payments-page__empty">{isAdmin ? "Nenhuma cobrança emitida ainda." : "Nenhuma cobrança para você nesta viagem ainda."}</p>;
+  const chargesTable = !rows.length ? null : isAdmin
+    ? <ChargesTable caption="Cobranças da viagem" columns={columns} rows={rows} />
+    : <Table caption="Suas cobranças" columns={columns} rows={rows.map(({ key, cells }) => ({ key, cells }))} />;
+  const chargesOrEmpty = chargesTable
+    ?? <p className="payments-page__empty">{isAdmin ? "Nenhuma cobrança emitida ainda." : "Nenhuma cobrança para você nesta viagem ainda."}</p>;
   const cardNotice = anyOnCard && (
     <Notice title="Parcelado no cartão de crédito">
       O cartão aprova o valor total na compra, então todas as parcelas aparecem pagas. A operadora do cartão cobra uma por mês.
@@ -193,7 +205,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
           <li><Metric icon={Wallet} label="Pago" value={formatBRL(paidCents)} detail={paidCents ? "Pagamento registrado" : "Nenhum pagamento ainda"} /></li>
           <li><Metric icon={Wallet} label="Próximo vencimento" value={next ? shortDate(next.date) : "—"} detail={next ? next.label : "Nada em aberto"} /></li>
         </ul>
-        {chargesTable}
+        {chargesOrEmpty}
         {cardNotice}
         <Notice title="Pagamento pelo Asaas">
           Os links abrem o Asaas, onde você escolhe Pix, boleto ou cartão. Em “Detalhes”, escolha o dia do lembrete mensal por e-mail.
@@ -204,23 +216,24 @@ export default async function TripPaymentsPage({ params }: PageProps) {
 
   return (
     <main className="members-page payments-page">
-      <PageHeading title="Contas organizadas, viagem mais leve." description={`${membership.trip.name} · Planos de pagamento e cobranças pelo Asaas.`} />
-
-      <div className="payments-page__forms">
-        <PaymentPlanForm tripId={tripId} />
-        <ChargeForm
-          tripId={tripId}
-          plans={plans.map((plan) => ({
-            id: plan.id,
-            name: plan.name,
-            maxInstallments: planInstallments(plan),
-            chargedMemberIds: plan.charges
-              .filter((charge) => charge.status !== "CANCELLED" && charge.status !== "REFUNDED")
-              .map((charge) => charge.memberId),
-          }))}
-          members={participants.map((member) => ({ id: member.id, name: member.user.name }))}
-        />
-      </div>
+      <PageHeading
+        title="Contas organizadas, viagem mais leve."
+        description={`${membership.trip.name} · Planos de pagamento e cobranças pelo Asaas.`}
+        action={(
+          <PaymentsActions
+            tripId={tripId}
+            plans={plans.map((plan) => ({
+              id: plan.id,
+              name: plan.name,
+              maxInstallments: planInstallments(plan),
+              chargedMemberIds: plan.charges
+                .filter((charge) => charge.status !== "CANCELLED" && charge.status !== "REFUNDED")
+                .map((charge) => charge.memberId),
+            }))}
+            members={participants.map((member) => ({ id: member.id, name: member.user.name }))}
+          />
+        )}
+      />
 
       <div className="payments-page__links">
         <LinkButton variant="secondary" href={`/trips/${tripSlug}/payments/report`}>Relatório financeiro</LinkButton>
@@ -259,7 +272,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
 
       <section className="payments-page__section" aria-labelledby="charges-heading">
         <SectionHeading id="charges-heading" title="Cobranças da viagem" />
-        {chargesTable}
+        {chargesOrEmpty}
         {cardNotice}
       </section>
     </main>

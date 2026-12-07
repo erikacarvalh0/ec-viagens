@@ -97,7 +97,7 @@ export default async function TripNotificationsPage({ params }: PageProps) {
       />
       <div className="payments-page__links">
         <LinkButton variant="secondary" href={`/trips/${tripSlug}/payments`}>Agendar numa cobrança</LinkButton>
-        <LinkButton variant="ghost" href="/settings/notifications">Preferências e consentimento</LinkButton>
+        <LinkButton variant="ghost" href="/settings/profile">Preferências e consentimento</LinkButton>
       </div>
 
       <section className="payments-page__section" aria-labelledby="reminders-heading">

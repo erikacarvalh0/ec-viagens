@@ -14,7 +14,7 @@ export function DeletePhotoButton({
   return (
     <ActionButton
       action={() => deleteTripPhoto(tripId, photoId)}
-      confirmMessage="Excluir esta foto permanentemente?"
+      confirm={{ title: "Excluir esta foto?", description: "A foto é apagada permanentemente da galeria.", label: "Excluir foto" }}
       pendingLabel="Excluindo..."
       successMessage="Foto excluída."
     >

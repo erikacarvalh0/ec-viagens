@@ -36,8 +36,7 @@ export function PaymentPlanForm({ tripId }: { tripId: string }) {
   const limit = cents === null ? MAX_INSTALLMENTS : installmentLimit(cents);
 
   return (
-    <section className="ec-panel payments-form">
-      <h2>Novo plano de pagamento</h2>
+    <div className="payments-form">
       <p className="payments-form__intro">
         Defina quanto cada participante vai pagar e em até quantas vezes ela pode parcelar no Pix,
         boleto ou cartão. Ao emitir as cobranças, cada participante escolhida recebe uma cobrança desse valor.
@@ -113,6 +112,6 @@ export function PaymentPlanForm({ tripId }: { tripId: string }) {
         <FormFeedback error={state.error} success={state.success && "Plano criado com sucesso!"} />
         <SubmitButton pendingLabel="Criando...">Criar plano</SubmitButton>
       </form>
-    </section>
+    </div>
   );
 }

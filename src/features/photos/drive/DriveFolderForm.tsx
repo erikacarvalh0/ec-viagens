@@ -57,7 +57,11 @@ export function DriveFolderForm({
     return (
       <ActionButton
         action={() => unlinkDriveFolder(tripId)}
-        confirmMessage="Desvincular a pasta? As fotos continuam no Google Drive; só deixam de aparecer aqui."
+        confirm={{
+          title: "Desvincular a pasta?",
+          description: "As fotos continuam no Google Drive; só deixam de aparecer aqui.",
+          label: "Desvincular pasta",
+        }}
         pendingLabel="Desvinculando..."
         successMessage="Pasta desvinculada."
       >

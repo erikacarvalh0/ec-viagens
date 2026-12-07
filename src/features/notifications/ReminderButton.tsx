@@ -22,12 +22,13 @@ export function ReminderButton({
         pendingLabel="Agendando..."
         successMessage="Lembrete agendado para amanhã ao meio-dia."
         disabled={!consented}
+        variant="secondary"
         describedBy={consented ? undefined : hintId}
       >
         Agendar lembrete
       </ActionButton>
       {!consented && (
-        <p id={hintId}><small>A participante ainda não autorizou lembretes por e-mail.</small></p>
+        <p id={hintId} className="charge-dialog__note">A participante ainda não autorizou lembretes por e-mail.</p>
       )}
     </>
   );

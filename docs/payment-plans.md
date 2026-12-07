@@ -36,16 +36,20 @@ charge for her, and only her own charges in them.
 
 `/trips/<slug>/payments` follows layouts 20 (admins) and 21 (participants).
 
-- Admins: "Novo plano de pagamento" and "Emitir cobranças" side by side, links
-  to the report and the reminders, a table of plans (value per participant,
-  due day, installments, charges, "Excluir plano" while nothing was paid) and
-  a table of the trip's charges.
+- Admins: "Novo plano" and, once there is a plan, "Emitir cobranças" in the
+  heading, each opening its form in a dialog (the dialog stays open after a
+  partial failure, so the same choices can be sent again). Below: links to
+  the report and the reminders, a table of plans (value per participant, due
+  day, installments, charges, "Excluir plano" while nothing was paid, which
+  asks in a dialog) and the trip's charges, with a search (applied when the
+  field is left), a state and a plan filter.
 - Participants: metrics (open amount, paid amount, next due date) and a table
   of their own charges only.
 - A charge bought in installments shows one row per installment
   ("Hospedagem · 2ª parcela"). Its actions sit on the next installment to pay.
-- Each charge's "Detalhes" opens a dialog with what can be done: the payment
-  link, "Gerar link de pagamento" / "Atualizar pelo Asaas" and "Cancelar
+- Each charge's "Detalhes" opens a dialog: a summary (state, value, due
+  date, participant), the payment link, the Asaas invoice of each installment
+  ("Faturas no Asaas"), "Gerar link de pagamento" / "Atualizar pelo Asaas" and "Cancelar
   cobrança" for admins, scheduling a reminder for admins, and the monthly
   reminder day for the person charged. A row notes "Lembretes parados" or
   "Lembrete cancelado" for admins.
