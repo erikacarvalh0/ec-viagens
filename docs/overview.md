@@ -13,7 +13,10 @@ date.
 - Admin of the featured trip → layout 01.
 - A member with a title there (van coordination, organization) → layout 03.
 - Anyone else → layout 02.
-- No active trips → the trip list's first-visit state (layout 05).
+- No active trips → the trip list's first-visit state (layout 05). With
+  archived trips, it asks for the "próximo" (not "primeiro") encounter and
+  lists them below as regular cards, newest first, with "Ver histórico".
+  With an active trip, archived ones don't show here.
 
 ## What each version shows
 

@@ -46,6 +46,13 @@ Import them from `@/design-system`.
   `secondary` (other active trips), `archived` (the history). The trip lists
   fill it with `tripCardProps` (`src/features/trips/trip-card.ts`). On the
   trip's own page it can go without `href`, as a plain summary.
+- **Loader** — a map pin hopping over its shadow, with three dots and a
+  label (`role="status"`, "Carregando..." by default). It fades in after
+  200 ms so quick navigations show nothing, and stays still with reduced
+  motion. The signed-in shell shows it over the content area while a page
+  opens another (`NavigationLoader`, not `loading.tsx`, so pages keep their
+  404 and redirect statuses); the login and invitation pages show it beside
+  the brand panel.
 - **EmptyState** — a centered card for a list with nothing yet: `title`,
   `description` and usually one primary Button as `action`.
 - **Metric** — one number with its `label`, `icon` and a `detail` that

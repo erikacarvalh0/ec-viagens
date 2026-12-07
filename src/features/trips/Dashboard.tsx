@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 
 import { PageHeading } from "@/components/PageHeading";
-import { Button, EmptyState, Input, Notice, Select, TripCard } from "@/design-system";
+import { Button, EmptyState, Input, Notice, SectionHeading, Select, TripCard } from "@/design-system";
 
 import { createTrip } from "./actions";
 import { TripForm } from "./TripForm";
@@ -43,6 +43,9 @@ export function Dashboard({ trips, view, today }: DashboardProps) {
   const searched = searchTrips(listed, search);
   const visible = archived ? sortTrips(searched, sort) : sortTripsByPriority(searched, today, sort);
   const firstVisit = !archived && listed.length === 0;
+  // The overview without active trips still shows the archived ones, as cards
+  // like the active trips'.
+  const pastTrips = view === "overview" && firstVisit ? sortTrips(filterTripsByArchive(trips, true), "date-desc") : [];
   const [title, description] = firstVisit
     ? ["Sua próxima história começa aqui.", "Você ainda não tem viagens ativas. Crie uma viagem ou aceite um convite."]
     : HEADINGS[view];
@@ -63,11 +66,25 @@ export function Dashboard({ trips, view, today }: DashboardProps) {
       />
 
       {firstVisit ? (
-        <EmptyState
-          title="Vamos planejar o primeiro encontro?"
-          description="Crie uma viagem para começar a organizar os próximos bons momentos."
-          action={<Button onClick={openForm}>Criar primeira viagem</Button>}
-        />
+        <>
+          <EmptyState
+            title={pastTrips.length ? "Vamos planejar o próximo encontro?" : "Vamos planejar o primeiro encontro?"}
+            description="Crie uma viagem para começar a organizar os próximos bons momentos."
+            action={<Button onClick={openForm}>{pastTrips.length ? "Criar nova viagem" : "Criar primeira viagem"}</Button>}
+          />
+          {pastTrips.length > 0 && (
+            <section className="dashboard__past" aria-labelledby="past-trips">
+              <SectionHeading id="past-trips" title="Viagens arquivadas" action={{ label: "Ver histórico", href: "/history" }} />
+              <ul className="trip-list">
+                {pastTrips.map((trip) => (
+                  <li key={trip.id}>
+                    <TripCard {...tripCardProps(trip, { next: false, today })} variant="secondary" />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       ) : listed.length === 0 ? (
         <EmptyState
           title="Nenhuma viagem no histórico"
