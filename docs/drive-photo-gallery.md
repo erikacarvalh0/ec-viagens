@@ -27,6 +27,10 @@ could not upload to a personal Drive anyway.
   checks trip membership and that the file is inside the trip's folder, so a
   member cannot read other files the service account can see. The token is
   only sent to `*.googleusercontent.com`.
+- The download icon on each photo (`?download=1` on the same route) streams
+  the original file from Drive (`alt=media`) with its name and type, as an
+  attachment, after the same membership and folder checks. The S3 gallery
+  shows the same icon over its photos.
 - "Abrir no Drive" opens the file in Drive, for people the folder is shared
   with.
 - `Trip.driveFolderId` holds the linked folder. When it is set and the service
