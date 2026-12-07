@@ -7,12 +7,12 @@ export default async function TransportPickerPage() {
       userId={await requireUserId()}
       title="O caminho também faz parte."
       description="Escolha a viagem para informar seus deslocamentos e combinar com o grupo."
-      page="travel"
+      page="travel/group"
       action={() => "Ver transporte"}
       supporting={() => "Combine os próximos passos com o grupo."}
       notice={{
         title: "Caronas, Uber ou van",
-        text: "O EC Viagens ajuda a organizar as preferências do grupo. A contratação de corridas e vans é feita fora da plataforma.",
+        text: "Aqui o grupo organiza as preferências de cada uma. A contratação de corridas e vans é feita fora da plataforma.",
       }}
     />
   );

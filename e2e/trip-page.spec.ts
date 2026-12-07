@@ -81,7 +81,7 @@ test("a participant sees the trip's details and no group numbers", async ({ page
       await expect(page.getByText(hidden)).toHaveCount(0);
     }
     await page.getByRole("link", { name: "Transporte", exact: true }).first().click();
-    await expect(page).toHaveURL(`/trips/${trip.slug}/travel`);
+    await expect(page).toHaveURL(`/trips/${trip.slug}/travel/group`);
   } finally {
     await cleanup();
   }

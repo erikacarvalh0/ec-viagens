@@ -33,6 +33,9 @@ test("the new trip form checks each field as the person leaves it", async ({ pag
     await page.getByLabel("Data de retorno").blur();
     await expect(page.getByText("A data de retorno não pode ser anterior à data de ida.")).toBeVisible();
 
+    // The map link shows up once there is a place.
+    await expect(page.getByLabel("Link do mapa")).toHaveCount(0);
+    await page.getByLabel("Destino").fill("Ibiúna, SP");
     await page.getByLabel("Link do mapa").fill("http://maps.example.com");
     await page.getByLabel("Link do mapa").blur();
     await expect(page.getByText("Informe um link HTTPS válido para o mapa.")).toBeVisible();

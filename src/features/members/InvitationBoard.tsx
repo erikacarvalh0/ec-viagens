@@ -3,10 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 
+import { FieldError, errorProps } from "@/components/FieldError";
 import { SubmitButton } from "@/components/SubmitButton";
+import { useBlurValidation } from "@/components/useBlurValidation";
 import { Badge, Button, Input, Select, Notice, Table, type BadgeTone } from "@/design-system";
 
 import { generateInvitation } from "./actions";
+import { invitationFieldErrors } from "./invitation-options";
 import { InvitationShareLink } from "./InvitationShareLink";
 import { revokeInvitation } from "./invitation-management";
 import { renewExpiredInvitation } from "./invitation-renewal-action";
@@ -53,6 +56,7 @@ export function InvitationBoard({ tripId, archived, invitations, defaultExpiry }
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const validation = useBlurValidation((form) => invitationFieldErrors(new FormData(form)));
   const now = Date.now();
   const freshUrl = renewedUrl ?? state.invitationUrl ?? null;
 
@@ -83,7 +87,12 @@ export function InvitationBoard({ tripId, archived, invitations, defaultExpiry }
             <Notice tone="warning">Esta viagem está arquivada e não recebe novas participantes. Restaure a viagem para convidar alguém.</Notice>
           ) : (
             <>
-              <form className="trip-form account-form" action={formAction}>
+              <form
+                className="trip-form account-form"
+                action={formAction}
+                {...validation.formProps}
+                onSubmit={(event) => { if (!validation.validateAll(event.currentTarget)) event.preventDefault(); }}
+              >
                 <div className="form-field">
                   <label htmlFor="invite-type">Tipo de convite</label>
                   <Select id="invite-type" name="type" value={type} onChange={(event) => setType(event.target.value)}>
@@ -103,12 +112,16 @@ export function InvitationBoard({ tripId, archived, invitations, defaultExpiry }
                 {type === "shared" && limited && (
                   <div className="form-field">
                     <label htmlFor="invite-max-uses">Quantidade de utilizações</label>
-                    <Input id="invite-max-uses" name="maxUses" type="number" min={1} required />
+                    <Input id="invite-max-uses" name="maxUses" type="number" min={1} required
+                      {...errorProps("invite-max-uses-error", validation.errors.maxUses)} />
+                    <FieldError id="invite-max-uses-error" message={validation.errors.maxUses} />
                   </div>
                 )}
                 <div className="form-field">
                   <label htmlFor="invite-expiry">Data de expiração</label>
-                  <Input id="invite-expiry" name="expiresAt" type="date" defaultValue={defaultExpiry} required />
+                  <Input id="invite-expiry" name="expiresAt" type="date" defaultValue={defaultExpiry} required
+                    {...errorProps("invite-expiry-error", validation.errors.expiresAt)} />
+                  <FieldError id="invite-expiry-error" message={validation.errors.expiresAt} />
                 </div>
                 <SubmitButton pendingLabel="Gerando..." className="invitation-board__generate">{type === "individual" ? "Gerar convite individual" : "Gerar convite compartilhável"}</SubmitButton>
               </form>
