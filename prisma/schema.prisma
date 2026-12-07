@@ -69,6 +69,7 @@ model User {
   photos      Photo[]
   emailVerifiedAt DateTime?
   acceptedInvitations Invitation[]
+  invitationAcceptances InvitationAcceptance[]
 }
 
 model Trip {
@@ -154,6 +155,19 @@ model Invitation {
   acceptedById String?
   acceptedBy   User?         @relation(fields: [acceptedById], references: [id], onDelete: SetNull)
   trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  acceptances  InvitationAcceptance[]
+}
+
+/// Who joined a trip through a shared link, and when.
+model InvitationAcceptance {
+  id           String     @id @default(cuid())
+  invitationId String
+  userId       String
+  acceptedAt   DateTime   @default(now())
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([invitationId, userId])
 }
 
 model PaymentPlan {

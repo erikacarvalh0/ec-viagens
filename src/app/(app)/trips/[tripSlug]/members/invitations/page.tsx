@@ -17,6 +17,10 @@ export default async function TripInvitationsPage({ params }: PageProps) {
     select: {
       id: true, shared: true, maxUses: true, useCount: true, status: true, expiresAt: true, createdAt: true, tokenCiphertext: true,
       acceptedBy: { select: { name: true } },
+      acceptances: {
+        select: { acceptedAt: true, user: { select: { name: true, email: true } } },
+        orderBy: { acceptedAt: "desc" },
+      },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -44,6 +48,11 @@ export default async function TripInvitationsPage({ params }: PageProps) {
           expiresAt: invitation.expiresAt.toISOString(),
           createdAt: invitation.createdAt.toISOString(),
           acceptedByName: invitation.acceptedBy?.name ?? null,
+          acceptances: invitation.acceptances.map(({ acceptedAt, user }) => ({
+            name: user.name ?? user.email,
+            email: user.email,
+            acceptedAt: acceptedAt.toISOString(),
+          })),
           url: pendingUrl(invitation),
         }))}
       />

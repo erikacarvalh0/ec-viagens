@@ -19,7 +19,13 @@ cannot be shown again: generate a new invitation. The single-use behavior
 and seven-day validity are unchanged.
 
 An accepted invitation names who accepted it (`acceptedById`; unknown for
-invitations accepted before this was kept).
+invitations accepted before this was kept). A shared link keeps everyone
+who joined through it (`InvitationAcceptance`): its "Aceito por" column
+opens a dialog with each name, e-mail and date. Uses from before that list
+existed are counted but not named.
+
+Someone already in the trip who opens an individual invitation does not
+use it up: the invitation is revoked, so the admins see it was not needed.
 
 A link that cannot be used (unknown, accepted, revoked or expired) opens
 the same "Este convite não está mais disponível" page, with a "Voltar ao
