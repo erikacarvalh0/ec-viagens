@@ -37,7 +37,9 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   // The old address stops working and points to the user's trips instead.
   await page.goto(oldOverview);
   await expect(page.getByRole("heading", { name: "Não encontramos esta página" })).toBeVisible();
-  await page.getByRole("link", { name: edited, exact: true }).click();
+  await page.getByRole("link", { name: `Ver viagem: ${edited}`, exact: true }).click();
+  // The card also shows the name, so wait for the trip's own page.
+  await expect(page).toHaveURL(/\/trips\/viagem-e2e-atualizada(-\d+)?\/overview$/);
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
   const overview = page.url();
   await page.getByRole("button", { name: "Arquivar viagem", exact: true }).click();
