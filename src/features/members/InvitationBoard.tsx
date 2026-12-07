@@ -6,6 +6,7 @@ import { useActionState, useState, useTransition } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Badge, Button, Input, Select, Notice, Table, type BadgeTone } from "@/design-system";
 
+import { AcceptancesDialog, type Acceptance } from "./AcceptancesDialog";
 import { generateInvitation } from "./actions";
 import { InvitationShareLink } from "./InvitationShareLink";
 import { revokeInvitation } from "./invitation-management";
@@ -21,6 +22,8 @@ export type BoardInvitation = {
   createdAt: string;
   /** Unknown for invitations accepted before this was kept. */
   acceptedByName: string | null;
+  /** Shared links: who joined through it (kept since the list exists). */
+  acceptances: Acceptance[];
   /** The link of a valid pending invitation, to copy again. */
   url: string | null;
 };
@@ -152,7 +155,9 @@ export function InvitationBoard({ tripId, archived, invitations, defaultExpiry }
                   invitation.shared ? "Compartilhável" : "Individual",
                   open || expired ? day(invitation.expiresAt) : "—",
                   <Badge key="status" tone={tone}>{invitation.shared && open ? "Ativo" : invitation.shared && invitation.status === "ACCEPTED" ? "Limite atingido" : label}</Badge>,
-                  invitation.acceptedByName ?? "—",
+                  invitation.shared
+                    ? <AcceptancesDialog key="accepted" acceptances={invitation.acceptances} useCount={invitation.useCount} />
+                    : invitation.acceptedByName ?? "—",
                   invitation.shared ? `${invitation.useCount}/${invitation.maxUses ?? "∞"}` : invitation.status === "ACCEPTED" ? "1/1" : "0/1",
                   open && invitation.url ? <Button key="copy" size="sm" variant="ghost" onClick={async () => {
                     try { await navigator.clipboard.writeText(invitation.url!); setCopied(invitation.id); window.setTimeout(() => setCopied((current) => current === invitation.id ? null : current), 2000); }

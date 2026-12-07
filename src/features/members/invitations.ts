@@ -93,10 +93,25 @@ export async function acceptInvitation(token: string) {
         skipDuplicates: true,
       });
       if (joined.count === 0) return;
+      await transaction.invitationAcceptance.create({ data: { invitationId: invitation.id, userId } });
       const useCount = current.useCount + 1;
       await transaction.invitation.update({
         where: { id: invitation.id },
         data: { useCount, status: current.maxUses !== null && useCount >= current.maxUses ? "ACCEPTED" : "PENDING" },
+      });
+      return;
+    }
+
+    // Someone already in the trip does not use up an individual invitation:
+    // it is revoked, so admins see it was not needed and can send a new one.
+    const member = await transaction.tripMember.findUnique({
+      where: { tripId_userId: { tripId: invitation.tripId, userId } },
+      select: { id: true },
+    });
+    if (member) {
+      await transaction.invitation.updateMany({
+        where: { id: invitation.id, status: "PENDING" },
+        data: { status: "REVOKED" },
       });
       return;
     }
