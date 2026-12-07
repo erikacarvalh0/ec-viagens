@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BrandLogo } from "@/components/BrandLogo";
+import { Loader } from "@/design-system";
 
 /**
  * Login and invitation pages (layouts 26–30): the brand panel on the left,
@@ -15,12 +16,7 @@ export function AuthLayout({ title, footnote, children }: {
 }) {
   return (
     <div className="auth-page">
-      <aside className="auth-hero">
-        <BrandLogo variant="negative" className="auth-brand" />
-        <p className="auth-hero__title">Menos preocupação.<br />Mais boas histórias.</p>
-        <p className="auth-hero__text">Planeje, combine e viva a viagem com quem faz tudo valer a pena.</p>
-        <p className="auth-hero__caption">VAMOS JUNTAS · SEU GRUPO, EM UM SÓ LUGAR</p>
-      </aside>
+      <AuthHero />
       <main className="auth-main">
         <section className="auth-card" aria-labelledby="auth-title">
           <BrandLogo className="auth-brand" />
@@ -31,6 +27,29 @@ export function AuthLayout({ title, footnote, children }: {
         <p className="auth-page__footer">
           Ambiente privado · <Link href="/privacidade">Política de privacidade</Link>
         </p>
+      </main>
+    </div>
+  );
+}
+
+function AuthHero() {
+  return (
+    <aside className="auth-hero">
+      <BrandLogo variant="negative" className="auth-brand" />
+      <p className="auth-hero__title">Menos preocupação.<br />Mais boas histórias.</p>
+      <p className="auth-hero__text">Planeje, combine e viva a viagem com quem faz tudo valer a pena.</p>
+      <p className="auth-hero__caption">VAMOS JUNTAS · SEU GRUPO, EM UM SÓ LUGAR</p>
+    </aside>
+  );
+}
+
+/** While a login or invitation page loads: the brand panel stays, the loader takes the card's place. */
+export function AuthLoading() {
+  return (
+    <div className="auth-page">
+      <AuthHero />
+      <main className="auth-main">
+        <Loader />
       </main>
     </div>
   );

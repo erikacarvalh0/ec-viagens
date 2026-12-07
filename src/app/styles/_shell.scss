@@ -238,6 +238,7 @@
 }
 
 .shell__content {
+  position: relative;
   width: 100%;
   max-width: 1216px;
   padding: 36px 40px 48px;
@@ -368,4 +369,15 @@
   .page-heading__action .ec-button {
     width: 100%;
   }
+}
+
+// The loader between signed-in pages covers the content area only.
+.shell-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  justify-content: flex-start;
+  min-height: 0;
+  padding-top: max(120px, 25vh);
+  background: var(--ec-background);
 }

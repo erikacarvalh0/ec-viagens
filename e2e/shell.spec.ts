@@ -74,3 +74,27 @@ test("on a phone the menu opens from the Menu button", async ({ page, context })
     await db.$disconnect();
   }
 });
+
+test("while a page opens another, the loader covers only the content area", async ({ page, context }) => {
+  const db = e2eDatabase();
+  const user = await signInAs(context, db, "shell-loader", "Loader Test");
+  try {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { name: "Sua próxima história começa aqui." })).toBeVisible();
+    // Slow down the next page so the loader has time to show.
+    await page.route("**/*", async (route) => {
+      if (route.request().headers()["rsc"]) await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.getByRole("link", { name: "Histórico de viagens" }).click();
+    const loader = page.locator(".shell__content").getByRole("status").filter({ hasText: "Carregando..." });
+    await expect(loader).toBeVisible();
+    // The menu stays usable meanwhile.
+    await expect(page.getByRole("navigation", { name: "Navegação principal" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Boas histórias ficam." })).toBeVisible();
+    await expect(loader).toHaveCount(0);
+  } finally {
+    await db.user.delete({ where: { id: user.id } });
+    await db.$disconnect();
+  }
+});
