@@ -5,6 +5,8 @@ const links = new Map();
 const payments = new Map();
 // Participant name -> how many of her next links fail, to test retries.
 const failingLinks = new Map();
+// E-mails "sent" through the Resend stand-in (EMAIL_E2E_MOCK).
+const emails = [];
 
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1:3101");
@@ -14,10 +16,17 @@ createServer(async (req, res) => {
   }
   try {
     if (url.pathname === "/health") return send(200, {});
-    if (req.headers.access_token !== "e2e-asaas-key") return send(401, {});
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const body = raw ? JSON.parse(raw) : {};
+    if (req.method === "POST" && url.pathname === "/emails") {
+      if (req.headers.authorization !== "Bearer e2e-resend-key") return send(401, {});
+      const id = randomUUID();
+      emails.push({ id, ...body });
+      return send(200, { id });
+    }
+    if (req.headers.access_token !== "e2e-asaas-key") return send(401, {});
+    if (req.method === "GET" && url.pathname === "/fixtures/emails") return send(200, emails);
     if (req.method === "POST" && url.pathname === "/v3/paymentLinks") {
       const name = String(body.description ?? "").replace(/^Participante: /, "");
       if (failingLinks.get(name) > 0) {

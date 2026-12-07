@@ -35,6 +35,10 @@ export default defineConfig({
       ASAAS_ENVIRONMENT: "sandbox",
       ASAAS_API_KEY: "e2e-asaas-key",
       ASAAS_WEBHOOK_TOKEN: "e2e-webhook-token",
+      // E-mails go to the mock server, which records them.
+      EMAIL_E2E_MOCK: "true",
+      RESEND_API_KEY: "e2e-resend-key",
+      EMAIL_FROM: "vamos juntas <e2e@example.test>",
     },
   }],
 });

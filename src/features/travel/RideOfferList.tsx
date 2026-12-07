@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Select } from "@/design-system";
 
+import { PersonName } from "./PersonName";
 import { filterRideMembers, type RideDirection, type RideOffer } from "./ride-filters";
 
 function legsLabel(travel: RideOffer["travel"]) {
@@ -36,7 +37,7 @@ export function RideOfferList({ members, note }: {
       {visible.length ? (
         <ul className="travel-list__people">
           {visible.map((person) => (
-            <li key={person.id}><span>{person.name}</span><span className="travel-list__detail">{legsLabel(person.travel)}</span></li>
+            <li key={person.id}><PersonName name={person.name} whatsappUrl={person.whatsappUrl} /><span className="travel-list__detail">{legsLabel(person.travel)}</span></li>
           ))}
         </ul>
       ) : !note && <p className="travel-list__empty">Ninguém oferece carona neste trecho.</p>}
