@@ -9,6 +9,9 @@ const draft = {
   locationName: "Ibiúna",
   address: "",
   mapUrl: "",
+  state: "",
+  city: "",
+  whatsappGroupUrl: "",
 };
 
 describe("trip validation", () => {
@@ -52,12 +55,39 @@ describe("trip draft mapping", () => {
       locationName: null,
       address: null,
       mapUrl: null,
+      state: null,
+      city: null,
+      whatsappGroupUrl: null,
     });
+  });
+
+  it("keeps the city only with its state", () => {
+    expect(tripDraftToData({ ...draft, state: "SP", city: "Ibiúna" })).toMatchObject({ state: "SP", city: "Ibiúna" });
+  });
+});
+
+describe("trip city, state and WhatsApp group", () => {
+  it("accepts a state from the list and refuses others", () => {
+    expect(tripDraftSchema.safeParse({ ...draft, state: "SP" }).success).toBe(true);
+    expect(tripDraftErrors({ ...draft, state: "XX" })).toEqual({ state: "Escolha um estado da lista." });
+  });
+
+  it("asks for the state before the city", () => {
+    expect(tripDraftErrors({ ...draft, city: "Ibiúna" })).toEqual({ city: "Escolha o estado antes da cidade." });
+  });
+
+  it("accepts only WhatsApp group invite links", () => {
+    expect(tripDraftSchema.safeParse({ ...draft, whatsappGroupUrl: "https://chat.whatsapp.com/AbC123" }).success).toBe(true);
+    for (const url of ["http://chat.whatsapp.com/AbC123", "https://example.com/AbC123", "https://chat.whatsapp.com/", "texto"]) {
+      expect(tripDraftErrors({ ...draft, whatsappGroupUrl: url })).toEqual({
+        whatsappGroupUrl: "Cole o link de convite do grupo (https://chat.whatsapp.com/...).",
+      });
+    }
   });
 });
 
 describe("tripDraftErrors", () => {
-  const draft = { name: "Retiro", startsAt: "", endsAt: "", locationName: "", address: "", mapUrl: "" };
+  const draft = { name: "Retiro", startsAt: "", endsAt: "", locationName: "", address: "", mapUrl: "", state: "", city: "", whatsappGroupUrl: "" };
 
   it("keeps the address, up to 200 characters", () => {
     expect(tripDraftToData(tripDraftSchema.parse({ ...draft, address: " Estrada dos Ipês, 120 " })).address).toBe("Estrada dos Ipês, 120");

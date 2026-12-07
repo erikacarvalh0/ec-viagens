@@ -114,7 +114,8 @@ export function Dashboard({ trips, view, today }: DashboardProps) {
         open={isFormOpen}
         onClose={() => setIsFormOpen(false)}
         onCreate={async (draft) => {
-          await createTrip(draft);
+          const created = await createTrip(draft);
+          if ("error" in created) return created.error;
           setIsFormOpen(false);
           startRefresh(() => router.refresh());
         }}

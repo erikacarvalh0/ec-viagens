@@ -41,6 +41,7 @@ Import them from `@/design-system`.
   `tone`: `info`, `warning`, `success`, `error`.
 - **TripCard** — a trip with the user's role, destination, dates, people,
   one supporting line and one action link; the whole card follows the link.
+  An optional `groupUrl` adds a "Grupo" link above it (the WhatsApp group).
   `variant`: `primary` (only the next trip, on the dark background),
   `secondary` (other active trips), `archived` (the history). The trip lists
   fill it with `tripCardProps` (`src/features/trips/trip-card.ts`). On the

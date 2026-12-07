@@ -4,6 +4,7 @@ import { useState, type ChangeEvent } from "react";
 
 import { FieldError, errorProps } from "@/components/FieldError";
 import { ColorPicker, Input, type InputProps } from "@/design-system";
+import { LocationFields } from "@/features/profile/LocationFields";
 
 import type { TripDraft } from "./trip";
 
@@ -50,8 +51,17 @@ export function TripFields({ idPrefix, initial = {}, errors, disabled, autoFocus
         {field("endsAt", "Data de retorno", { type: "date" })}
       </div>
       {field("locationName", "Destino", { maxLength: 120, placeholder: "Ex.: Ibiúna, SP", ...trackPlace("locationName") })}
+      <div className="trip-form__pair">
+        <LocationFields
+          initial={{ state: initial.state ?? "", city: initial.city ?? "" }}
+          whatsapp={false}
+          disabled={disabled}
+          errors={{ ...(errors.state ? { state: errors.state } : {}), ...(errors.city ? { city: errors.city } : {}) }}
+        />
+      </div>
       {field("address", "Endereço", { maxLength: 200, placeholder: "Ex.: Estrada dos Ipês, 120 · Ibiúna, SP", ...trackPlace("address") })}
       {showMap && field("mapUrl", "Link do mapa", { type: "url", placeholder: "https://maps.google.com/..." })}
+      {field("whatsappGroupUrl", "Grupo no WhatsApp", { type: "url", placeholder: "https://chat.whatsapp.com/..." })}
       <div className="form-field">
         <label htmlFor={`${idPrefix}-themeColor`}>Cor da viagem</label>
         <small id={`${idPrefix}-theme-hint`} className="muted">Personalize a identidade visual da viagem ou mantenha as cores do vamos juntas.</small>

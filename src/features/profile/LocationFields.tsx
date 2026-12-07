@@ -16,7 +16,8 @@ type CityList = { uf: string; status: "loading" | "ready" | "error"; cities: Bra
  * The state chosen from a list, then a search over its cities (which come
  * from /api/locations/<UF>, capital first), and the WhatsApp number, which
  * starts with Brazil's DDI and takes the city's DDD. Submits `state` (UF),
- * `city` and `whatsapp` (digits) with the parent form.
+ * `city` and `whatsapp` (digits) with the parent form. Without `whatsapp`
+ * (a trip's place), only the state and city.
  */
 export function LocationFields({
   initial,
@@ -24,14 +25,17 @@ export function LocationFields({
   disabled = false,
   errors = {},
   onCityPick,
+  whatsapp: withWhatsapp = true,
 }: {
-  initial: { state: string; city: string; whatsapp: string };
+  initial: { state: string; city: string; whatsapp?: string };
   required?: boolean;
   disabled?: boolean;
   /** Messages for `state`, `city` and `whatsapp`, from the form's validation. */
   errors?: Record<string, string>;
   /** Called with the city's name when one is chosen from the list or matched. */
   onCityPick?: (name: string) => void;
+  /** Also ask for the WhatsApp number (the profile and travel forms). */
+  whatsapp?: boolean;
 }) {
   const id = useId();
   const [uf, setUf] = useState(initial.state);
@@ -120,7 +124,7 @@ export function LocationFields({
           </small>
         )}
       </div>
-      <div className="form-field">
+      {withWhatsapp && <div className="form-field">
         <label htmlFor={`${id}-whatsapp`}>WhatsApp{mark}</label>
         <Input
           id={`${id}-whatsapp`}
@@ -149,7 +153,7 @@ export function LocationFields({
         <small id={`${id}-whatsapp-hint`} className="muted">
           Só números, com DDI e DDD. O 55 do Brasil já vem preenchido, e o DDD segue a cidade escolhida.
         </small>
-      </div>
+      </div>}
     </>
   );
 }

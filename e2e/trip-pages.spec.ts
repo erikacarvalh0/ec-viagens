@@ -124,3 +124,48 @@ test("a photo address opened in the tab leads to a page, not a bare error", asyn
     await db.$disconnect();
   }
 });
+
+test("a trip keeps an optional city, state and WhatsApp group, shown on its page and card", async ({ page, context }) => {
+  const db = e2eDatabase();
+  const admin = await signInAs(context, db, "trip-city", "Admin Cidade");
+  const trip = await db.trip.create({ data: { name: "Cidade E2E", slug: `cidade-e2e-${randomUUID()}`, locationName: "Sítio das Pedras" } });
+  try {
+    await db.tripMember.create({ data: { tripId: trip.id, userId: admin.id, role: "ADMIN" } });
+    await page.goto(`/trips/${trip.slug}/edit`);
+    // The place stays free text; the state and city come from lists, as in the profile.
+    await expect(page.getByLabel("Destino")).toHaveValue("Sítio das Pedras");
+    await page.getByLabel("Estado").selectOption("SP");
+    const city = page.getByRole("combobox", { name: "Cidade" });
+    await expect(city).toHaveAttribute("placeholder", "Digite para buscar a cidade");
+    await city.fill("Ibiuna");
+    await page.getByRole("option", { name: "Ibiúna" }).click();
+    await expect(city).toHaveValue("Ibiúna");
+    const group = page.getByLabel("Grupo no WhatsApp");
+    await group.fill("https://example.com/grupo");
+    await group.blur();
+    await expect(page.getByText("Cole o link de convite do grupo (https://chat.whatsapp.com/...).")).toBeVisible();
+    await group.fill("https://chat.whatsapp.com/AbC123");
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.getByRole("status")).toContainText("Viagem atualizada.");
+
+    const saved = await db.trip.findUniqueOrThrow({ where: { id: trip.id } });
+    expect(saved).toMatchObject({ locationName: "Sítio das Pedras", state: "SP", city: "Ibiúna", whatsappGroupUrl: "https://chat.whatsapp.com/AbC123" });
+    // The admin's page says where, and links to the group.
+    await expect(page.getByText("Sítio das Pedras · Ibiúna, SP")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Grupo no WhatsApp" })).toHaveAttribute("href", "https://chat.whatsapp.com/AbC123");
+    // A participant sees them under "Onde vamos nos encontrar".
+    await db.tripMember.updateMany({ where: { tripId: trip.id, userId: admin.id }, data: { role: "MEMBER" } });
+    await page.reload();
+    await expect(page.locator(".meeting-place")).toContainText("Ibiúna, SP");
+    await expect(page.getByRole("link", { name: "Entrar no grupo do WhatsApp" })).toHaveAttribute("href", "https://chat.whatsapp.com/AbC123");
+
+    // The trip's card links to the group too, without opening the trip.
+    await page.goto("/trips");
+    await expect(page.locator(".ec-trip-card", { hasText: "Cidade E2E" })).toContainText("Sítio das Pedras · Ibiúna, SP");
+    await expect(page.getByRole("link", { name: "Grupo no WhatsApp: Cidade E2E" })).toHaveAttribute("href", "https://chat.whatsapp.com/AbC123");
+  } finally {
+    await db.trip.delete({ where: { id: trip.id } });
+    await db.user.delete({ where: { id: admin.id } });
+    await db.$disconnect();
+  }
+});

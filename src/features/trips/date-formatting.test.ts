@@ -11,7 +11,7 @@ const trip: Trip = {
   endsAt: "2011-12-31",
   locationName: "",
   address: "",
-  mapUrl: "",
+  mapUrl: "", state: "", city: "", whatsappGroupUrl: "",
   createdAt: "2011-01-01T00:00:00Z",
 };
 

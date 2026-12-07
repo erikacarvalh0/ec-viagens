@@ -4,7 +4,7 @@ import type { TripPalette } from "./theme";
 import type { ShellRole } from "@/features/shell/context";
 
 import { sortTripsByPriority, tripDatePriority } from "./sort";
-import { formatTripDates, type Trip } from "./trip";
+import { formatTripDates, tripPlace, type Trip } from "./trip";
 
 /** A trip in the user's lists, with the user's role in it and its size. */
 export type TripSummary = Trip & {
@@ -62,7 +62,7 @@ export function tripCardProps(trip: TripSummary, { next, today }: { next: boolea
     role: archived ? "Arquivada" : ROLE_LABEL[trip.role],
     eyebrow: archived ? archivedLabel(trip) : tripDatePriority(trip, today) === 0 ? "EM ANDAMENTO" : tripDatePriority(trip, today) === 3 ? "ENCERRADA" : next ? "SUA PRÓXIMA VIAGEM" : "EM PLANEJAMENTO",
     name: trip.name,
-    location: trip.locationName || "Destino a definir",
+    location: tripPlace(trip) || "Destino a definir",
     dates: formatTripDates(trip),
     people: trip.memberCount === 1 ? "1 participante" : `${trip.memberCount} participantes`,
     supporting: archived
@@ -70,6 +70,7 @@ export function tripCardProps(trip: TripSummary, { next, today }: { next: boolea
       : (next && countdown(trip, today)) || "Mais um encontro para a memória.",
     actionLabel: archived ? "Ver histórico" : "Ver viagem",
     href: `/trips/${encodeURIComponent(trip.slug)}/overview`,
+    ...(trip.whatsappGroupUrl && !archived ? { groupUrl: trip.whatsappGroupUrl } : {}),
   };
 }
 

@@ -82,6 +82,11 @@ model Trip {
   locationName String?
   address      String?
   mapUrl       String?
+  /// Optional, as in the profile: the state's UF ("SP") and the city's official name.
+  state        String?
+  city         String?
+  /// Invite link of the group's WhatsApp chat (https://chat.whatsapp.com/...).
+  whatsappGroupUrl String?
   createdAt    DateTime      @default(now())
   archivedAt   DateTime?
   /// Google Drive folder the gallery shows, shared with the app's service account.

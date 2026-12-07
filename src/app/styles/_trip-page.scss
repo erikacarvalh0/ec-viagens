@@ -57,6 +57,12 @@
   color: var(--ec-muted);
 }
 
+.meeting-place__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .meeting-place__map {
   min-width: 180px;
 }

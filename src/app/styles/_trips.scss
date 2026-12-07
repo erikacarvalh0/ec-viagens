@@ -39,7 +39,9 @@
   font: 500 12px/18px var(--ec-font);
 }
 
-.trip-form__dates {
+// Pairs of fields side by side: the dates, and the state and city.
+.trip-form__dates,
+.trip-form__pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start; // An error under one date leaves the other field where it is.
@@ -58,7 +60,8 @@
 
 @media (max-width: 767px) {
   .trip-filters,
-  .trip-form__dates {
+  .trip-form__dates,
+  .trip-form__pair {
     grid-template-columns: 1fr;
   }
 
