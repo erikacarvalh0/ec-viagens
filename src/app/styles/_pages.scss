@@ -19,3 +19,17 @@
 .standalone-page > h1 {
   font: 600 28px/40px var(--ec-font);
 }
+
+// "Não encontramos esta página": the person's trips as cards, or a way to start one.
+.not-found__title {
+  margin: 0 0 16px;
+  color: var(--ec-text);
+  font: 600 17px/24px var(--ec-font);
+}
+
+.not-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}

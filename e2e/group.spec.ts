@@ -65,6 +65,8 @@ test("an admin invites, gives a function and an admin role, and a participant se
     await expect(memberPage.getByRole("button", { name: /Gerenciar acesso/ })).toHaveCount(0);
     await memberPage.goto(`http://127.0.0.1:3100/trips/${trip.slug}/members/invitations`);
     await expect(memberPage.getByRole("heading", { name: "Não encontramos esta página" })).toBeVisible();
+    // Her own trips show as cards, as on the overview.
+    await expect(memberPage.getByRole("link", { name: `Ver viagem: ${trip.name}` })).toHaveAttribute("href", `/trips/${trip.slug}/overview`);
   } finally {
     await memberContext.close();
     await db.trip.delete({ where: { id: trip.id } });
