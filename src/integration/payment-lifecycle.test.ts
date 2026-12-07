@@ -126,7 +126,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     const reminderHtml = renderToStaticMarkup(React.createElement(ChargeReminderSettings, { chargeId, day: reminderDay, stopped: false, needsConsent: true }));
     expect(reminderHtml).toContain(`Lembrete mensal por e-mail todo dia ${addedOn}`);
     expect(reminderHtml).toContain("Parar lembretes");
-    expect(reminderHtml).toContain('href="/settings/notifications"');
+    expect(reminderHtml).toContain('href="/settings/profile"');
 
     const callback = (event: object, token = "integration-test-token") => POST(new Request("http://localhost/api/webhooks/asaas", {
       method: "POST", headers: { "Content-Type": "application/json", "asaas-access-token": token },

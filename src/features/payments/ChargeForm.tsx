@@ -54,8 +54,7 @@ export function ChargeForm({
   }
 
   return (
-    <section className="ec-panel payments-form">
-      <h2>Emitir cobranças</h2>
+    <div className="payments-form">
       <p className="payments-form__intro">
         Gere um link individual no Asaas para cada participante selecionada. Ela
         escolhe Pix, boleto ou cartão e em quantas vezes pagar, até o limite do plano.
@@ -122,6 +121,6 @@ export function ChargeForm({
           {selected.size > 1 ? `Gerar ${selected.size} cobranças no Asaas` : "Gerar cobrança no Asaas"}
         </SubmitButton>
       </form>
-    </section>
+    </div>
   );
 }

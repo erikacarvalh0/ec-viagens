@@ -11,11 +11,16 @@ test("issues a charge and reconciles a paid Asaas webhook", async ({ page, conte
   });
   try {
     await page.goto("/trips/" + trip.slug + "/payments");
+    // Without a plan there is nothing to charge yet.
+    await expect(page.getByRole("button", { name: "Emitir cobranças" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Novo plano" }).click();
     await page.getByLabel("Nome do plano").fill("Plano E2E");
     await page.getByLabel("Valor por participante (R$)").fill("100");
     await page.getByRole("button", { name: "Criar plano" }).click();
     await expect(page.getByText("Plano criado com sucesso!")).toBeVisible();
     const plan = await db.paymentPlan.findFirstOrThrow({ where: { tripId: trip.id } });
+    await page.getByRole("dialog", { name: "Novo plano de pagamento" }).getByRole("button", { name: "Fechar" }).click();
+    await page.getByRole("button", { name: "Emitir cobranças" }).click();
     await page.getByLabel("Plano de pagamento").selectOption(plan.id);
     await page.getByRole("button", { name: "Selecionar todas" }).click();
     await page.getByLabel("Data de vencimento").fill("2030-01-15");
@@ -72,6 +77,7 @@ test("a failed link is issued again without a second charge, and participants se
 
     await page.goto("/trips/" + trip.slug + "/payments");
     // A small amount allows fewer installments; the choice follows it.
+    await page.getByRole("button", { name: "Novo plano" }).click();
     await page.getByLabel("Nome do plano").fill("Hospedagem");
     await page.getByLabel("Parcelamento").selectOption("12");
     await page.getByLabel("Valor por participante (R$)").fill("10");
@@ -80,6 +86,7 @@ test("a failed link is issued again without a second charge, and participants se
     await page.getByRole("button", { name: "Criar plano" }).click();
     await expect(page.getByText("Plano criado com sucesso!")).toBeVisible();
     await expect(page.getByLabel("Nome do plano")).toHaveValue("");
+    await page.getByRole("dialog", { name: "Novo plano de pagamento" }).getByRole("button", { name: "Fechar" }).click();
     const createdPlan = page.locator("section", { has: page.getByRole("heading", { name: "Planos de pagamento" }) })
       .locator("tbody tr", { hasText: "Hospedagem" });
     await expect(createdPlan).toContainText("R$ 10,00");
@@ -94,12 +101,18 @@ test("a failed link is issued again without a second charge, and participants se
       await request.post(MOCK + "/fixtures/failing-links", { headers: MOCK_HEADERS, data: { memberName, count: 1 } });
     }
     await page.reload();
-    await page.getByLabel("Plano de pagamento").selectOption(plan.id);
-    await page.getByRole("checkbox", { name: ana }).check();
-    await page.getByRole("checkbox", { name: bia }).check();
-    await page.getByLabel("Data de vencimento").fill("2030-01-15");
-    await page.getByRole("button", { name: "Gerar 2 cobranças no Asaas" }).click();
+    const issueForBoth = async () => {
+      await page.getByRole("button", { name: "Emitir cobranças" }).click();
+      await page.getByLabel("Plano de pagamento").selectOption(plan.id);
+      await page.getByRole("checkbox", { name: ana }).check();
+      await page.getByRole("checkbox", { name: bia }).check();
+      await page.getByLabel("Data de vencimento").fill("2030-01-15");
+      await page.getByRole("button", { name: "Gerar 2 cobranças no Asaas" }).click();
+    };
+    const chargeDialog = page.getByRole("dialog", { name: "Emitir cobranças" });
+    await issueForBoth();
     await expect(page.getByText(`Não foi possível gerar o link para ${ana} e ${bia}.`)).toBeVisible();
+    await chargeDialog.getByRole("button", { name: "Fechar" }).click();
     // Each charge's dialog offers to generate the missing link.
     for (const name of [ana, bia]) {
       await page.getByRole("button", { name: `Detalhes da cobrança: ${name} · Hospedagem` }).click();
@@ -108,7 +121,7 @@ test("a failed link is issued again without a second charge, and participants se
     }
 
     // Issuing again links those same charges.
-    await page.getByRole("button", { name: "Gerar 2 cobranças no Asaas" }).click();
+    await issueForBoth();
     await expect(page.getByText("2 cobranças emitidas.")).toBeVisible();
     const charges = await db.charge.findMany({ where: { paymentPlanId: plan.id } });
     expect(charges).toHaveLength(2);
@@ -121,6 +134,34 @@ test("a failed link is issued again without a second charge, and participants se
     await expect(guest.locator(".ec-table tbody")).toContainText("Hospedagem");
     await expect(guest.locator(".ec-table tbody")).not.toContainText("Transfer");
     await expect(guest.locator(".ec-metric", { hasText: "Em aberto" })).toContainText("R$ 10,00");
+
+    // The admin filters the charges by plan, state and search.
+    await page.getByRole("dialog", { name: "Emitir cobranças" }).getByRole("button", { name: "Fechar" }).click();
+    const charged = page.locator("section", { has: page.getByRole("heading", { name: "Cobranças da viagem" }) }).locator("tbody tr");
+    await expect(charged).toHaveCount(3);
+    await page.getByLabel("Plano", { exact: true }).selectOption("Transfer");
+    await expect(charged).toHaveCount(1);
+    await expect(charged).toContainText(bia);
+    await page.getByLabel("Plano", { exact: true }).selectOption("");
+    await page.getByLabel("Buscar").fill(ana.toLowerCase());
+    await page.getByLabel("Buscar").blur();
+    await expect(charged).toHaveCount(1);
+    await expect(charged).toContainText("Hospedagem");
+
+    // Deleting a plan asks in a dialog, not the browser's confirm.
+    await page.getByLabel("Buscar").fill("");
+    await page.getByLabel("Buscar").blur();
+    const transferRow = page.locator("section", { has: page.getByRole("heading", { name: "Planos de pagamento" }) })
+      .locator("tbody tr", { hasText: "Transfer" });
+    await transferRow.getByRole("button", { name: "Excluir plano" }).click();
+    const confirm = page.getByRole("dialog", { name: "Excluir o plano “Transfer”?" });
+    await expect(confirm).toContainText("A cobrança sem pagamento deste plano também é excluída");
+    await confirm.getByRole("button", { name: "Voltar" }).click();
+    expect(await db.paymentPlan.count({ where: { id: other.id } })).toBe(1);
+    await transferRow.getByRole("button", { name: "Excluir plano" }).click();
+    await confirm.getByRole("button", { name: "Excluir plano" }).click();
+    await expect(transferRow).toHaveCount(0);
+    await expect.poll(() => db.paymentPlan.count({ where: { id: other.id } })).toBe(0);
   } finally {
     await guestContext.close();
     await db.$transaction([

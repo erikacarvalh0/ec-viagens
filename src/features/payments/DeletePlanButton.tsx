@@ -16,14 +16,14 @@ export function DeletePlanButton({
   planName: string;
   chargeCount: number;
 }) {
-  const confirmMessage = chargeCount
-    ? `Excluir o plano "${planName}" e ${chargeCount === 1 ? "a cobrança" : `as ${chargeCount} cobranças`} sem pagamento? Os links já enviados deixam de funcionar.`
-    : `Excluir o plano "${planName}"?`;
+  const description = chargeCount
+    ? `${chargeCount === 1 ? "A cobrança sem pagamento deste plano também é excluída" : `As ${chargeCount} cobranças sem pagamento deste plano também são excluídas`}, e os links já enviados deixam de funcionar.`
+    : "O plano ainda não tem cobranças.";
 
   return (
     <ActionButton
       action={() => deletePaymentPlan(tripId, planId)}
-      confirmMessage={confirmMessage}
+      confirm={{ title: `Excluir o plano “${planName}”?`, description, label: "Excluir plano" }}
       pendingLabel="Excluindo..."
       successMessage="Plano excluído."
     >

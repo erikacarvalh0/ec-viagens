@@ -10,26 +10,8 @@
   margin-bottom: 0;
 }
 
-.payments-page__forms {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-
-.payments-form {
-  gap: 0;
-  padding: 24px;
-}
-
-.payments-form h2 {
-  margin: 0;
-  color: var(--ec-text);
-  font: 600 20px/28px var(--ec-font);
-}
-
 .payments-form__intro {
-  margin: 12px 0 0;
+  margin: 0;
   color: var(--ec-muted);
   font: 400 13px/20px var(--ec-font);
 }
@@ -86,16 +68,97 @@
   cursor: pointer;
 }
 
-.charge-dialog {
+// The heading's "Emitir cobranças" and "Novo plano".
+.payments-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.payments-actions .ec-button svg {
+  margin-right: 6px;
+}
+
+// Search, state and plan above the trip's charges.
+.charges-filters {
   display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
-.charge-dialog__status,
-.charge-dialog__note {
-  display: flex;
-  align-items: center;
+.charges-filters label,
+.charge-reminders label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.charge-dialog {
+  display: grid;
+  gap: 20px;
+}
+
+.charge-dialog__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-md);
+  background: var(--ec-background);
+}
+
+.charge-dialog__summary dt {
+  color: var(--ec-muted);
+  font-size: 12px;
+}
+
+.charge-dialog__summary dd {
+  margin: 4px 0 0;
+  color: var(--ec-text);
+  font: 600 14px/20px var(--ec-font);
+}
+
+.charge-dialog__pay {
+  justify-self: start;
+}
+
+.charge-dialog__section {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ec-border);
+}
+
+.charge-dialog__section h3 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 15px/22px var(--ec-font);
+}
+
+.charge-dialog__invoices {
+  display: grid;
   gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.charge-dialog__invoices li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.charge-dialog__invoice-label {
+  color: var(--ec-text);
+  font-weight: 600;
+}
+
+.charge-dialog__muted,
+.charge-dialog__note {
   margin: 0;
   color: var(--ec-muted);
   font-size: 13px;
@@ -104,6 +167,7 @@
 .charge-dialog__actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 8px;
 }
 
@@ -118,12 +182,16 @@
 }
 
 @media (max-width: 767px) {
-  .payments-page__forms {
+  .payments-page__links .ec-button {
+    flex: 1 1 100%;
+  }
+
+  .charges-filters {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .payments-page__links .ec-button {
-    flex: 1 1 100%;
+  .charge-dialog__invoices li {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 
@@ -166,12 +234,18 @@
 }
 
 .charge-reminders {
-  margin: 0 0 12px;
+  display: grid;
+  gap: 12px;
   font-size: 13px;
 }
 
 .charge-reminders p {
-  margin: 0 0 8px;
+  margin: 0;
+  color: var(--ec-text);
+}
+
+.charge-reminders .charge-reminders__hint {
+  color: var(--ec-muted);
 }
 
 .charge-reminders__actions {
@@ -181,7 +255,6 @@
   gap: 8px;
 }
 
-.charge-reminders__actions label {
-  display: grid;
-  gap: 4px;
+.charge-reminders__actions .form-field {
+  min-width: 140px;
 }

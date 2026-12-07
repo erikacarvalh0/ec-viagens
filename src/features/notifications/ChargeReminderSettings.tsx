@@ -59,25 +59,23 @@ export function ChargeReminderSettings({
         {day > 28 && " (no último dia do mês, quando o mês for mais curto)"}, até a cobrança ser paga.
       </p>
       {needsConsent && (
-        <p><small>Para recebê-lo, autorize os lembretes em <Link href="/settings/notifications">Notificações</Link>.</small></p>
+        <p className="charge-reminders__hint">Para recebê-lo, autorize os lembretes em <Link className="ec-link" href="/settings/profile">Meu perfil</Link>.</p>
       )}
       <div className="charge-reminders__actions">
-        <label>
-          Dia do lembrete
-          <Select value={selectedDay} onChange={(event) => setSelectedDay(Number(event.target.value))}>
+        <div className="form-field">
+          <label htmlFor={`reminder-day-${chargeId}`}>Dia do lembrete</label>
+          <Select id={`reminder-day-${chargeId}`} value={selectedDay} onChange={(event) => setSelectedDay(Number(event.target.value))}>
             {DAYS.map((option) => <option key={option} value={option}>Dia {option}</option>)}
           </Select>
-        </label>
+        </div>
         <Button
-          size="sm"
-          variant="ghost"
+          variant="secondary"
           disabled={pending || selectedDay === day}
           onClick={() => run(() => setChargeReminderDay(chargeId, selectedDay), `Lembrete mudado para o dia ${selectedDay}.`)}
         >
           Mudar dia
         </Button>
         <Button
-          size="sm"
           variant="ghost"
           disabled={pending}
           onClick={() => run(() => setChargeRemindersStopped(chargeId, true), "Lembretes parados.")}
