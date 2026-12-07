@@ -472,6 +472,29 @@
   border-radius: inherit;
 }
 
+/* The group link sits above the card-wide link, so it opens the group. */
+.ec-trip-card__group {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  margin-left: auto;
+  color: var(--ec-primary);
+  font: 600 12px/18px var(--ec-font);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ec-trip-card__group:hover {
+  text-decoration: underline;
+}
+
+.ec-trip-card--primary .ec-trip-card__group {
+  color: #fff;
+}
+
 .ec-trip-card__action:focus-visible {
   outline: none;
 }

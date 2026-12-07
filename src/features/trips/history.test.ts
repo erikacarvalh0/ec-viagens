@@ -4,7 +4,7 @@ import { filterTripsByArchive } from "./history";
 import type { Trip } from "./trip";
 
 const trip = (id: string, archivedAt: string | null): Trip => ({
-  id, slug: id, name: id, startsAt: "", endsAt: "", locationName: "", address: "", mapUrl: "",
+  id, slug: id, name: id, startsAt: "", endsAt: "", locationName: "", address: "", mapUrl: "", state: "", city: "", whatsappGroupUrl: "",
   createdAt: "2026-01-01T00:00:00.000Z", archivedAt,
 });
 

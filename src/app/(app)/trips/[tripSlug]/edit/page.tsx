@@ -27,6 +27,9 @@ export default async function EditTripPage({ params }: PageProps) {
           locationName: trip.locationName ?? "",
           address: trip.address ?? "",
           mapUrl: trip.mapUrl ?? "",
+          state: trip.state ?? "",
+          city: trip.city ?? "",
+          whatsappGroupUrl: trip.whatsappGroupUrl ?? "",
         }}
       />
       <div className="trip-page__danger">

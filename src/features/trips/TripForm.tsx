@@ -11,7 +11,8 @@ import { tripDraftErrors, tripDraftFromForm, tripDraftSchema, type TripDraft } f
 type TripFormProps = {
   open: boolean;
   onClose: () => void;
-  onCreate: (draft: TripDraft) => Promise<void>;
+  /** Resolves with a message to show when the trip cannot be created as filled in. */
+  onCreate: (draft: TripDraft) => Promise<string | void>;
 };
 
 /** The "Nova viagem" dialog (layout 06). Only the name is required. */
@@ -29,7 +30,8 @@ export function TripForm({ open, onClose, onCreate }: TripFormProps) {
     setPending(true);
     setError("");
     try {
-      await onCreate(result.data);
+      const refused = await onCreate(result.data);
+      if (refused) setError(refused);
     } catch {
       setError("Não foi possível salvar a viagem. Tente novamente.");
     } finally {

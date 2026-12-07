@@ -15,6 +15,13 @@ the same search by name or destination and sort by departure date as before.
 - The badge is the user's role in that trip: Administradora, Responsável (a
   member with a title) or Participante. Missing details read "Destino a
   definir" and "Datas a definir".
+- The place is the free-text "Destino" (a farm's name, for example) followed
+  by the optional city and state chosen from lists, as in the profile:
+  "Sítio das Pedras · Ibiúna, SP".
+- An active trip with a WhatsApp group link (`https://chat.whatsapp.com/...`)
+  shows "Grupo" in the footer, which opens the group instead of the trip.
+  The trip's page links to it too: "Grupo no WhatsApp" for admins, "Entrar
+  no grupo do WhatsApp" under "Onde vamos nos encontrar" for everyone else.
 - The whole card opens the trip's overview. The trip pickers (layouts 11, 16,
   19) use the same card with their own action.
 

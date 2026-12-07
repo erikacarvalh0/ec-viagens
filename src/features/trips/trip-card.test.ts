@@ -4,7 +4,7 @@ import { daysUntil, nextTripId, roleContextText, tripCardProps, type TripSummary
 
 const trip = (overrides: Partial<TripSummary>): TripSummary => ({
   id: "t", slug: "encontrao-2027", name: "Encontrão 2027", startsAt: "", endsAt: "", locationName: "",
-  address: "", mapUrl: "", createdAt: "2026-01-01T00:00:00.000Z", archivedAt: null,
+  address: "", mapUrl: "", state: "", city: "", whatsappGroupUrl: "", createdAt: "2026-01-01T00:00:00.000Z", archivedAt: null,
   role: "participant", memberCount: 1,
   ...overrides,
 });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import states from "@/features/profile/brazil-states";
 import { calendarDateToUtcNoon } from "@/lib/dates";
 import { issuesByField } from "@/lib/field-errors";
 
@@ -25,7 +26,22 @@ const tripFields = {
   // Optional in requests, so a form loaded before the field existed still saves.
   address: z.string().trim().max(200, "O endereço deve ter no máximo 200 caracteres.").default(""),
   mapUrl: z.string().trim().max(2048, "O link do mapa deve ter no máximo 2048 caracteres."),
+  // Optional in requests, like `address`. The city is checked against the
+  // state's list on the server (tripLocationError), which has the full data.
+  state: z.string().trim().refine((value) => !value || states.some(({ uf }) => uf === value), "Escolha um estado da lista.").default(""),
+  city: z.string().trim().max(100, "Escolha uma cidade da lista.").default(""),
+  whatsappGroupUrl: z.string().trim().max(2048, "O link do grupo deve ter no máximo 2048 caracteres.").default(""),
 };
+
+/** A WhatsApp group invite link: https://chat.whatsapp.com/<code>. */
+export function isWhatsappGroupUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "chat.whatsapp.com" && !url.username && !url.password && url.pathname.length > 1;
+  } catch {
+    return false;
+  }
+}
 
 export const tripDraftSchema = z
   .object(tripFields)
@@ -35,6 +51,18 @@ export const tripDraftSchema = z
         code: z.ZodIssueCode.custom,
         path: ["endsAt"],
         message: "A data de retorno não pode ser anterior à data de ida.",
+      });
+    }
+
+    if (value.city && !value.state) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["city"], message: "Escolha o estado antes da cidade." });
+    }
+
+    if (value.whatsappGroupUrl && !isWhatsappGroupUrl(value.whatsappGroupUrl)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["whatsappGroupUrl"],
+        message: "Cole o link de convite do grupo (https://chat.whatsapp.com/...).",
       });
     }
 
@@ -69,6 +97,9 @@ export function tripDraftFromForm(form: HTMLFormElement): TripDraft {
     locationName: field("locationName"),
     address: field("address"),
     mapUrl: field("mapUrl"),
+    state: field("state"),
+    city: field("city"),
+    whatsappGroupUrl: field("whatsappGroupUrl"),
   };
 }
 
@@ -86,6 +117,9 @@ export function tripDraftToData(draft: TripDraft) {
     locationName: draft.locationName || null,
     address: draft.address || null,
     mapUrl: draft.mapUrl || null,
+    state: draft.state || null,
+    city: (draft.state && draft.city) || null,
+    whatsappGroupUrl: draft.whatsappGroupUrl || null,
   };
 }
 
@@ -96,6 +130,16 @@ export type Trip = TripDraft & {
   createdAt: string;
   archivedAt?: string | null;
 };
+
+/** "Ibiúna, SP", "SP" or "" from the trip's optional city and state. */
+export function tripCityState(trip: { city?: string | null; state?: string | null }): string {
+  return [trip.city, trip.state].filter(Boolean).join(", ");
+}
+
+/** The place and the city, as the cards say where: "Sítio das Pedras · Ibiúna, SP". */
+export function tripPlace(trip: { locationName?: string | null; city?: string | null; state?: string | null }): string {
+  return [trip.locationName, tripCityState(trip)].filter(Boolean).join(" · ");
+}
 
 const MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
@@ -156,6 +200,6 @@ export function tripDayCount(trip: Pick<Trip, "startsAt" | "endsAt">): number | 
 }
 
 /** "Ibiúna, SP · 22 a 25 de janeiro de 2027 · <ending>", leaving out what isn't set. */
-export function tripSubtitle(trip: Pick<Trip, "locationName" | "startsAt" | "endsAt">, ending: string): string {
-  return [trip.locationName, trip.startsAt || trip.endsAt ? formatTripDatesLong(trip) : "", ending].filter(Boolean).join(" · ");
+export function tripSubtitle(trip: Pick<Trip, "locationName" | "startsAt" | "endsAt"> & { city?: string; state?: string }, ending: string): string {
+  return [tripPlace(trip), trip.startsAt || trip.endsAt ? formatTripDatesLong(trip) : "", ending].filter(Boolean).join(" · ");
 }

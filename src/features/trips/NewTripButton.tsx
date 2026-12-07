@@ -24,7 +24,8 @@ export function NewTripButton() {
         open={open}
         onClose={() => setOpen(false)}
         onCreate={async (draft) => {
-          await createTrip(draft);
+          const created = await createTrip(draft);
+          if ("error" in created) return created.error;
           setOpen(false);
           startRefresh(() => router.refresh());
         }}

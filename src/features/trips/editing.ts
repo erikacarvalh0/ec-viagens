@@ -11,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { tripThemeData } from "./theme-persistence";
 import { withTripSlug } from "./slug";
 import { tripDraftSchema, tripDraftToData, type TripDraft } from "./trip";
+import { tripLocationError } from "./trip-location";
 
 const NOT_ADMIN = "Apenas administradoras podem editar esta viagem.";
 
@@ -23,6 +24,8 @@ export async function saveTripChanges(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   }
+  const location = tripLocationError(parsed.data);
+  if (location) return { error: location };
   let slug: string;
   try {
     const actor = await requireTripAdmin(tripId);

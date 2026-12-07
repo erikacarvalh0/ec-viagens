@@ -20,7 +20,7 @@ const draft = {
   endsAt: "2027-05-15",
   locationName: "Ibiúna",
   address: "",
-  mapUrl: "",
+  mapUrl: "", state: "", city: "", whatsappGroupUrl: "",
 };
 
 describe("editing trip details", () => {
@@ -41,6 +41,9 @@ describe("editing trip details", () => {
         locationName: "Ibiúna",
         address: null,
         mapUrl: null,
+        state: null,
+        city: null,
+        whatsappGroupUrl: null,
       },
     });
     expect(mocks.revalidate).toHaveBeenCalledWith("/dashboard");

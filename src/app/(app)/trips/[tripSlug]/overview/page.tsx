@@ -95,6 +95,11 @@ export default async function TripOverviewPage({ params, searchParams }: PagePro
           <LinkButton variant="secondary" href={path("members")}>Participantes e funções</LinkButton>
           <LinkButton variant="secondary" href={path("travel")}>Transporte do grupo</LinkButton>
           <LinkButton variant="secondary" href={path("payments/report")}>Relatório financeiro</LinkButton>
+          {trip.whatsappGroupUrl && (
+            <a className="ec-button ec-button--secondary ec-button--md ec-link-button" href={trip.whatsappGroupUrl} target="_blank" rel="noopener noreferrer">
+              Grupo no WhatsApp
+            </a>
+          )}
           <ArchiveTripButton tripId={trip.id} tripName={trip.name} archived={false} variant="ghost" />
         </nav>
         <Notice title="Administração contextual">
