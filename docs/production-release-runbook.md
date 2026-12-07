@@ -27,6 +27,26 @@ Record alert destination, operator, test date, and evidence in the release recor
 5. Check application errors, webhook delivery, notification queues and database health.
 6. Record approval, deployment SHA and operational evidence.
 
+## Production migrations (GitHub Actions)
+
+The manual workflow **Production database migrations** (`.github/workflows/production-migrations.yml`) applies Prisma migrations to the production database. It mirrors the staging workflow.
+
+One-time setup, in the repository settings:
+
+- Create the environment `production` and add **required reviewers**, so every run waits for an approval.
+- In that environment, add the secret `PRODUCTION_DATABASE_URL` (the Neon connection string; prefer the direct one, without `-pooler` in the host, as Prisma migrations take a lock) and the variable `PRODUCTION_DATABASE_HOST` (its hostname only). The workflow refuses any other host, and anything not on `*.neon.tech`.
+
+Each release:
+
+1. Run it from `main` with `operation: status` and `source: staging` to see which migrations are pending.
+2. Record a restore point (Neon: note the time, or create a branch of the production database).
+3. Run it again with `operation: apply`, `source: staging`, the phrase `APPLY-PRODUCTION-MIGRATIONS` and `backup_confirmed` ticked.
+4. Merge staging into main. Vercel then deploys the code that uses the new schema.
+
+Vercel deploys `main` as soon as it changes, so migrations run **before** the release merge. This is safe only for additive migrations (new tables, nullable columns or columns with defaults), which the old code ignores. A migration that drops, renames or tightens something needs two releases: first the code that no longer depends on the old shape, then the migration. To apply after the merge instead, use `source: main`.
+
+The workflow must exist on `main` to show in the Actions tab: it becomes available after the first release that includes it.
+
 ## Incident response and rollback
 
 - Pause new deployments and notify the responsible operator.

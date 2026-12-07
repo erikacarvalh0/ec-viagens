@@ -1,0 +1,149 @@
+name: Production database migrations (manual)
+
+# Applies Prisma migrations to the production database. Vercel deploys main
+# as soon as it changes, so additive migrations (new tables, nullable
+# columns) are applied from staging *before* merging staging into main; the
+# old code ignores them. See docs/production-release-runbook.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: 'Choose status (read-only) or apply (runs pending migrations)'
+        required: true
+        type: choice
+        options:
+          - status
+          - apply
+      source:
+        description: 'Branch whose migrations to use: staging (before the release merge) or main'
+        required: true
+        type: choice
+        default: staging
+        options:
+          - staging
+          - main
+      confirmation:
+        description: 'For apply, enter APPLY-PRODUCTION-MIGRATIONS'
+        required: false
+        type: string
+      backup_confirmed:
+        description: 'For apply: a restore point of the production database was recorded'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ec-viagens-production-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  production-migrations:
+    name: Prisma migrations - production only
+    runs-on: ubuntu-latest
+    # Protect this environment with required reviewers in the repository
+    # settings, so every run waits for an approval.
+    environment: production
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+      EXPECTED_HOST: ${{ vars.PRODUCTION_DATABASE_HOST }}
+      OPERATION: ${{ inputs.operation }}
+      SOURCE: ${{ inputs.source }}
+      CONFIRMATION: ${{ inputs.confirmation }}
+      BACKUP_CONFIRMED: ${{ inputs.backup_confirmed }}
+
+    steps:
+      - name: Enforce manual production-only invocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" || "${GITHUB_REF}" != "refs/heads/main" ]]; then
+            echo "::error::Run this workflow manually from main only."
+            exit 1
+          fi
+          if [[ "${OPERATION}" != "status" && "${OPERATION}" != "apply" ]]; then
+            exit 1
+          fi
+          if [[ "${SOURCE}" != "staging" && "${SOURCE}" != "main" ]]; then
+            exit 1
+          fi
+          if [[ "${OPERATION}" == "apply" && "${CONFIRMATION}" != "APPLY-PRODUCTION-MIGRATIONS" ]]; then
+            echo "::error::Applying migrations requires the exact confirmation phrase."
+            exit 1
+          fi
+          if [[ "${OPERATION}" == "apply" && "${BACKUP_CONFIRMED}" != "true" ]]; then
+            echo "::error::Record a restore point of the production database first, then confirm it."
+            exit 1
+          fi
+
+      - name: Validate production database target without exposing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const urlText = process.env.DATABASE_URL;
+          const expected = process.env.EXPECTED_HOST;
+          if (!urlText || !expected) {
+            console.error('::error::Configure production environment secret PRODUCTION_DATABASE_URL and variable PRODUCTION_DATABASE_HOST.');
+            process.exit(1);
+          }
+          let url;
+          try { url = new URL(urlText); } catch {
+            console.error('::error::Invalid production database connection URL.');
+            process.exit(1);
+          }
+          if (!['postgresql:', 'postgres:'].includes(url.protocol)
+            || !url.hostname.endsWith('.neon.tech')
+            || url.hostname !== expected
+            || !url.username || !url.password
+            || !url.pathname || url.pathname === '/') {
+            console.error('::error::Database connection does not match the explicitly configured production Neon hostname.');
+            process.exit(1);
+          }
+          console.log('Production database hostname verified (credentials not printed).');
+          NODE
+
+      - name: Checkout production migrations
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+
+      - name: Record the release commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Migrations from ${SOURCE} at $(git rev-parse HEAD)"
+          ls prisma/migrations | grep -v migration_lock.toml | tail -5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Install locked dependencies
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Check migration status
+        if: inputs.operation == 'status'
+        run: npx prisma migrate status
+
+      - name: List pending migrations before apply
+        if: inputs.operation == 'apply'
+        # Exits non-zero while migrations are pending; this step only reports them.
+        run: npx prisma migrate status || true
+
+      - name: Apply pending migrations to production
+        if: inputs.operation == 'apply'
+        run: npx prisma migrate deploy
+
+      - name: Verify migration status after apply
+        if: inputs.operation == 'apply'
+        run: npx prisma migrate status
