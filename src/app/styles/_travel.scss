@@ -134,3 +134,33 @@
     justify-self: stretch;
   }
 }
+
+.travel-list__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.travel-list__whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--ec-primary);
+}
+
+.travel-list__whatsapp:hover,
+.travel-list__whatsapp:focus-visible {
+  background: var(--ec-subtle);
+}
+
+// "Informações pendentes": e-mail and WhatsApp reminders, for admins.
+.transport-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}

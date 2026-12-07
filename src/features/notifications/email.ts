@@ -39,12 +39,26 @@ export function paymentReminderEmail(input: Omit<ReminderEmailInput, "to">) {
   return { subject, text, html };
 }
 
+/** Resend's API, or the end-to-end tests' mock outside production. */
+function emailEndpoint() {
+  return process.env.NODE_ENV !== "production" && process.env.EMAIL_E2E_MOCK === "true"
+    ? "http://127.0.0.1:3101/emails"
+    : "https://api.resend.com/emails";
+}
+
+/** Whether e-mails can be sent (an API key and a sender are set). */
+export function emailConfigured() {
+  return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+}
+
+type EmailMessage = { to: string; subject: string; text: string; html: string };
+
 /**
- * Sends a payment reminder through Resend and returns its message ID. The
- * idempotency key makes Resend send it once even if the request is repeated
- * within 24 hours.
+ * Sends an e-mail through Resend and returns its message ID. The idempotency
+ * key makes Resend send it once even if the request is repeated within 24
+ * hours.
  */
-export async function sendPaymentReminderEmail(input: ReminderEmailInput, idempotencyKey: string) {
+export async function sendEmail(message: EmailMessage, idempotencyKey: string) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
 
@@ -52,18 +66,16 @@ export async function sendPaymentReminderEmail(input: ReminderEmailInput, idempo
     throw new Error("E-mail sending is not configured.");
   }
 
-  const { subject, text, html } = paymentReminderEmail(input);
-
   let response: Response;
   try {
-    response = await fetch("https://api.resend.com/emails", {
+    response = await fetch(emailEndpoint(), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "Idempotency-Key": idempotencyKey,
       },
-      body: JSON.stringify({ from, to: [input.to], subject, text, html }),
+      body: JSON.stringify({ from, to: [message.to], subject: message.subject, text: message.text, html: message.html }),
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
@@ -82,4 +94,9 @@ export async function sendPaymentReminderEmail(input: ReminderEmailInput, idempo
   }
 
   return payload.id;
+}
+
+/** Sends a payment reminder and returns its message ID (see sendEmail). */
+export async function sendPaymentReminderEmail(input: ReminderEmailInput, idempotencyKey: string) {
+  return sendEmail({ to: input.to, ...paymentReminderEmail(input) }, idempotencyKey);
 }
