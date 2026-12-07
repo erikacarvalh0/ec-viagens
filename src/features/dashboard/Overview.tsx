@@ -148,7 +148,7 @@ export function Overview({ data, today }: { data: Loaded; today: string }) {
       text: `${featured.name} · Consulte as preferências do grupo.`,
       link: {
         label: responsibility.title === "VAN_COORDINATOR" ? "Ver interessados em van" : "Ver transporte do grupo",
-        href: tripPath(featured, "travel"),
+        href: tripPath(featured, "travel/group"),
       },
     }];
     if (ownTransportMissing) {

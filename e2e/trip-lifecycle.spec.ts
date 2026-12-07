@@ -43,6 +43,14 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   // A floating toast, not a notice in the page.
   await expect(page.locator(".ec-toast")).toHaveText("Viagem atualizada.");
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
+  // Saved without a rename, the form returns to the page its link was opened
+  // from: the navigation loader must not take that for a pending navigation.
+  await page.getByRole("link", { name: "Editar viagem" }).click();
+  await page.getByLabel("Endereço").fill("Estrada dos Ipês, 121");
+  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(page.locator(".ec-toast")).toHaveText("Viagem atualizada.");
+  await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
+  await expect(page.locator(".shell-loader")).toHaveCount(0, { timeout: 5000 });
   // The old address stops working and points to the user's trips instead.
   await page.goto(oldOverview);
   await expect(page.getByRole("heading", { name: "Não encontramos esta página" })).toBeVisible();

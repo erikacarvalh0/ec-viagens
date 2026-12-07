@@ -24,8 +24,9 @@ export function AdminAttention({ trip, admin }: { trip: Trip; admin: AdminSummar
     items.push({
       icon: CarFront,
       title: count(admin.missingTransport, "pessoa sem transporte informado", "pessoas sem transporte informado"),
-      text: `${trip.name} · Consulte as preferências do grupo.`,
-      link: { label: "Consultar deslocamentos", href: tripPath(trip, "travel") },
+      text: `${trip.name} · Veja quem falta em "Informações pendentes".`,
+      // The group's page names who is missing and sends reminders.
+      link: { label: "Consultar deslocamentos", href: tripPath(trip, "travel/group") },
     });
   }
   return (
