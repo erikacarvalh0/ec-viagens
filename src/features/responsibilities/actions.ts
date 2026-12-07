@@ -57,7 +57,7 @@ export async function assignResponsibility(
     return { error: "Apenas administradoras podem atribuir títulos nesta viagem." };
   }
 
-  revalidatePath(`/trips/${tripId}/members`);
+  revalidatePath("/trips/[tripSlug]/members", "page");
   return { error: "" };
 }
 
@@ -86,6 +86,6 @@ export async function removeResponsibility(
     return { error: "Não foi possível remover este título." };
   }
 
-  revalidatePath(`/trips/${tripId}/members`);
+  revalidatePath("/trips/[tripSlug]/members", "page");
   return { error: "" };
 }

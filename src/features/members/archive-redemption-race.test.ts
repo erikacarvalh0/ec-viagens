@@ -42,7 +42,7 @@ describe("archive during invitation redemption", () => {
     mocks.transaction.mockImplementation(async (callback) => callback({
       trip: { findUnique: mocks.trip },
       invitation: { updateMany: mocks.claim },
-      tripMember: { upsert: mocks.upsert },
+      tripMember: { upsert: mocks.upsert, findUnique: async () => null },
     }));
   });
 

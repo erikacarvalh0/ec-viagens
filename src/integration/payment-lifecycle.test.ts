@@ -11,15 +11,17 @@ vi.mock("@/lib/session", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-import TripPaymentsPage from "@/app/trips/[tripId]/payments/page";
+import TripPaymentsPage from "@/app/(app)/trips/[tripSlug]/payments/page";
+import { ChargeReminderSettings } from "@/features/notifications/ChargeReminderSettings";
 import { POST } from "@/app/api/webhooks/asaas/route";
-import { issueCharge } from "@/features/payments/charges";
+import { issueCharges } from "@/features/payments/charges";
 import { prisma } from "@/lib/prisma";
 
 describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle with a simulated Asaas provider", () => {
   const suffix = randomUUID();
-  const paymentId = `pay_${suffix}`;
-  const paymentUrl = `https://sandbox.asaas.com/i/${suffix}`;
+  const linkId = `link_${suffix}`;
+  const linkUrl = `https://sandbox.asaas.com/c/${suffix}`;
+  const invoiceUrl = (number: number) => `https://sandbox.asaas.com/i/${suffix}-${number}`;
   let tripId = "";
   let adminId = "";
   let participantId = "";
@@ -40,12 +42,14 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
       name: "Finance Participant", email: `participant-${suffix}@example.test`, googleSubject: `google-participant-${suffix}`,
     } });
     participantId = participant.id;
-    const trip = await prisma.trip.create({ data: { name: "Finance integration" } });
+    const trip = await prisma.trip.create({ data: { name: "Finance integration", slug: `finance-integration-${suffix}` } });
     tripId = trip.id;
     await prisma.tripMember.create({ data: { tripId, userId: adminId, role: "ADMIN" } });
     const member = await prisma.tripMember.create({ data: { tripId, userId: participantId } });
     memberId = member.id;
-    const plan = await prisma.paymentPlan.create({ data: { tripId, name: "Parcela integração", amountCents: 12550 } });
+    const plan = await prisma.paymentPlan.create({
+      data: { tripId, name: "Parcela integração", amountCents: 12550, maxInstallments: 3 },
+    });
     planId = plan.id;
   });
 
@@ -64,70 +68,122 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("payment lifecycle
     }
   });
 
-  it("issues a charge, records the authenticated callback once and renders the updated participant balance", async () => {
+  it("issues a link, follows a boleto purchase in 3x through webhooks and renders the participant's progress", async () => {
+    let chargeId = "";
+    // Asaas splits R$ 125,50 in 3x and puts the rounding cents in the last installment.
+    const remote = [
+      { number: 1, value: 41.83, dueDate: "2027-03-10", status: "PENDING", paymentDate: null as string | null },
+      { number: 2, value: 41.83, dueDate: "2027-04-10", status: "PENDING", paymentDate: null as string | null },
+      { number: 3, value: 41.84, dueDate: "2027-05-10", status: "PENDING", paymentDate: null as string | null },
+    ];
     const provider = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      expect(init?.method).toBe("POST");
       expect(init?.headers).toMatchObject({ access_token: "integration-test-key" });
-      const body = JSON.parse(String(init?.body));
-      if (String(url) === "https://api-sandbox.asaas.com/v3/customers") {
-        expect(body).toEqual({ name: "Finance Participant", email: `participant-${suffix}@example.test` });
-        return Response.json({ id: `cus_${suffix}` });
+      const target = String(url);
+      if (target === "https://api-sandbox.asaas.com/v3/paymentLinks") {
+        const body = JSON.parse(String(init?.body));
+        chargeId = body.externalReference;
+        expect(body).toMatchObject({ value: 125.5, billingType: "UNDEFINED", chargeType: "INSTALLMENT", maxInstallmentCount: 3 });
+        return Response.json({ id: linkId, url: linkUrl });
       }
-      expect(String(url)).toBe("https://api-sandbox.asaas.com/v3/payments");
-      const charge = await prisma.charge.findUniqueOrThrow({ where: { id: body.externalReference } });
-      expect(charge).toMatchObject({ memberId, paymentPlanId: planId, amountCents: 12550, status: "PENDING" });
-      expect(body).toEqual({
-        customer: `cus_${suffix}`, value: 125.5, dueDate: "2027-03-10",
-        externalReference: charge.id, billingType: "UNDEFINED",
+      if (target === `https://api-sandbox.asaas.com/v3/paymentLinks/${linkId}`) {
+        expect(init).toMatchObject({ method: "PUT", body: JSON.stringify({ active: false }) });
+        return Response.json({ id: linkId, active: false });
+      }
+      expect(target).toBe(`https://api-sandbox.asaas.com/v3/payments?externalReference=${chargeId}&limit=100`);
+      return Response.json({
+        data: remote.map((payment) => ({
+          id: `pay_${suffix}_${payment.number}`, installmentNumber: payment.number, value: payment.value,
+          dueDate: payment.dueDate, status: payment.status, paymentDate: payment.paymentDate,
+          invoiceUrl: invoiceUrl(payment.number), externalReference: chargeId, paymentLink: linkId,
+        })),
       });
-      return Response.json({ id: paymentId, invoiceUrl: paymentUrl });
     });
     vi.stubGlobal("fetch", provider);
+
     session.userId = adminId;
     const form = new FormData();
     form.set("planId", planId);
     form.set("memberId", memberId);
     form.set("dueAt", "2027-03-10");
-    expect(await issueCharge(tripId, { error: "" }, form)).toEqual({ error: "", success: true });
-    expect(revalidatePath).toHaveBeenCalledWith(`/trips/${tripId}/payments`);
-    expect(provider).toHaveBeenCalledTimes(2);
-    const charge = await prisma.charge.findUniqueOrThrow({ where: { asaasPaymentId: paymentId } });
-    expect(charge.paymentUrl).toBe(paymentUrl);
+    expect(await issueCharges(tripId, { error: "" }, form)).toEqual({ error: "", success: true, issued: 1 });
+    expect(revalidatePath).toHaveBeenCalledWith("/trips/[tripSlug]/payments", "page");
+    expect(await prisma.charge.findUniqueOrThrow({ where: { id: chargeId } })).toMatchObject({
+      memberId, paymentPlanId: planId, amountCents: 12550, status: "PENDING", asaasPaymentLinkId: linkId, paymentUrl: linkUrl,
+    });
 
     session.userId = participantId;
-    const renderPage = async () => renderToStaticMarkup(await TripPaymentsPage({ params: Promise.resolve({ tripId }) }));
-    const pendingHtml = await renderPage();
-    expect(pendingHtml).toContain("PENDING");
-    expect(pendingHtml).toContain(`href="${paymentUrl}"`);
-    expect(pendingHtml).toContain("0 de 1 cobranças pagas");
+    const renderPage = async () => renderToStaticMarkup(await TripPaymentsPage({ params: Promise.resolve({ tripSlug: `finance-integration-${suffix}` }) }));
+    const unboughtHtml = await renderPage();
+    expect(unboughtHtml).toContain("Pendente");
+    expect(unboughtHtml).toContain(`href="${linkUrl}"`);
+    expect(unboughtHtml).toContain("1 cobrança pendente");
+    expect(unboughtHtml).toContain('aria-label="Detalhes da cobrança: Parcela integração"');
+    // Her own monthly reminder, on the day she was added to the plan; she has not allowed e-mail reminders yet.
+    // The settings live in the charge's dialog, so they are rendered here on their own.
+    const addedOn = Number(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(8, 10));
+    const { reminderDay } = await prisma.charge.findUniqueOrThrow({ where: { id: chargeId }, select: { reminderDay: true } });
+    expect(reminderDay).toBe(addedOn);
+    const reminderHtml = renderToStaticMarkup(React.createElement(ChargeReminderSettings, { chargeId, day: reminderDay, stopped: false, needsConsent: true }));
+    expect(reminderHtml).toContain(`Lembrete mensal por e-mail todo dia ${addedOn}`);
+    expect(reminderHtml).toContain("Parar lembretes");
+    expect(reminderHtml).toContain('href="/settings/profile"');
 
-    // Asaas sends payment.value as the gross amount in BRL (decimal), not cents.
-    const event = {
-      id: `evt_${suffix}`, event: "PAYMENT_RECEIVED",
-      payment: { id: paymentId, value: 125.5, externalReference: charge.id, paymentDate: "2027-03-09" },
-    };
-    const callback = (token: string) => POST(new Request("http://localhost/api/webhooks/asaas", {
+    const callback = (event: object, token = "integration-test-token") => POST(new Request("http://localhost/api/webhooks/asaas", {
       method: "POST", headers: { "Content-Type": "application/json", "asaas-access-token": token },
       body: JSON.stringify(event),
     }));
-    expect((await callback("invalid-token")).status).toBe(401);
-    expect(await prisma.paymentEvent.count({ where: { chargeId: charge.id } })).toBe(0);
-    const response = await callback("integration-test-token");
+    const eventFor = (id: string, number: number) => ({
+      id, event: "PAYMENT_RECEIVED",
+      payment: { id: `pay_${suffix}_${number}`, externalReference: chargeId, paymentLink: linkId, value: 41.83 },
+    });
+
+    // The participant chose boleto in 3x and paid the first one.
+    remote[0] = { ...remote[0], status: "RECEIVED", paymentDate: "2027-03-09" };
+    const first = eventFor(`evt_${suffix}_1`, 1);
+    expect((await callback(first, "invalid-token")).status).toBe(401);
+    expect(await prisma.paymentEvent.count({ where: { chargeId } })).toBe(0);
+    const response = await callback(first);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ result: "processed" });
-    const replay = await callback("integration-test-token");
-    expect(replay.status).toBe(200);
+    const replay = await callback(first);
     expect(await replay.json()).toEqual({ result: "duplicate" });
-    expect(await prisma.paymentEvent.findMany({ where: { chargeId: charge.id } })).toEqual([
-      expect.objectContaining({ externalEventId: event.id, eventType: event.event, payload: event }),
+    expect(await prisma.charge.findUniqueOrThrow({ where: { id: chargeId } })).toMatchObject({
+      status: "PENDING", paidAt: null, paymentUrl: invoiceUrl(2),
+    });
+    expect(await prisma.chargeInstallment.findMany({ where: { chargeId }, orderBy: { number: "asc" } })).toEqual([
+      expect.objectContaining({ number: 1, amountCents: 4183, status: "PAID" }),
+      expect.objectContaining({ number: 2, amountCents: 4183, status: "PENDING", invoiceUrl: invoiceUrl(2) }),
+      expect.objectContaining({ number: 3, amountCents: 4184, status: "PENDING" }),
     ]);
-    expect(await prisma.charge.findUniqueOrThrow({ where: { id: charge.id } })).toMatchObject({
-      status: "PAID", paidAt: new Date("2027-03-09"),
+    const partialHtml = await renderPage();
+    // One row per installment; "Pagar" opens the next one's invoice.
+    expect(partialHtml).toContain("Parcela integração · 1ª parcela");
+    expect(partialHtml).toContain("Parcela integração · 3ª parcela");
+    expect(partialHtml).toContain(`href="${invoiceUrl(2)}"`);
+
+    remote[1] = { ...remote[1], status: "RECEIVED", paymentDate: "2027-04-08" };
+    remote[2] = { ...remote[2], status: "RECEIVED", paymentDate: "2027-05-07" };
+    const last = eventFor(`evt_${suffix}_3`, 3);
+    expect(await (await callback(last)).json()).toEqual({ result: "processed" });
+
+    // The link was closed once, on the first purchase.
+    const deactivations = provider.mock.calls.filter(([url]) => String(url).endsWith(`/paymentLinks/${linkId}`));
+    expect(deactivations).toHaveLength(1);
+    expect(await prisma.paymentEvent.findMany({ where: { chargeId }, orderBy: { externalEventId: "asc" } })).toEqual([
+      expect.objectContaining({ externalEventId: first.id, eventType: "PAYMENT_RECEIVED", payload: {
+        id: first.id, event: first.event, payment: { id: first.payment.id, externalReference: chargeId, paymentLink: linkId },
+      } }),
+      expect.objectContaining({ externalEventId: last.id, eventType: "PAYMENT_RECEIVED" }),
+    ]);
+    expect(await prisma.charge.findUniqueOrThrow({ where: { id: chargeId } })).toMatchObject({
+      status: "PAID", paidAt: new Date("2027-05-07T12:00:00Z"),
     });
     const paidHtml = await renderPage();
-    expect(paidHtml).toContain("PAID");
-    expect(paidHtml).not.toContain("PENDING");
-    expect(paidHtml).toContain("1 de 1 cobranças pagas");
-    expect(paidHtml).toContain(`href="${paymentUrl}"`);
+    expect(paidHtml).toContain("Paga");
+    expect(paidHtml).not.toContain("Pendente");
+    expect(paidHtml).toContain("Nada em aberto");
+    expect(paidHtml).not.toContain(`href="${invoiceUrl(2)}"`);
+    // Paid in full: no more reminders.
+    expect(paidHtml).not.toContain("Lembrete mensal");
   });
 });

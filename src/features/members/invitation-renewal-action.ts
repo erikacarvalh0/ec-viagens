@@ -16,7 +16,7 @@ export async function renewExpiredInvitation(tripId: string, invitationId: strin
   try {
     const token = await renewInvitation(tripId, invitationId);
     const invitationUrl = new URL(`/invite/${token}`, baseUrl).toString();
-    revalidatePath(`/trips/${tripId}/members`);
+    revalidatePath("/trips/[tripSlug]/members", "page");
     return { error: "", invitationUrl };
   } catch (error) {
     logUnexpectedError("members.renewExpiredInvitation", error);

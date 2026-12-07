@@ -19,8 +19,8 @@ vi.mock("@/lib/prisma", () => ({
     charge: { findUnique: mocks.findUnique },
   },
 }));
-vi.mock("./whatsapp", () => ({
-  sendPaymentReminderTemplate: mocks.send,
+vi.mock("./email", () => ({
+  sendPaymentReminderEmail: mocks.send,
 }));
 
 vi.mock("./stale", () => ({ markStaleProcessingForReview: mocks.stale }));
@@ -30,33 +30,35 @@ import { dispatchDuePaymentReminders } from "./dispatch";
 const notification = {
   id: "notification-1",
   referenceId: "charge-1",
-  recipientWhatsapp: "5511999999999",
+  recipient: "ana@example.test",
 };
 const charge = {
   status: "PENDING",
   paymentUrl: "https://sandbox.asaas.com/i/test",
+  plan: { name: "Pacote", trip: { name: "Chapada", slug: "chapada" } },
   member: {
     user: {
       name: "Ana",
-      whatsapp: "5511999999999",
+      email: "ana@example.test",
       paymentReminderConsentAt: new Date("2026-11-15"),
     },
   },
 };
 
 beforeEach(() => {
-  vi.stubEnv("WHATSAPP_REMINDERS_ENABLED", "true");
+  vi.stubEnv("EMAIL_REMINDERS_ENABLED", "true");
+  vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://viagens.example/");
   mocks.findMany.mockResolvedValue([notification]);
   mocks.updateMany.mockResolvedValue({ count: 1 });
   mocks.findUnique.mockResolvedValue(charge);
   mocks.update.mockResolvedValue({});
-  mocks.send.mockResolvedValue("wamid.123");
+  mocks.send.mockResolvedValue("email-1");
 });
 afterEach(() => vi.unstubAllEnvs());
 
 describe("payment reminder dispatcher", () => {
   it("stays disabled unless explicitly enabled", async () => {
-    vi.stubEnv("WHATSAPP_REMINDERS_ENABLED", "false");
+    vi.stubEnv("EMAIL_REMINDERS_ENABLED", "false");
     expect(await dispatchDuePaymentReminders()).toEqual({
       processed: 0,
       disabled: true,
@@ -70,14 +72,31 @@ describe("payment reminder dispatcher", () => {
       where: { id: "notification-1", status: "PENDING" },
       data: { status: "PROCESSING", processingStartedAt: expect.any(Date) },
     });
-    expect(mocks.send).toHaveBeenCalledOnce();
+    expect(mocks.send).toHaveBeenCalledWith({
+      to: "ana@example.test",
+      name: "Ana",
+      tripName: "Chapada",
+      planName: "Pacote",
+      paymentUrl: "https://sandbox.asaas.com/i/test",
+      manageUrl: "https://viagens.example/trips/chapada/payments",
+    }, "payment-reminder/notification-1");
     expect(mocks.update).toHaveBeenCalledWith({
       where: { id: "notification-1" },
       data: expect.objectContaining({
         status: "SENT",
-        providerMessageId: "wamid.123",
+        providerMessageId: "email-1",
       }),
     });
+  });
+
+  it("cancels a reminder addressed to an e-mail the participant no longer uses", async () => {
+    mocks.findUnique.mockResolvedValue({
+      ...charge,
+      member: { user: { ...charge.member.user, email: "ana.nova@example.test" } },
+    });
+    await dispatchDuePaymentReminders();
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "notification-1" }, data: { status: "CANCELLED" } });
   });
 
   it("does not send when consent was withdrawn", async () => {
@@ -99,6 +118,13 @@ describe("payment reminder dispatcher", () => {
     mocks.findUnique.mockResolvedValue({ ...charge, status: "PAID" });
     await dispatchDuePaymentReminders();
     expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it("cancels a reminder whose participant stopped the reminders", async () => {
+    mocks.findUnique.mockResolvedValue({ ...charge, remindersStoppedAt: new Date("2026-11-20") });
+    await dispatchDuePaymentReminders();
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "notification-1" }, data: { status: "CANCELLED" } });
   });
 
   it("never sends a reminder claimed by another worker", async () => {

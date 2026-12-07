@@ -13,3 +13,17 @@ describe("gallery availability", () => {
     expect(photosEnabled()).toBe(true);
   });
 });
+
+describe("Drive gallery availability", () => {
+  it("needs both service account variables", async () => {
+    const { driveGalleryEnabled, galleryEnabled } = await import("./availability");
+    vi.stubEnv("PHOTOS_ENABLED", "false");
+    vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_EMAIL", "galeria@projeto.iam.gserviceaccount.com");
+    vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", "");
+    expect(driveGalleryEnabled()).toBe(false);
+    expect(galleryEnabled()).toBe(false);
+    vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", "key");
+    expect(driveGalleryEnabled()).toBe(true);
+    expect(galleryEnabled()).toBe(true);
+  });
+});

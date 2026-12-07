@@ -1,26 +1,35 @@
-// Layout shared by trip sub-pages and settings pages (`main.members-page`).
+// Trip sub-pages and settings pages (`main.members-page`), inside the shell.
 
-.members-page {
+.members-page > p {
+  color: var(--ec-muted);
+  font-size: 13px;
+}
+
+.members-page .ec-card h2 {
+  font: 600 21px var(--ec-font);
+}
+
+// Pages outside the signed-in layout (privacy, unknown addresses).
+.standalone-page {
   max-width: 900px;
   margin: 0 auto;
   padding: 42px 24px;
 }
 
-.members-page > a {
-  color: var(--ec-primary);
-  text-decoration: none;
+.standalone-page > h1 {
+  font: 600 28px/40px var(--ec-font);
 }
 
-.members-page > h1 {
-  font: 700 34px "Outfit", sans-serif;
+// "Não encontramos esta página": the person's trips as cards, or a way to start one.
+.not-found__title {
+  margin: 0 0 16px;
+  color: var(--ec-text);
+  font: 600 17px/24px var(--ec-font);
 }
 
-.members-page > p:not(.eyebrow) {
-  color: var(--app-muted);
-  font-size: 13px;
-}
-
-.member-invitation h2,
-.members-page .ec-card h2 {
-  font: 700 21px "Outfit", sans-serif;
+.not-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
 }

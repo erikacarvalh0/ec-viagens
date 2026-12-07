@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { searchTrips } from "./search";
 import type { Trip } from "./trip";
 const trip = (name: string, locationName: string): Trip => ({
-  id: name, name, locationName, startsAt: "", endsAt: "", mapUrl: "", createdAt: "",
+  id: name, slug: name, name, locationName, address: "", startsAt: "", endsAt: "", mapUrl: "", state: "", city: "", whatsappGroupUrl: "", createdAt: "",
 });
 describe("trip search", () => {
   const trips = [trip("Praia de Verão", "Ubatuba"), trip("Montanhas", "Campos do Jordão")];

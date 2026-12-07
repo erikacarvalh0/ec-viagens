@@ -24,10 +24,11 @@ commit the updated lockfile in the same pull request.
 
 ## Design system
 
-`src/design-system` is a vendored snapshot of the design system's React
-primitives (see `src/design-system/UPSTREAM.md`). App code imports its
-components from `@/design-system`; the usage rules, including when a raw
-`<button>` is fine, are in that file.
+`src/design-system` holds the tokens and components of the EC Viagens design
+system, which follows the Figma file "ec-viagens" (see
+`src/design-system/README.md`). App code imports its components from
+`@/design-system`; the usage rules, including when a raw `<button>` is fine,
+are in that file.
 
 ## Available functionality
 
@@ -40,8 +41,8 @@ components from `@/design-system`; the usage rules, including when a raw
 - Travel information, ride offers, Uber/van interest and ride coordination.
 - Payment plans, individual Asaas charges, webhook reconciliation and recovery.
 - Financial reports, member balances and CSV export.
-- Opt-in WhatsApp payment reminders, scheduling, delivery tracking and review.
-- Private S3 photo gallery, thumbnails, captions, downloads and filters.
+- Opt-in e-mail payment reminders (Resend), monthly and on demand, with send tracking and review.
+- Private S3 photo gallery, thumbnails, captions, downloads and filters, or a Google Drive folder shown to trip members only.
 
 ## Authorization
 

@@ -1,5 +1,199 @@
-// Payment forms, plus the `.payment-plans` card grid reused by the overview,
-// report, notification and photo pages.
+// Payment pages and forms.
+
+// Payments (layout 20/21), the report (22) and reminders (23).
+.payments-page {
+  display: grid;
+  gap: 24px;
+}
+
+.payments-page .page-heading {
+  margin-bottom: 0;
+}
+
+.payments-form__intro {
+  margin: 0;
+  color: var(--ec-muted);
+  font: 400 13px/20px var(--ec-font);
+}
+
+.payments-form .ec-button[type="submit"] {
+  width: 100%;
+}
+
+.payments-page__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.payments-page__links .ec-button {
+  min-width: 220px;
+}
+
+.payments-page__section {
+  display: grid;
+  gap: 16px;
+}
+
+.payments-page__empty,
+.payments-page__footnote {
+  margin: 0;
+  color: var(--ec-muted);
+  font: 400 13px/20px var(--ec-font);
+}
+
+.charge-row__status {
+  display: inline-grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.charge-row__status small {
+  color: var(--ec-muted);
+  font-size: 12px;
+}
+
+.charge-row__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.charge-dialog__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 13px/20px var(--ec-font);
+  cursor: pointer;
+}
+
+// The heading's "Emitir cobranças" and "Novo plano".
+.payments-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.payments-actions .ec-button svg {
+  margin-right: 6px;
+}
+
+// Search, state and plan above the trip's charges.
+.charges-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.charges-filters label,
+.charge-reminders label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.charge-dialog {
+  display: grid;
+  gap: 20px;
+}
+
+.charge-dialog__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-md);
+  background: var(--ec-background);
+}
+
+.charge-dialog__summary dt {
+  color: var(--ec-muted);
+  font-size: 12px;
+}
+
+.charge-dialog__summary dd {
+  margin: 4px 0 0;
+  color: var(--ec-text);
+  font: 600 14px/20px var(--ec-font);
+}
+
+.charge-dialog__pay {
+  justify-self: start;
+}
+
+.charge-dialog__section {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ec-border);
+}
+
+.charge-dialog__section h3 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 15px/22px var(--ec-font);
+}
+
+.charge-dialog__invoices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.charge-dialog__invoices li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.charge-dialog__invoice-label {
+  color: var(--ec-text);
+  font-weight: 600;
+}
+
+.charge-dialog__muted,
+.charge-dialog__note {
+  margin: 0;
+  color: var(--ec-muted);
+  font-size: 13px;
+}
+
+.charge-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.reminder-review {
+  display: inline-grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.reminder-review small {
+  color: var(--ec-muted);
+}
+
+@media (max-width: 767px) {
+  .payments-page__links .ec-button {
+    flex: 1 1 100%;
+  }
+
+  .charges-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .charge-dialog__invoices li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
 
 .payment-plan-form {
   display: grid;
@@ -7,26 +201,60 @@
   margin-top: 18px;
 }
 
-.payment-plan-form label {
+.payment-plan-form label:not(.ec-checkbox) {
   display: grid;
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
 }
 
-.payment-plans {
+.charge-members {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-  margin-top: 24px;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.payment-plans h2 {
-  margin-top: 0;
-  font: 700 20px "Outfit", sans-serif;
+.charge-members legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.payment-plans strong {
-  color: var(--ec-primary);
-  font-size: 24px;
+.charge-members__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.charge-members small {
+  margin-left: 8px;
+  color: var(--ec-muted);
+}
+
+.charge-reminders {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.charge-reminders p {
+  margin: 0;
+  color: var(--ec-text);
+}
+
+.charge-reminders .charge-reminders__hint {
+  color: var(--ec-muted);
+}
+
+.charge-reminders__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.charge-reminders__actions .form-field {
+  min-width: 140px;
 }

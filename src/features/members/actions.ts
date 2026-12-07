@@ -8,6 +8,7 @@ import type { ActionState } from "@/lib/action-state";
 import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 
 import { ArchivedTripError } from "./errors";
+import { parseInvitationOptions } from "./invitation-options";
 import { acceptInvitation, createInvitation } from "./invitations";
 import { changeMemberRole } from "./permissions";
 
@@ -16,6 +17,7 @@ export type MemberActionState = ActionState & { invitationUrl?: string };
 export async function generateInvitation(
   tripId: string,
   _previous: MemberActionState,
+  data: FormData = new FormData(),
 ): Promise<MemberActionState> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
 
@@ -23,11 +25,14 @@ export async function generateInvitation(
     return { error: "Configure NEXT_PUBLIC_APP_URL para compartilhar convites." };
   }
 
+  let options;
+  try { options = parseInvitationOptions(data); } catch { return { error: "Informe uma data de expiração e um limite de utilizações válidos." }; }
   try {
-    const token = await createInvitation(tripId);
+    const token = await createInvitation(tripId, options);
     const invitationUrl = new URL(`/invite/${token}`, baseUrl).toString();
-    revalidatePath(`/trips/${tripId}/members`);
+    revalidatePath("/trips/[tripSlug]/members", "page");
 
+    revalidatePath("/trips/[tripSlug]/members/invitations", "page");
     return { error: "", invitationUrl };
   } catch (error) {
     logUnexpectedError("members.generateInvitation", error);
@@ -50,7 +55,7 @@ export async function updateMemberRole(
 ): Promise<MemberActionState> {
   try {
     await changeMemberRole(tripId, memberId, role);
-    revalidatePath(`/trips/${tripId}/members`);
+    revalidatePath("/trips/[tripSlug]/members", "page");
 
     return { error: "" };
   } catch (error) {
@@ -65,21 +70,20 @@ export async function redeemInvitation(
   token: string,
   _previous: MemberActionState,
 ): Promise<MemberActionState> {
-  let tripId: string;
-
   try {
-    tripId = await acceptInvitation(token);
+    await acceptInvitation(token);
   } catch (error) {
     logUnexpectedError("members.redeemInvitation", error);
     if (error instanceof EmailNotVerifiedError) {
       return { error: "Seu e-mail não foi confirmado. Entre novamente com o Google para aceitar o convite." };
     }
     if (error instanceof ArchivedTripError) {
-      return { error: "Esta viagem foi arquivada e não aceita novas participantes." };
+      return { error: "Esta viagem foi arquivada e não aceita novas participantes. Se precisa entrar nela, fale com as administradoras da viagem." };
     }
     return { error: "Este convite expirou, já foi usado ou é inválido." };
   }
 
-  revalidatePath(`/trips/${tripId}/members`);
-  redirect(`/trips/${tripId}/members`);
+  revalidatePath("/trips/[tripSlug]/members", "page");
+  revalidatePath("/dashboard");
+  redirect("/settings/profile");
 }

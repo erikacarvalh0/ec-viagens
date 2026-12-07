@@ -40,4 +40,13 @@ describe("trip overview", () => {
     });
     expect(result.totalCents).toBe(0);
   });
+
+  it("counts paid installments of a charge that is not fully paid", () => {
+    const result = buildTripOverview({
+      memberCount: 1,
+      photoCount: 0,
+      charges: [{ amountCents: 60000, status: "PENDING", paidCents: 20000 }],
+    });
+    expect(result).toMatchObject({ totalCents: 60000, paidCents: 20000, outstandingCents: 40000 });
+  });
 });

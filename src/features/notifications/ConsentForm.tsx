@@ -3,36 +3,44 @@
 import { useState, useTransition } from "react";
 
 import { FormFeedback } from "@/components/FormFeedback";
-import { Button } from "@/design-system";
+import { Button, Checkbox } from "@/design-system";
 
 import { updateReminderConsent } from "./consent";
 
-export function ConsentForm({ initialConsent }: { initialConsent: boolean }) {
+export function ConsentForm({ email, initialConsent }: { email: string; initialConsent: boolean }) {
   const [consent, setConsent] = useState(initialConsent);
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState("");
+  const [saved, setSaved] = useState(initialConsent);
+  const [result, setResult] = useState<{ error: string } | null>(null);
 
   return (
-    <form onSubmit={(event) => {
+    <form className="consent-form" onSubmit={(event) => {
       event.preventDefault();
       startTransition(async () => {
-        const result = await updateReminderConsent(consent);
-        setMessage(result.error || "Preferência atualizada.");
+        const outcome = await updateReminderConsent(consent);
+        setResult({ error: outcome.error ?? "" });
+        if (!outcome.error) setSaved(consent);
       });
     }}>
-      <label>
-        <input
-          type="checkbox"
-          checked={consent}
-          onChange={(event) => setConsent(event.target.checked)}
-        />
-        Autorizo receber lembretes de pagamento desta aplicação pelo WhatsApp.
-      </label>
-      <p>Você pode retirar a autorização a qualquer momento. Não enviamos mensagens nesta etapa.</p>
-      <Button type="submit" disabled={pending}>
-        {pending ? "Salvando..." : "Salvar preferência"}
-      </Button>
-      <FormFeedback success={message} />
+      <div className="ec-panel account-card">
+        <Checkbox className="consent-option" checked={consent} onChange={(event) => setConsent(event.target.checked)}>
+          <span className="consent-option__title">Autorizo lembretes de pagamento por e-mail</span>
+          <span className="consent-option__text">
+            Quero receber lembretes sobre minhas cobranças no e-mail da minha conta Google. Posso revogar esta autorização quando quiser.
+          </span>
+        </Checkbox>
+        <div className="consent-form__details">
+          <p className="account-card__title">E-mail cadastrado: <span>{email}</span></p>
+          <p className="account-card__text">
+            A autorização é registrada somente quando você salva sua escolha.
+            {" "}Desmarque a opção e salve para retirar o consentimento.
+          </p>
+        </div>
+        <FormFeedback trigger={result} error={result?.error} success={result !== null && !result.error && "Preferência atualizada."} />
+        <Button className="account-form__submit" type="submit" disabled={pending || consent === saved}>
+          {pending ? "Salvando..." : "Salvar preferência"}
+        </Button>
+      </div>
     </form>
   );
 }

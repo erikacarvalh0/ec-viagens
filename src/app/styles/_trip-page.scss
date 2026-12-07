@@ -1,0 +1,107 @@
+// A trip's own pages: details (07), admin summary (08), editing (09) and the archived trip (34).
+
+.trip-page {
+  display: grid;
+  gap: 24px;
+}
+
+.trip-page .page-heading {
+  margin-bottom: 0;
+}
+
+// The trip's card takes about half the content width, as in the layouts.
+.trip-page__card {
+  max-width: 674px;
+}
+
+.trip-page__actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.trip-page__actions > .ec-button {
+  width: 100%;
+}
+
+.trip-page__danger {
+  display: flex;
+}
+
+.delete-trip__open.ec-button {
+  color: var(--ec-error);
+}
+
+.ec-panel.meeting-place {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.meeting-place h2 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 20px/28px var(--ec-font);
+}
+
+.meeting-place p {
+  margin: 0;
+  font: 400 14px/20px var(--ec-font);
+}
+
+.meeting-place__address {
+  color: var(--ec-text);
+}
+
+.meeting-place__dates {
+  color: var(--ec-muted);
+}
+
+.meeting-place__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.meeting-place__map {
+  min-width: 180px;
+}
+
+.edit-trip {
+  max-width: 800px;
+}
+
+.edit-trip h2 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 24px/35px var(--ec-font);
+}
+
+.edit-trip__hint {
+  margin: 0;
+  color: var(--ec-muted);
+  font: 400 13px/20px var(--ec-font);
+}
+
+.delete-trip {
+  display: grid;
+  gap: 8px;
+}
+
+.delete-trip label {
+  color: var(--ec-text);
+  font: 500 12px/18px var(--ec-font);
+}
+
+@media (max-width: 1024px) {
+  .trip-page__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .trip-page__actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}

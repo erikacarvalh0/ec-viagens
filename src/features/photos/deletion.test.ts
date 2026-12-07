@@ -37,7 +37,7 @@ describe("trip photo deletion", () => {
     expect(mocks.deleteMany).toHaveBeenCalledWith({
       where: { id: "photo-1", tripId: "trip-1" },
     });
-    expect(mocks.revalidate).toHaveBeenCalledWith("/trips/trip-1/photos");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/trips/[tripSlug]/photos", "page");
   });
 
   it("allows a trip admin to delete photos", async () => {

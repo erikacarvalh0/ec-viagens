@@ -38,7 +38,7 @@ export async function deleteTripPhoto(tripId: string, photoId: string) {
       return { error: "A foto já foi removida." };
     }
 
-    revalidatePath(`/trips/${tripId}/photos`);
+    revalidatePath("/trips/[tripSlug]/photos", "page");
     return { error: "", success: true };
   } catch (error) {
     logUnexpectedError("photos.deleteTripPhoto", error);

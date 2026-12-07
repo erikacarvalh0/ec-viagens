@@ -61,23 +61,39 @@ model User {
   sessionVersion Int @default(0)
   city        String?
   state       String?
+  /// Contact for the trip group (rides, coordination); reminders go by e-mail.
   whatsapp    String?      @unique
+  /// Opt-in for payment reminders by e-mail; null means not granted.
   paymentReminderConsentAt DateTime?
   memberships TripMember[]
   photos      Photo[]
   emailVerifiedAt DateTime?
+  acceptedInvitations Invitation[]
+  invitationAcceptances InvitationAcceptance[]
 }
 
 model Trip {
   id           String        @id @default(cuid())
   name         String
+  /// URL segment derived from the name; changes when the trip is renamed.
+  slug         String        @unique
   startsAt     DateTime?
   endsAt       DateTime?
   locationName String?
   address      String?
   mapUrl       String?
+  /// Optional, as in the profile: the state's UF ("SP") and the city's official name.
+  state        String?
+  city         String?
+  /// Invite link of the group's WhatsApp chat (https://chat.whatsapp.com/...).
+  whatsappGroupUrl String?
   createdAt    DateTime      @default(now())
   archivedAt   DateTime?
+  /// Google Drive folder the gallery shows, shared with the app's service account.
+  driveFolderId String?
+  themeColor    String?
+  themePalette  Json?
+  themeVersion  Int?
   memberships  TripMember[]
   invitations  Invitation[]
   paymentPlans PaymentPlan[]
@@ -128,13 +144,35 @@ model TravelInfo {
 }
 
 model Invitation {
+  shared Boolean @default(false)
+  maxUses Int?
+  useCount Int @default(0)
   id        String           @id @default(cuid())
   tripId    String
   tokenHash String           @unique
+  /// The token encrypted with a key derived from AUTH_SECRET, so admins can
+  /// copy a pending link again. Null for links created before that.
+  tokenCiphertext String?
   expiresAt DateTime
   status    InvitationStatus @default(PENDING)
   createdAt DateTime         @default(now())
+  /// Who accepted the invitation (unknown for those accepted before this was kept).
+  acceptedById String?
+  acceptedBy   User?         @relation(fields: [acceptedById], references: [id], onDelete: SetNull)
   trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  acceptances  InvitationAcceptance[]
+}
+
+/// Who joined a trip through a shared link, and when.
+model InvitationAcceptance {
+  id           String     @id @default(cuid())
+  invitationId String
+  userId       String
+  acceptedAt   DateTime   @default(now())
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([invitationId, userId])
 }
 
 model PaymentPlan {
@@ -143,6 +181,8 @@ model PaymentPlan {
   name        String
   amountCents Int
   dueDay      Int?
+  /// Highest number of installments the participant can choose on the Asaas payment page.
+  maxInstallments Int @default(1)
   trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   charges     Charge[]
 }
@@ -151,17 +191,45 @@ model Charge {
   id             String        @id @default(cuid())
   paymentPlanId  String
   memberId       String
-  asaasPaymentId String?       @unique
+  /// Asaas payment link; every payment created from it carries this charge's ID as externalReference.
+  asaasPaymentLinkId String?   @unique
   amountCents    Int
   dueAt          DateTime
   paidAt         DateTime?
   status         ChargeStatus  @default(PENDING)
+  /// What the participant should open now: the payment link, then the next unpaid installment.
   paymentUrl     String?
+  /// Day of the month (1–31) of the monthly e-mail reminder. Starts as the day the participant
+  /// was added to the plan; past the end of a shorter month it falls on the month's last day.
+  reminderDay    Int
+  /// Set while the participant has stopped the monthly reminders for this charge.
+  remindersStoppedAt DateTime?
+  createdAt      DateTime      @default(now())
   plan           PaymentPlan   @relation(fields: [paymentPlanId], references: [id], onDelete: Cascade)
   member         TripMember    @relation(fields: [memberId], references: [id])
   events         PaymentEvent[]
+  installments   ChargeInstallment[]
 
   @@index([status, dueAt])
+}
+
+/// One Asaas payment of a charge: a single payment, or one installment chosen by the participant.
+model ChargeInstallment {
+  id             String       @id @default(cuid())
+  chargeId       String
+  asaasPaymentId String       @unique
+  number         Int
+  amountCents    Int
+  dueAt          DateTime
+  status         ChargeStatus
+  paidAt         DateTime?
+  invoiceUrl     String?
+  /// Asaas billingType (CREDIT_CARD, BOLETO, PIX...). Card installments are
+  /// all confirmed at the purchase; the card issuer bills them monthly.
+  billingType    String?
+  charge         Charge       @relation(fields: [chargeId], references: [id], onDelete: Cascade)
+
+  @@index([chargeId])
 }
 
 model PaymentEvent {
@@ -186,7 +254,8 @@ model Photo {
 
 model Notification {
   id                  String    @id @default(cuid())
-  recipientWhatsapp   String
+  /// E-mail the reminder is addressed to (a WhatsApp number on reminders from before e-mail).
+  recipient           String
   kind                NotificationKind
   referenceId         String
   scheduledFor        DateTime

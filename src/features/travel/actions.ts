@@ -3,21 +3,13 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripMember } from "@/features/members/permissions";
+import { locationError } from "@/features/profile/locations";
 import type { ActionState } from "@/lib/action-state";
 import { calendarDateToUtcNoon } from "@/lib/dates";
 import { ExpectedError, isPrismaError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-import { adminTravelDetailsSchema, travelDetailsSchema } from "./schema";
-
-const checkboxKeys = [
-  "needsRide",
-  "interestedVan",
-  "shareUber",
-  "offersRide",
-  "rideOutbound",
-  "rideReturn",
-] as const;
+import { adminTravelDetailsSchema, travelDetailsSchema, travelValuesFromFormData } from "./schema";
 
 export async function saveTravelDetails(
   tripId: string,
@@ -33,18 +25,7 @@ export async function saveTravelDetails(
     return { error: "Você não participa desta viagem." };
   }
 
-  const values: Record<string, string | boolean> = Object.fromEntries(
-    [
-      "city", "state", "whatsapp", "outboundAt", "outboundPeriod",
-      "outboundOrigin", "returnAt", "returnPeriod", "returnOrigin",
-      "transportMode",
-    ].map((key) => [key, String(formData.get(key) ?? "")]),
-  );
-
-  for (const key of checkboxKeys) {
-    values[key] = formData.has(key);
-  }
-
+  const values = travelValuesFromFormData(formData);
   const schema = membership.role === "ADMIN"
     ? adminTravelDetailsSchema
     : travelDetailsSchema;
@@ -55,6 +36,8 @@ export async function saveTravelDetails(
   }
 
   const { city, state, whatsapp, ...travel } = result.data;
+  const location = locationError(state, city);
+  if (location) return { error: location };
 
   try {
     await prisma.$transaction(async (transaction) => {
@@ -104,8 +87,8 @@ export async function saveTravelDetails(
     return { error: "Não foi possível salvar. Confira se o WhatsApp já está cadastrado." };
   }
 
-  revalidatePath(`/trips/${tripId}/travel`);
-  revalidatePath(`/trips/${tripId}/members`);
+  revalidatePath("/trips/[tripSlug]/travel", "page");
+  revalidatePath("/trips/[tripSlug]/members", "page");
 
   return { error: "", success: true };
 }

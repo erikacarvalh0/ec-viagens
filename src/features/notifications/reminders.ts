@@ -27,13 +27,16 @@ export async function schedulePaymentReminder(
       return { error: "A cobrança não está pendente de pagamento." };
     }
 
-    if (!charge.member.user.paymentReminderConsentAt) {
-      return { error: "A participante ainda não autorizou lembretes pelo WhatsApp." };
+    if (charge.remindersStoppedAt) {
+      return { error: "A participante parou os lembretes desta cobrança." };
     }
 
-    const whatsapp = charge.member.user.whatsapp;
-    if (!whatsapp || !/^\d{10,15}$/.test(whatsapp) || !charge.paymentUrl) {
-      return { error: "A participante precisa de WhatsApp válido e link de pagamento." };
+    if (!charge.member.user.paymentReminderConsentAt) {
+      return { error: "A participante ainda não autorizou lembretes por e-mail." };
+    }
+
+    if (!charge.paymentUrl) {
+      return { error: "A cobrança ainda não tem link de pagamento." };
     }
 
     // One reminder per charge per calendar day; scheduling is not delivery.
@@ -50,7 +53,7 @@ export async function schedulePaymentReminder(
         },
       },
       create: {
-        recipientWhatsapp: whatsapp,
+        recipient: charge.member.user.email,
         kind: "PAYMENT_REMINDER",
         referenceId: charge.id,
         scheduledFor,
@@ -59,7 +62,7 @@ export async function schedulePaymentReminder(
       update: {},
     });
 
-    revalidatePath(`/trips/${tripId}/payments`);
+    revalidatePath("/trips/[tripSlug]/payments", "page");
     return { error: "", success: true };
   } catch (error) {
     logUnexpectedError("notifications.schedulePaymentReminder", error);

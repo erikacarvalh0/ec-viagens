@@ -43,7 +43,7 @@ E2E tests cannot complete a real OAuth flow. `e2e/session.ts` creates a user
 with a fake Google subject in the isolated `ec_viagens_e2e` database and sets
 the same encrypted session cookie Auth.js issues, using the test-only
 `AUTH_SECRET` from `e2e/auth-secret.ts`. The application has no test login
-route. One test checks that **Entrar com Google** sends the browser to Google
+route. One test checks that **Continuar com Google** sends the browser to Google
 with PKCE and the expected `redirect_uri`, using a placeholder OAuth client.
 
 ## Removed data

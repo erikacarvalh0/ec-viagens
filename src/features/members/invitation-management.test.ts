@@ -21,7 +21,7 @@ describe("invitation revocation", () => {
       where: { id: "invite-a", tripId: "trip-a", status: "PENDING" },
       data: { status: "REVOKED" },
     });
-    expect(mocks.revalidate).toHaveBeenCalledWith("/trips/trip-a/members");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/trips/[tripSlug]/members", "page");
   });
 
   it("prevents non-admin users from revoking invitations", async () => {

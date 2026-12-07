@@ -26,7 +26,7 @@ const charge = {
   id: "charge-1",
   status: "PENDING",
   paymentUrl: "https://sandbox.asaas.com/i/example",
-  member: { user: { whatsapp: "5511999999999", paymentReminderConsentAt: new Date("2026-11-15") } },
+  member: { user: { email: "ana@example.test", paymentReminderConsentAt: new Date("2026-11-15") } },
 };
 
 describe("payment reminder scheduling", () => {
@@ -49,7 +49,7 @@ describe("payment reminder scheduling", () => {
         },
       },
       create: expect.objectContaining({
-        recipientWhatsapp: "5511999999999",
+        recipient: "ana@example.test",
         kind: "PAYMENT_REMINDER",
         referenceId: "charge-1",
         status: "PENDING",
@@ -85,10 +85,19 @@ describe("payment reminder scheduling", () => {
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 
-  it("requires explicit WhatsApp consent", async () => {
+  it("respects a participant who stopped the reminders", async () => {
+    mocks.findFirst.mockResolvedValue({ ...charge, remindersStoppedAt: new Date("2026-11-20") });
+
+    await expect(schedulePaymentReminder("trip-1", "charge-1")).resolves.toEqual({
+      error: "A participante parou os lembretes desta cobrança.",
+    });
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it("requires explicit consent to e-mail reminders", async () => {
     mocks.findFirst.mockResolvedValue({
       ...charge,
-      member: { user: { whatsapp: "5511999999999", paymentReminderConsentAt: null } },
+      member: { user: { email: "ana@example.test", paymentReminderConsentAt: null } },
     });
 
     const result = await schedulePaymentReminder("trip-1", "charge-1");
@@ -97,15 +106,12 @@ describe("payment reminder scheduling", () => {
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 
-  it("requires a phone number and payment link", async () => {
-    mocks.findFirst.mockResolvedValue({
-      ...charge,
-      member: { user: { whatsapp: null } },
-    });
+  it("requires a payment link", async () => {
+    mocks.findFirst.mockResolvedValue({ ...charge, paymentUrl: null });
 
     const result = await schedulePaymentReminder("trip-1", "charge-1");
 
-    expect(result.error).not.toBe("");
+    expect(result.error).toBe("A cobrança ainda não tem link de pagamento.");
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 });

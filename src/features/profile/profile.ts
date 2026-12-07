@@ -6,11 +6,14 @@ import { isPrismaError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
+import { locationError } from "./locations";
 import { profileSchema, type ProfileDraft } from "./schema";
 
 export async function updateProfile(draft: ProfileDraft) {
   const result = profileSchema.safeParse(draft);
   if (!result.success) return { success: false, error: result.error.issues[0]?.message ?? "Dados inválidos." };
+  const location = locationError(result.data.state, result.data.city);
+  if (location) return { success: false, error: location };
   try {
     const userId = await requireUserId();
     await prisma.user.update({
@@ -23,7 +26,6 @@ export async function updateProfile(draft: ProfileDraft) {
       },
     });
     revalidatePath("/settings/profile");
-    revalidatePath("/settings/notifications");
     revalidatePath("/dashboard");
     return { success: true, error: "" };
   } catch (error) {

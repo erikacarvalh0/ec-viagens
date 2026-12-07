@@ -1,33 +1,30 @@
-import { createHash, randomBytes } from "node:crypto";
-
 import { requireVerifiedEmail } from "@/features/auth/verified-email";
 import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { requireUserId } from "@/lib/session";
 
 import { ArchivedTripError } from "./errors";
+import { hashToken, newInvitationToken } from "./invitation-link";
 import { requireTripAdmin } from "./permissions";
 
 const INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-export async function createInvitation(tripId: string) {
+export async function createInvitation(tripId: string, options?: { shared: boolean; maxUses: number | null; expiresAt: Date }) {
   const membership = await requireTripAdmin(tripId);
   if (membership.trip?.archivedAt) {
     throw new ArchivedTripError("Archived trips cannot accept new invitations.");
   }
 
-  const token = randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + INVITATION_LIFETIME_MS);
+  const { token, tokenHash, tokenCiphertext } = newInvitationToken();
+  const expiresAt = options?.expiresAt ?? new Date(Date.now() + INVITATION_LIFETIME_MS);
 
   await prisma.invitation.create({
     data: {
       tripId,
-      tokenHash: hashToken(token),
+      tokenHash,
+      tokenCiphertext,
       expiresAt,
+      ...(options ? { shared: options.shared, maxUses: options.maxUses } : {}),
     },
   });
 
@@ -77,13 +74,55 @@ export async function acceptInvitation(token: string) {
       }
     }
 
+    if (invitation.shared) {
+      // Serialize redemption with revocation and other uses of this link.
+      await transaction.$queryRaw`SELECT id FROM "Invitation" WHERE id = ${invitation.id} FOR UPDATE`;
+      const current = await transaction.invitation.findUniqueOrThrow({ where: { id: invitation.id } });
+      if (current.status !== "PENDING" || current.expiresAt <= new Date()) {
+        throw new ExpectedError("This invitation is invalid or expired.");
+      }
+      const existing = await transaction.tripMember.findUnique({
+        where: { tripId_userId: { tripId: invitation.tripId, userId } },
+      });
+      if (existing) return;
+      if (current.maxUses !== null && current.useCount >= current.maxUses) {
+        throw new ExpectedError("This invitation has reached its limit.");
+      }
+      const joined = await transaction.tripMember.createMany({
+        data: [{ tripId: invitation.tripId, userId, role: "MEMBER" }],
+        skipDuplicates: true,
+      });
+      if (joined.count === 0) return;
+      await transaction.invitationAcceptance.create({ data: { invitationId: invitation.id, userId } });
+      const useCount = current.useCount + 1;
+      await transaction.invitation.update({
+        where: { id: invitation.id },
+        data: { useCount, status: current.maxUses !== null && useCount >= current.maxUses ? "ACCEPTED" : "PENDING" },
+      });
+      return;
+    }
+
+    // Someone already in the trip does not use up an individual invitation:
+    // it is revoked, so admins see it was not needed and can send a new one.
+    const member = await transaction.tripMember.findUnique({
+      where: { tripId_userId: { tripId: invitation.tripId, userId } },
+      select: { id: true },
+    });
+    if (member) {
+      await transaction.invitation.updateMany({
+        where: { id: invitation.id, status: "PENDING" },
+        data: { status: "REVOKED" },
+      });
+      return;
+    }
+
     const claimed = await transaction.invitation.updateMany({
       where: {
         id: invitation.id,
         status: "PENDING",
         expiresAt: { gt: new Date() },
       },
-      data: { status: "ACCEPTED" },
+      data: { status: "ACCEPTED", acceptedById: userId },
     });
 
     if (claimed.count !== 1) {

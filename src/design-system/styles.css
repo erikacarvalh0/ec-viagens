@@ -1,34 +1,88 @@
+/*
+ * EC Viagens design system: tokens and component styles from the Figma file
+ * "ec-viagens" (page "Design system", collections "EC · Primitivos" and
+ * "EC · Semânticos"). Change values there first, then here.
+ */
 :root {
-  --ec-primary: #7656d6;
-  --ec-primary-hover: #6244ba;
+  /* Color */
+  --ec-primary: #7254cf;
+  --ec-on-primary: #fff;
+  --ec-surface-tint: #fff;
+  --ec-accent: #7254cf;
+  --ec-primary-shadow: rgb(60 43 91 / 25%);
+  --ec-primary-hover: #6143b9;
+  --ec-primary-dark: #3c2b5b;
+  --ec-background: #f7f8fa;
   --ec-surface: #fff;
-  --ec-border: #eae7f2;
-  --ec-focus: 0 0 0 3px #7656d644;
+  --ec-subtle: #f2eefc;
+  --ec-text: #30283e;
+  --ec-muted: #71697d;
+  --ec-disabled: #aaa3b5;
+  --ec-border: #e9e6ef;
+  --ec-control: #9b8bae;
+  --ec-focus-color: #54389f;
+  --ec-success: #276c4d;
+  --ec-success-bg: #e7f4ed;
+  --ec-warning: #8b5e17;
+  --ec-warning-bg: #fff3df;
+  --ec-error: #b33f4b;
+  --ec-error-bg: #fcedef;
+  --ec-inverse-muted: #d3c6e7;
+  --ec-inverse-chip: #584270;
+  --ec-inverse-border: #66517c;
+
+  /* Shape */
+  /* Menus, suggestion lists and tooltips that float over the page. */
+  --ec-shadow-popover: 0 12px 32px rgb(48 40 62 / 12%);
+  --ec-radius-xs: 4px;
+  --ec-radius-sm: 6px;
+  --ec-radius-md: 8px;
+  --ec-radius-lg: 12px;
+  --ec-radius-xl: 14px;
+
+  /* Type: Inter is loaded by the root layout into --ec-font-inter. */
+  --ec-font: var(--ec-font-inter, "Inter"), system-ui, sans-serif;
 }
 
+/* Focus: a 2px ring outside the control, in the focus color. */
+.ec-button:focus-visible,
+.ec-checkbox__input:focus-visible {
+  outline: 2px solid var(--ec-focus-color);
+  outline-offset: 2px;
+}
+
+/* Button: 44px high, 13/20 semibold label. */
 .ec-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 1px solid transparent;
-  border-radius: 8px;
-  font: inherit;
-  font-weight: 600;
+  border-radius: var(--ec-radius-md);
+  font: 600 13px/20px var(--ec-font);
+  text-align: center;
   cursor: pointer;
 }
 
-.ec-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.ec-button--sm {
+  min-height: 36px;
+  padding: 0 12px;
 }
 
-.ec-button:focus-visible,
-.ec-input:focus-visible,
-.ec-select:focus-visible {
-  outline: none;
-  box-shadow: var(--ec-focus);
+.ec-button--md {
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+.ec-button--lg {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 14px;
 }
 
 .ec-button--primary {
   background: var(--ec-primary);
-  color: #fff;
+  color: var(--ec-on-primary);
 }
 
 .ec-button--primary:not(:disabled):hover {
@@ -36,8 +90,12 @@
 }
 
 .ec-button--secondary {
-  background: #f3efff;
+  background: var(--ec-subtle);
   color: var(--ec-primary);
+}
+
+.ec-button--secondary:not(:disabled):hover {
+  border-color: var(--ec-primary);
 }
 
 .ec-button--ghost {
@@ -45,26 +103,59 @@
   color: var(--ec-primary);
 }
 
-.ec-button--sm {
-  padding: 7px 11px;
+.ec-button--ghost:not(:disabled):hover {
+  background: var(--ec-subtle);
 }
 
-.ec-button--md {
-  padding: 10px 16px;
+.ec-button--danger {
+  background: var(--ec-error);
+  color: #fff;
 }
 
-.ec-button--lg {
-  padding: 13px 20px;
+.ec-button--danger:not(:disabled):hover {
+  background: #9a3540;
 }
 
+.ec-button:disabled {
+  border-color: transparent;
+  background: var(--ec-border);
+  color: var(--ec-muted);
+  cursor: not-allowed;
+}
+
+.ec-button--ghost:disabled {
+  background: transparent;
+}
+
+/* Loading keeps the button's colors: it is busy, not unavailable. */
+.ec-button[aria-busy="true"]:disabled {
+  cursor: progress;
+}
+
+.ec-button--primary[aria-busy="true"]:disabled {
+  background: var(--ec-primary);
+  color: var(--ec-on-primary);
+}
+
+.ec-button--secondary[aria-busy="true"]:disabled {
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+}
+
+.ec-button--danger[aria-busy="true"]:disabled {
+  background: var(--ec-error);
+  color: #fff;
+}
+
+/* Card */
 .ec-card {
   border: 1px solid var(--ec-border);
-  border-radius: 12px;
+  border-radius: var(--ec-radius-lg);
   background: var(--ec-surface);
 }
 
 .ec-card--sm {
-  padding: 12px;
+  padding: 16px;
 }
 
 .ec-card--md {
@@ -72,20 +163,913 @@
 }
 
 .ec-card--lg {
-  padding: 28px;
+  padding: 24px;
+  border-radius: var(--ec-radius-xl);
 }
 
+/* Input and Select: 44px controls with a 2px focus border. */
 .ec-input,
 .ec-select {
   width: 100%;
-  min-height: 42px;
-  border: 1px solid var(--ec-border);
-  border-radius: 8px;
+  min-height: 44px;
+  border: 1px solid var(--ec-control);
+  border-radius: var(--ec-radius-md);
   padding: 10px 12px;
-  font: inherit;
+  background: var(--ec-surface);
+  color: var(--ec-text);
+  font: 400 14px/20px var(--ec-font);
+}
+
+.ec-input::placeholder {
+  color: var(--ec-muted);
+  opacity: 1;
+}
+
+.ec-input:focus-visible,
+.ec-select:focus-visible {
+  outline: none;
+  border-color: var(--ec-focus-color);
+  box-shadow: inset 0 0 0 1px var(--ec-focus-color);
+}
+
+.ec-input--invalid,
+.ec-input[aria-invalid="true"],
+.ec-select[aria-invalid="true"] {
+  border-color: var(--ec-error);
+}
+
+.ec-input--invalid:focus-visible,
+.ec-input[aria-invalid="true"]:focus-visible,
+.ec-select[aria-invalid="true"]:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--ec-error);
+}
+
+.ec-input:disabled,
+.ec-select:disabled {
+  background: var(--ec-background);
+  color: var(--ec-disabled);
+  cursor: not-allowed;
+}
+
+.ec-select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2371697d' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 4 6 6-6 6'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+/* Checkbox: a 20px box beside its label, in a 44px tap row. */
+.ec-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ec-text);
+  font: 400 13px/20px var(--ec-font);
+  cursor: pointer;
+}
+
+.ec-checkbox__input {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--ec-control);
+  border-radius: var(--ec-radius-xs);
+  background: var(--ec-surface);
+  appearance: none;
+  cursor: pointer;
+}
+
+.ec-checkbox__input:checked {
+  border-color: var(--ec-primary);
+  background: var(--ec-primary)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 7.5 2.8 2.8L11 4.5'/%3E%3C/svg%3E")
+    center no-repeat;
+}
+
+.ec-checkbox:has(.ec-checkbox__input:disabled) {
+  color: var(--ec-disabled);
+  cursor: not-allowed;
+}
+
+.ec-checkbox__input:disabled {
+  border-color: var(--ec-border);
+  cursor: not-allowed;
+}
+
+/* Badge: a state, never an action. Color always comes with its text. */
+.ec-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: var(--ec-radius-sm);
+  font: 600 10px/16px var(--ec-font);
+  white-space: nowrap;
+}
+
+.ec-badge--brand {
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+}
+
+.ec-badge--neutral {
+  background: var(--ec-border);
+  color: var(--ec-muted);
+}
+
+.ec-badge--success {
+  background: var(--ec-success-bg);
+  color: var(--ec-success);
+}
+
+.ec-badge--warning {
+  background: var(--ec-warning-bg);
+  color: var(--ec-warning);
+}
+
+.ec-badge--error {
+  background: var(--ec-error-bg);
+  color: var(--ec-error);
+}
+
+/* Notice: persistent context or feedback, with an optional title. */
+.ec-notice {
+  display: grid;
+  gap: 4px;
+  padding: 16px 20px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
+  color: var(--ec-muted);
+  font: 400 12px/18px var(--ec-font);
+}
+
+.ec-notice > * {
+  margin: 0;
+}
+
+.ec-notice__title {
+  font: 600 13px/20px var(--ec-font);
+}
+
+.ec-notice__body > * {
+  margin: 0;
+}
+
+.ec-notice__body > * + * {
+  margin-top: 4px;
+}
+
+.ec-notice--info {
+  background: var(--ec-subtle);
+}
+
+.ec-notice--info .ec-notice__title {
+  color: var(--ec-primary);
+}
+
+.ec-notice--warning {
+  background: var(--ec-warning-bg);
+}
+
+.ec-notice--warning .ec-notice__title {
+  color: var(--ec-warning);
+}
+
+.ec-notice--success {
+  background: var(--ec-success-bg);
+}
+
+.ec-notice--success .ec-notice__title {
+  color: var(--ec-success);
+}
+
+.ec-notice--error {
+  background: var(--ec-error-bg);
+}
+
+.ec-notice--error .ec-notice__title {
+  color: var(--ec-error);
+}
+
+/* TripCard: radius 14, padding 22/24/20/24, gap 13. */
+.ec-trip-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  height: 100%;
+  padding: 22px 24px 20px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-surface-tint);
+  color: var(--ec-text);
+}
+
+.ec-trip-card > * {
+  margin: 0;
+}
+
+.ec-trip-card--archived {
+  background: var(--ec-background);
+}
+
+.ec-trip-card--primary {
+  border-color: var(--ec-primary-dark);
+  background: var(--ec-primary-dark);
+  color: #fff;
+}
+
+.ec-trip-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ec-trip-card__role {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 12px;
+  border-radius: var(--ec-radius-sm);
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+  font: 600 10px/16px var(--ec-font);
+  white-space: nowrap;
+}
+
+.ec-trip-card--primary .ec-trip-card__role {
+  background: var(--ec-inverse-chip);
+  color: #fff;
+}
+
+.ec-trip-card__eyebrow {
+  color: var(--ec-muted);
+  font: 500 10px/16px var(--ec-font);
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.ec-trip-card__name {
+  font: 600 25px/36px var(--ec-font);
+  overflow-wrap: anywhere;
+}
+
+.ec-trip-card__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--ec-muted);
+  font: 400 12px/18px var(--ec-font);
+}
+
+.ec-trip-card__facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ec-trip-card__facts svg {
+  flex: none;
+  color: var(--ec-primary);
+}
+
+.ec-trip-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid var(--ec-border);
+  color: var(--ec-muted);
+  font: 400 11px/16px var(--ec-font);
+}
+
+.ec-trip-card__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  color: var(--ec-text);
+  font: 600 12px/18px var(--ec-font);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* The link covers the whole card, so a click anywhere on it opens the trip. */
+.ec-trip-card__action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* The group link sits above the card-wide link, so it opens the group. */
+.ec-trip-card__group {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  margin-left: auto;
+  color: var(--ec-primary);
+  font: 600 12px/18px var(--ec-font);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ec-trip-card__group:hover {
+  text-decoration: underline;
+}
+
+.ec-trip-card--primary .ec-trip-card__group {
+  color: #fff;
+}
+
+.ec-trip-card__action:focus-visible {
+  outline: none;
+}
+
+.ec-trip-card:has(.ec-trip-card__action:focus-visible) {
+  outline: 2px solid var(--ec-focus-color);
+  outline-offset: 2px;
+}
+
+.ec-trip-card:hover {
+  border-color: var(--ec-control);
+}
+
+.ec-trip-card--primary:hover {
+  border-color: var(--ec-primary-dark);
+  box-shadow: 0 6px 18px var(--ec-primary-shadow);
+}
+
+.ec-trip-card--primary .ec-trip-card__eyebrow,
+.ec-trip-card--primary .ec-trip-card__facts,
+.ec-trip-card--primary .ec-trip-card__footer {
+  color: var(--ec-inverse-muted);
+}
+
+.ec-trip-card--primary .ec-trip-card__facts svg {
+  color: var(--ec-inverse-muted);
+}
+
+.ec-trip-card--primary .ec-trip-card__footer {
+  border-color: var(--ec-inverse-border);
+}
+
+.ec-trip-card--primary .ec-trip-card__action {
+  color: #fff;
+}
+
+/* EmptyState: a centered card with an icon, a title, a line and an action. */
+.ec-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 64px 24px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-surface);
+  text-align: center;
+}
+
+.ec-empty-state__icon {
+  color: var(--ec-primary);
+}
+
+.ec-empty-state__title {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 22px/32px var(--ec-font);
+}
+
+.ec-empty-state__description {
+  max-width: 460px;
+  margin: 0;
+  color: var(--ec-muted);
+  font: 400 14px/20px var(--ec-font);
+}
+
+/* Dialog: a 14px-radius panel over a darkened page. */
+.ec-dialog {
+  /* Opened from a table cell or a centered block, it keeps its own alignment. */
+  text-align: start;
+  width: min(100% - 32px, 640px);
+  max-height: calc(100% - 32px);
+  padding: 0;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-surface);
+  color: var(--ec-text);
+}
+
+.ec-dialog::backdrop {
+  background: rgb(48 40 62 / 30%);
+}
+
+.ec-dialog__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.ec-dialog__title {
+  margin: 0;
+  font: 600 24px/35px var(--ec-font);
+}
+
+.ec-dialog__description {
+  margin: 0;
+  color: var(--ec-muted);
+  font: 400 13px/20px var(--ec-font);
+}
+
+/* The page behind an open dialog doesn't scroll. */
+html:has(.ec-dialog[open]) {
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .ec-dialog__panel {
+    padding: 20px 16px;
+  }
+}
+
+/* A link that looks like a Button. */
+.ec-link-button {
+  text-decoration: none;
+}
+
+.ec-link-button:focus-visible,
+.ec-link:focus-visible {
+  outline: 2px solid var(--ec-focus-color);
+  outline-offset: 2px;
+}
+
+/* Inline link to another page: primary, 12/18 semibold. */
+.ec-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ec-primary);
+  font: 600 12px/18px var(--ec-font);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ec-link:hover {
+  text-decoration: underline;
+}
+
+/* Metric: 104 high, radius 12, icon in a tinted square. */
+.ec-metric {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 104px;
+  padding: 16px 20px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
   background: var(--ec-surface);
 }
 
-.ec-input--invalid {
-  border-color: #c42b56;
+.ec-metric__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ec-radius-md);
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+}
+
+.ec-metric__body {
+  min-width: 0;
+}
+
+.ec-metric__body p {
+  margin: 0;
+}
+
+.ec-metric__label {
+  color: var(--ec-muted);
+  font: 400 12px/18px var(--ec-font);
+}
+
+.ec-metric__value {
+  color: var(--ec-text);
+  font: 600 24px/35px var(--ec-font);
+}
+
+.ec-metric__detail {
+  color: var(--ec-muted);
+  font: 400 11px/16px var(--ec-font);
+}
+
+/* SectionHeading: 17/24 semibold, with an optional link. */
+.ec-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ec-section-heading h2 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 17px/24px var(--ec-font);
+}
+
+/* Panel: a white card with a title row, for the overview's composed cards. */
+.ec-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-surface);
+}
+
+.ec-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ec-panel__head h2 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 17px/24px var(--ec-font);
+}
+
+/* Attention: items with an icon, a title, a line and a link. */
+.ec-attention__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ec-attention__list li {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.ec-attention__list li + li {
+  border-top: 1px solid var(--ec-border);
+}
+
+.ec-attention__list li:first-child {
+  padding-top: 0;
+}
+
+.ec-attention__list p {
+  margin: 0;
+}
+
+.ec-attention__title {
+  color: var(--ec-text);
+  font: 600 13px/20px var(--ec-font);
+}
+
+.ec-attention__text,
+.ec-attention__empty {
+  margin: 0 0 4px;
+  color: var(--ec-muted);
+  font: 400 11px/16px var(--ec-font);
+}
+
+.ec-attention__empty {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* EC/Tab: default muted, current on the subtle fill, 44px tall. */
+.ec-tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.ec-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  color: var(--ec-muted);
+  font: 600 13px/20px var(--ec-font);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ec-tab:hover {
+  color: var(--ec-text);
+  background: var(--ec-surface);
+}
+
+.ec-tab[aria-current="page"] {
+  color: var(--ec-primary);
+  background: var(--ec-subtle);
+}
+
+.ec-tab:focus-visible {
+  outline: 2px solid var(--ec-focus-color);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .ec-tabs {
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* A button in a table cell keeps its label on one line. */
+.ec-table .ec-button {
+  white-space: nowrap;
+}
+
+/* Visible to screen readers only. */
+.ec-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* EC/TableHeader + EC/TableRow: rows 62px tall, a 12px-radius frame. */
+.ec-table-frame {
+  overflow: hidden;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-surface);
+}
+
+.ec-table {
+  width: 100%;
+  border-collapse: collapse;
+  /* Columns share the width evenly, whatever each row holds. */
+  table-layout: fixed;
+}
+
+.ec-table th {
+  height: 33px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--ec-border);
+  background: var(--ec-background);
+  color: var(--ec-muted);
+  font: 600 10px/16px var(--ec-font);
+  text-align: start;
+}
+
+.ec-table--headless thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.ec-table td {
+  overflow-wrap: anywhere;
+  height: 62px;
+  padding: 8px 16px;
+  color: var(--ec-text);
+  font: 400 13px/20px var(--ec-font);
+}
+
+.ec-table tbody tr + tr td {
+  border-top: 1px solid var(--ec-border);
+}
+
+.ec-table .ec-table__cell--end {
+  text-align: end;
+}
+
+.ec-table td.ec-table__cell--strong {
+  font-weight: 600;
+}
+
+.ec-table td.ec-table__cell--muted {
+  color: var(--ec-muted);
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  .ec-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .ec-table,
+  .ec-table tbody,
+  .ec-table tr,
+  .ec-table td {
+    display: block;
+  }
+
+  .ec-table tr {
+    padding: 12px 16px;
+  }
+
+  .ec-table tbody tr + tr {
+    border-top: 1px solid var(--ec-border);
+  }
+
+  .ec-table td,
+  .ec-table tbody tr + tr td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    height: auto;
+    padding: 4px 0;
+    border: 0;
+    text-align: end;
+  }
+
+  .ec-table td::before {
+    content: attr(data-label);
+    color: var(--ec-muted);
+    font: 400 12px/20px var(--ec-font);
+    text-align: start;
+  }
+
+  .ec-table td.ec-table__cell--strong {
+    display: block;
+    text-align: start;
+  }
+
+  .ec-table td.ec-table__cell--strong::before {
+    content: none;
+  }
+
+  /* A cell with nothing in it (such as no action) leaves no empty label. */
+  .ec-table td:empty {
+    display: none;
+  }
+}
+
+/* A dialog's buttons: Cancelar first, the main action next. */
+.ec-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.ec-dialog__actions > .ec-button {
+  min-width: 160px;
+}
+
+@media (max-width: 767px) {
+  .ec-dialog__actions {
+    flex-direction: column;
+  }
+}
+
+/* Loader: a map pin hopping over its shadow, fading in after a short delay. */
+.ec-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 320px;
+  padding: 48px 16px;
+  animation: ec-loader-in 200ms ease-out 200ms both;
+}
+
+.ec-loader__art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 72px;
+  height: 64px;
+}
+
+.ec-loader__pin {
+  color: var(--ec-primary);
+  animation: ec-loader-hop 900ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.ec-loader__shadow {
+  width: 22px;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--ec-primary);
+  opacity: 0.18;
+  animation: ec-loader-shadow 900ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.ec-loader__dots {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ec-loader__dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ec-primary);
+  opacity: 0.25;
+  animation: ec-loader-dot 900ms ease-in-out infinite;
+}
+
+.ec-loader__dots span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.ec-loader__dots span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.ec-loader__label {
+  margin: 0;
+  color: var(--ec-muted);
+  font: 500 13px/20px var(--ec-font);
+}
+
+@keyframes ec-loader-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ec-loader-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes ec-loader-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.18; }
+  50% { transform: scaleX(0.6); opacity: 0.08; }
+}
+
+@keyframes ec-loader-dot {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ec-loader,
+  .ec-loader__pin,
+  .ec-loader__shadow,
+  .ec-loader__dots span {
+    animation: none;
+  }
+
+  .ec-loader__dots span {
+    opacity: 0.6;
+  }
+}
+
+/* Toast: a Notice floating at the bottom center, above the page and dialogs. */
+.ec-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1000;
+  width: max-content;
+  max-width: min(480px, calc(100vw - 32px));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+  transform: translateX(-50%);
+  animation: ec-toast-in 180ms ease-out both;
+}
+
+@keyframes ec-toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ec-toast {
+    animation: none;
+  }
 }

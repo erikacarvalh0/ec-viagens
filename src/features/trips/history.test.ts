@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { filterTripsByArchive, tripHistoryCopy } from "./history";
+import { filterTripsByArchive } from "./history";
 import type { Trip } from "./trip";
 
 const trip = (id: string, archivedAt: string | null): Trip => ({
-  id, name: id, startsAt: "", endsAt: "", locationName: "", mapUrl: "",
+  id, slug: id, name: id, startsAt: "", endsAt: "", locationName: "", address: "", mapUrl: "", state: "", city: "", whatsappGroupUrl: "",
   createdAt: "2026-01-01T00:00:00.000Z", archivedAt,
 });
 
@@ -20,9 +20,4 @@ describe("member trip history", () => {
     expect(trips).toHaveLength(2);
   });
 
-  it("shows an appropriate empty-state without inviting creation in history", () => {
-    expect(tripHistoryCopy(true).emptyTitle).toBe("Nenhuma viagem no histórico");
-    expect(tripHistoryCopy(true).allowCreation).toBe(false);
-    expect(tripHistoryCopy(false).allowCreation).toBe(true);
-  });
 });

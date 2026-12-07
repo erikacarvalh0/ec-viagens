@@ -74,7 +74,7 @@ describe("member actions", () => {
     mocks.acceptInvitation.mockRejectedValue(new ArchivedTripError("Archived trips cannot accept new invitations."));
 
     await expect(redeemInvitation("token-a", { error: "" })).resolves.toEqual({
-      error: "Esta viagem foi arquivada e não aceita novas participantes.",
+      error: "Esta viagem foi arquivada e não aceita novas participantes. Se precisa entrar nela, fale com as administradoras da viagem.",
     });
   });
 
@@ -102,9 +102,12 @@ describe("member actions", () => {
     expect(result.error).toContain("Seu e-mail não foi confirmado");
   });
 
-  it("opens the trip after redeeming an invitation", async () => {
+  it("opens the profile after redeeming an invitation", async () => {
     mocks.acceptInvitation.mockResolvedValue("trip-a");
 
-    await expect(redeemInvitation("token-a", { error: "" })).rejects.toThrow("redirect:/trips/trip-a/members");
+    await expect(redeemInvitation("token-a", { error: "" })).rejects.toThrow("redirect:/settings/profile");
+    expect(mocks.acceptInvitation).toHaveBeenCalledWith("token-a");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/trips/[tripSlug]/members", "page");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/dashboard");
   });
 });

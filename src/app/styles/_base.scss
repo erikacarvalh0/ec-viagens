@@ -1,28 +1,20 @@
 // Design tokens, element defaults and typography shared by every screen.
 
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap");
-
-:root {
-  --app-bg: #fbfaff;
-  --app-ink: #292635;
-  --app-muted: #827e91;
-  --app-line: #eae7f2;
-  --app-danger: #b12b54;
-}
-
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--app-bg);
-  color: var(--app-ink);
-  font-family: "DM Sans", sans-serif;
+  background: var(--ec-background);
+  color: var(--ec-text);
+  font: 400 14px/20px var(--ec-font);
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -38,6 +30,163 @@ button {
 }
 
 .muted {
-  color: var(--app-muted);
+  color: var(--ec-muted);
   font-size: 13px;
+}
+
+// A label, its control and an optional hint, stacked.
+.form-field {
+  display: grid;
+  gap: 8px;
+}
+
+.form-field small {
+  font-size: 12px;
+}
+
+// FieldError: a field's validation message, under the field.
+.field-error {
+  color: var(--ec-error);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+// CityField: the city search and its list of matches.
+.city-field {
+  position: relative;
+}
+
+.city-field__list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 264px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--ec-surface);
+  border: 1px solid var(--ec-border);
+  border-radius: 8px;
+  box-shadow: var(--ec-shadow-popover);
+}
+
+.city-field__list li {
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.city-field__empty {
+  padding: 10px 12px;
+  color: var(--ec-muted);
+  font-size: 14px;
+}
+
+.city-field__list li:hover,
+.city-field__list li[aria-selected="true"] {
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+}
+
+// CopyField: a value shown whole, with its copy button.
+.copy-field {
+  display: grid;
+  gap: 6px;
+}
+
+.copy-field__label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.copy-field__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+// Wraps instead of scrolling, so long links and e-mails stay readable on phones.
+.copy-field__value {
+  flex: 1 1 240px;
+  min-width: 0;
+  border: 1px solid var(--ec-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  background: var(--ec-surface);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.ec-select[aria-invalid="true"] {
+  border-color: var(--ec-error);
+}
+
+// A label with an InfoTip beside it; the tip opens over the field below.
+.form-field--tip {
+  position: relative;
+}
+
+.form-field__label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.info-tip__button.ec-button {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: 700 11px/1 var(--ec-font);
+}
+
+.info-tip__bubble {
+  position: absolute;
+  z-index: 10;
+  top: 28px;
+  left: 0;
+  max-width: 320px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ec-text);
+  color: var(--ec-surface);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  box-shadow: var(--ec-shadow-popover);
+}
+
+.info-tip__bubble[hidden] {
+  display: none;
+}
+
+.ec-color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ec-color-picker__swatch.ec-input {
+  flex: 0 0 48px;
+  width: 48px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: var(--ec-radius-md);
+  cursor: pointer;
+}
+
+.ec-color-picker .ec-input:not(.ec-color-picker__swatch) {
+  flex: 1 1 110px;
+  min-width: 0;
 }

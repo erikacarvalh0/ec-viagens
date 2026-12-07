@@ -1,29 +1,35 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { createAsaasCustomer, findAsaasPaymentByReference } from "./asaas";
-afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
-describe("Asaas request deadlines",()=>{
- it("sets a timeout on customer creation",async()=>{
-  vi.stubEnv("ASAAS_API_KEY","test-key");
-  const fetchMock=vi.fn().mockResolvedValue({ok:true,json:async()=>({id:"customer-1"})});
-  vi.stubGlobal("fetch",fetchMock);
-  await createAsaasCustomer({name:"Ana",email:"ana@example.com"});
-  expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
- });
- it("sets a timeout on payment recovery lookup",async()=>{
-  vi.stubEnv("ASAAS_API_KEY","test-key");
-  const fetchMock=vi.fn().mockResolvedValue({ok:true,json:async()=>({data:[]})});
-  vi.stubGlobal("fetch",fetchMock);
-  await findAsaasPaymentByReference("charge-1");
-  expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
- });
- it("does not leak transport errors from customer creation",async()=>{
-  vi.stubEnv("ASAAS_API_KEY","test-key");
-  vi.stubGlobal("fetch",vi.fn().mockRejectedValue(new Error("private network details")));
-  await expect(createAsaasCustomer({name:"Ana",email:"ana@example.com"})).rejects.toThrow("Asaas API request failed.");
- });
- it("does not leak transport errors from recovery lookup",async()=>{
-  vi.stubEnv("ASAAS_API_KEY","test-key");
-  vi.stubGlobal("fetch",vi.fn().mockRejectedValue(new Error("private network details")));
-  await expect(findAsaasPaymentByReference("charge-1")).rejects.toThrow("Asaas payment lookup failed.");
- });
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createChargePaymentLink, listAsaasPaymentsForCharge } from "./asaas";
+
+const linkInput = {
+  chargeId: "charge-1", amountCents: 10000, maxInstallments: 1, tripName: "Viagem", planName: "Plano", memberName: "Ana",
+};
+
+beforeEach(() => vi.stubEnv("ASAAS_API_KEY", "test-key"));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("Asaas request deadlines", () => {
+  it("sets a timeout on link creation", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: "link-1", url: "https://x" }) });
+    vi.stubGlobal("fetch", fetchMock);
+    await createChargePaymentLink(linkInput);
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("sets a timeout on the payment lookup", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) });
+    vi.stubGlobal("fetch", fetchMock);
+    await listAsaasPaymentsForCharge("charge-1");
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("does not leak transport errors", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("private network details")));
+    await expect(createChargePaymentLink(linkInput)).rejects.toThrow("Asaas API request failed.");
+    await expect(listAsaasPaymentsForCharge("charge-1")).rejects.toThrow("Asaas API request failed.");
+  });
 });

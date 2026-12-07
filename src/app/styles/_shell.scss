@@ -1,76 +1,142 @@
-// Dashboard layout: sidebar navigation, top bar and content area.
+// Signed-in layout (EC/Sidebar, EC/Topbar), page heading and trip picker.
 
 .shell {
-  display: flex;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
   min-height: 100vh;
+  background: var(--ec-background);
 }
 
 .sidebar {
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
-  width: 238px;
-  padding: 30px 18px;
-  border-right: 1px solid var(--app-line);
+  gap: 32px;
+  height: 100vh;
+  padding: 30px 20px 24px;
+  overflow-y: auto;
+  border-right: 1px solid var(--ec-border);
   background: var(--ec-surface);
 }
 
 .brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  margin-bottom: 48px;
-  color: var(--ec-primary);
-  font: 700 23px "Outfit", sans-serif;
+  gap: 10px;
+  color: var(--ec-text);
+  font: 700 23px/33px var(--ec-font);
+  text-decoration: none;
 }
 
-.brand__name {
-  color: var(--app-ink);
+.brand__logo {
+  display: block;
+  width: 144px;
+  max-width: 100%;
+  height: auto;
 }
 
-.nav-label {
-  padding-left: 14px;
-  color: #aaa3b5;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.7px;
+.sidebar__toggle {
+  display: none;
 }
 
-.sidebar nav {
+.sidebar__menu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar__label {
+  margin: 0;
+  color: var(--ec-muted);
+  font: 600 10px/16px var(--ec-font);
+}
+
+.sidebar__trip-selector {
   display: grid;
-  gap: 5px;
+  gap: 6px;
+  margin: 16px 0 0;
+  min-width: 0;
 }
 
-.sidebar nav button {
+.sidebar__trip-selector .ec-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.sidebar__history {
+  display: flex;
+  flex-direction: column;
+  margin-top: 26px;
+}
+
+.nav-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 13px 15px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: #7c7689;
-  text-align: left;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--ec-radius-md);
+  color: var(--ec-muted);
+  font: 500 13px/19px var(--ec-font);
+  white-space: nowrap;
+  text-decoration: none;
 }
 
-.sidebar nav button:hover,
-.sidebar nav button.active {
-  background: #f3efff;
+.nav-item svg {
+  flex: none;
   color: var(--ec-primary);
 }
 
-.sidebar nav button.active {
-  font-weight: 700;
+.nav-item:hover {
+  background: var(--ec-background);
+  color: var(--ec-text);
 }
 
-.sidebar-note {
-  margin-top: auto;
-  color: #a59baa;
-  font-size: 12px;
+.nav-item[aria-current="page"] {
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+  font-weight: 600;
 }
 
-.main {
-  flex: 1;
+.nav-item:focus-visible,
+.brand:focus-visible,
+.user-menu summary:focus-visible,
+.user-menu__panel :is(a, button):focus-visible {
+  outline: 2px solid var(--ec-focus-color);
+  outline-offset: 2px;
+}
+
+.sidebar__note {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-background);
+  color: var(--ec-muted);
+  font: 400 11px/16px var(--ec-font);
+}
+
+.sidebar__note p {
+  margin: 0;
+}
+
+.sidebar__note .sidebar__note-title {
+  color: var(--ec-text);
+  font: 600 12px/18px var(--ec-font);
+}
+
+.shell__main {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -78,68 +144,240 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 75px;
-  padding: 20px 42px;
-  border-bottom: 1px solid var(--app-line);
+  gap: 16px;
+  min-height: 76px;
+  padding: 0 40px;
+  border-bottom: 1px solid var(--ec-border);
   background: var(--ec-surface);
-  color: var(--app-muted);
-  font-size: 12px;
 }
 
-.topbar__preview {
+.topbar__crumbs {
+  margin: 0;
+  color: var(--ec-muted);
+  font: 400 12px/18px var(--ec-font);
+}
+
+.topbar__crumbs span {
+  color: var(--ec-text);
+}
+
+.topbar__account {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-menu {
+  position: relative;
+}
+
+.user-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: var(--ec-radius-md);
+  color: var(--ec-text);
+  font: 500 13px/19px var(--ec-font);
+  list-style: none;
+  cursor: pointer;
+}
+
+.user-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.user-menu summary svg {
+  color: var(--ec-muted);
+}
+
+.user-menu summary .user-menu__icon {
   color: var(--ec-primary);
-  font-weight: 700;
 }
 
-.content {
-  max-width: 1250px;
-  margin: 0 auto;
-  padding: 45px;
+.user-menu__panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 240px;
+  padding: 6px;
+  border: 1px solid var(--ec-border);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-surface);
+  box-shadow: var(--ec-shadow-popover);
 }
 
-@media (max-width: 1050px) {
-  .content {
-    padding: 32px;
+.user-menu__panel :is(a, button) {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--ec-radius-md);
+  background: none;
+  color: var(--ec-text);
+  font: 400 13px/20px var(--ec-font);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.user-menu__panel :is(a, button):hover {
+  background: var(--ec-subtle);
+  color: var(--ec-primary);
+}
+
+.user-menu__panel form {
+  margin: 0;
+  border-top: 1px solid var(--ec-border);
+  padding-top: 6px;
+  margin-top: 6px;
+}
+
+.shell__content {
+  position: relative;
+  width: 100%;
+  max-width: 1216px;
+  padding: 36px 40px 48px;
+}
+
+// EC/PageHeading
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.page-heading h1 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 28px/40px var(--ec-font);
+}
+
+.page-heading p {
+  margin: 7px 0 0;
+  color: var(--ec-muted);
+  font: 400 14px/20px var(--ec-font);
+}
+
+.page-heading__action {
+  flex: none;
+}
+
+@media (max-width: 1024px) {
+  .topbar {
+    padding: 0 24px;
+  }
+
+  .shell__content {
+    padding: 32px 24px 40px;
   }
 }
 
-@media (max-width: 650px) {
+// Below 768 the menu folds into a bar with a Menu button.
+@media (max-width: 767px) {
   .shell {
-    display: block;
+    grid-template-columns: minmax(0, 1fr);
+    // The menu bar keeps its height; a short page leaves the spare room to the content.
+    grid-template-rows: auto 1fr;
   }
 
   .sidebar {
-    width: 100%;
-    padding: 14px;
+    z-index: 30;
+    gap: 0;
+    height: auto;
+    max-height: 100vh;
+    padding: 12px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--ec-border);
   }
 
-  .brand {
-    margin-bottom: 12px;
+  .sidebar__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
 
-  .nav-label,
-  .sidebar-note {
+  .brand__logo {
+    width: 112px;
+  }
+
+  .sidebar__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--ec-border);
+    border-radius: var(--ec-radius-md);
+    background: var(--ec-surface);
+    color: var(--ec-text);
+    font: 600 13px/20px var(--ec-font);
+    cursor: pointer;
+  }
+
+  .sidebar__toggle:focus-visible {
+    outline: 2px solid var(--ec-focus-color);
+    outline-offset: 2px;
+  }
+
+  .sidebar__menu {
     display: none;
   }
 
-  .sidebar nav {
+  .sidebar[data-open] .sidebar__menu {
     display: flex;
-    overflow-x: auto;
+    gap: 20px;
+    padding: 16px 0 8px;
   }
 
-  .sidebar nav button {
-    flex-shrink: 0;
-    white-space: nowrap;
-    font-size: 11px;
+  .sidebar__history {
+    margin-top: 12px;
   }
 
   .topbar {
-    min-height: 55px;
-    padding: 17px;
+    min-height: 56px;
+    padding: 0 16px;
   }
 
-  .content {
-    padding: 22px;
+  .topbar__crumbs {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
+
+  .shell__content {
+    padding: 24px 16px 40px;
+  }
+
+  .page-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .page-heading h1 {
+    font-size: 24px;
+    line-height: 32px;
+  }
+
+  .page-heading__action .ec-button {
+    width: 100%;
+  }
+}
+
+// The loader between signed-in pages covers the content area only.
+.shell-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  justify-content: flex-start;
+  min-height: 0;
+  padding-top: max(120px, 25vh);
+  background: var(--ec-background);
 }

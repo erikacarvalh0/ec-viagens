@@ -21,7 +21,7 @@ export function buildPhotoFilter(tripId: string, filters: PhotoGalleryFilter) {
 }
 
 export function photoGalleryHref(
-  tripId: string,
+  tripSlug: string,
   filters: PhotoGalleryFilter,
   cursor?: string,
 ) {
@@ -31,5 +31,5 @@ export function photoGalleryHref(
   if (filters.search?.trim()) params.set("search", filters.search.trim());
   if (cursor) params.set("cursor", cursor);
   const query = params.toString();
-  return `/trips/${encodeURIComponent(tripId)}/photos${query ? `?${query}` : ""}`;
+  return `/trips/${encodeURIComponent(tripSlug)}/photos${query ? `?${query}` : ""}`;
 }

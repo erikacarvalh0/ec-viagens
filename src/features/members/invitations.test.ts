@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   updateMany: vi.fn(),
   upsert: vi.fn(),
+  findMember: vi.fn(),
   transaction: vi.fn(),
 }));
 
@@ -47,9 +48,10 @@ describe("trip invitations", () => {
     mocks.transaction.mockImplementation(async (callback) =>
       callback({
         invitation: { updateMany: mocks.updateMany },
-        tripMember: { upsert: mocks.upsert },
+        tripMember: { upsert: mocks.upsert, findUnique: mocks.findMember },
       }),
     );
+    mocks.findMember.mockResolvedValue(null);
     mocks.findUnique.mockResolvedValue({
       id: "invitation",
       tripId: "trip-a",
@@ -138,6 +140,19 @@ describe("trip invitations", () => {
       "This invitation has already been used.",
     );
 
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it("revokes an individual invitation opened by someone already in the trip", async () => {
+    mocks.findMember.mockResolvedValue({ id: "member-b" });
+
+    await expect(acceptInvitation(validToken)).resolves.toBe("trip-a");
+
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { id: "invitation", status: "PENDING" },
+      data: { status: "REVOKED" },
+    });
+    expect(mocks.updateMany).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "ACCEPTED" }) }));
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
 

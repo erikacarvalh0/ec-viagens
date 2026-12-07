@@ -1,9 +1,7 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
-
-import { Card } from "@/design-system";
+import { LinkButton } from "@/design-system";
+import { AuthLayout } from "@/features/auth/AuthLayout";
+import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
 import { AcceptInvitation } from "@/features/members/AcceptInvitation";
-import { loginHref } from "@/features/auth/redirects";
 import { getInvitation } from "@/features/members/invitations";
 import { auth } from "@/lib/auth";
 
@@ -11,37 +9,51 @@ type PageProps = {
   params: Promise<{ token: string }>;
 };
 
+const expiryDate = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" });
+
 export default async function InvitationPage({ params }: PageProps) {
   const { token } = await params;
-  const invitation = await getInvitation(token);
+  const [invitation, session] = await Promise.all([getInvitation(token), auth()]);
+  const userId = session?.user?.id;
+  const home = <LinkButton className="auth-card__action" href="/dashboard">Voltar ao início</LinkButton>;
 
-  if (
-    !invitation ||
-    invitation.status !== "PENDING" ||
-    invitation.expiresAt <= new Date()
-  ) {
-    notFound();
+  // The same page for unknown, used, revoked and expired links: it reveals
+  // nothing about which one it was.
+  if (!invitation || invitation.status !== "PENDING" || invitation.expiresAt <= new Date()) {
+    return (
+      <AuthLayout title="Este convite não está mais disponível." footnote="Convites usados, expirados ou revogados não podem ser reutilizados.">
+        <p>Peça um novo convite a quem organiza a viagem. Seu acesso continua protegido.</p>
+        {home}
+      </AuthLayout>
+    );
   }
 
-  const session = await auth();
-  const userId = session?.user?.id;
+  const { trip } = invitation;
+  if (trip.archivedAt) {
+    return (
+      <AuthLayout title="Esta viagem foi arquivada." footnote="Viagens arquivadas não aceitam novas participantes.">
+        <p>A viagem {trip.name} não aceita novas participantes. Se precisa entrar nela, fale com as administradoras da viagem.</p>
+        {home}
+      </AuthLayout>
+    );
+  }
+
+  if (!userId) {
+    return (
+      <AuthLayout title="Você está na lista!" footnote="Na primeira vez, sua conta é criada automaticamente.">
+        <p>Você recebeu um convite {invitation.shared ? "compartilhável" : "individual"} para a viagem {trip.name}. Entre com sua conta Google para continuar.</p>
+        <GoogleSignInButton callbackUrl={`/invite/${token}`} label="Continuar com Google" />
+      </AuthLayout>
+    );
+  }
 
   return (
-    <main className="auth-page">
-      <Card className="auth-card" padding="lg">
-        <p className="eyebrow">CONVITE ESPECIAL</p>
-        <h1>Você foi convidada ♡</h1>
-        <p>Participe da viagem {invitation.trip.name}.</p>
-
-        {userId ? (
-          <AcceptInvitation token={token} />
-        ) : (
-          <p>
-            <Link href={loginHref(`/invite/${token}`)}>Entre com sua conta Google</Link>{" "}
-            para aceitar o convite. Se for sua primeira vez, a conta é criada na hora.
-          </p>
-        )}
-      </Card>
-    </main>
+    <AuthLayout
+      title="Falta pouco para fazer parte."
+      footnote={`Convite ${invitation.shared ? "compartilhável" : "individual · uso único"} · válido até ${expiryDate.format(invitation.expiresAt)}.`}
+    >
+      <p>Confirme sua participação em {trip.name}. Entre com sua conta Google para conferir todos os detalhes da viagem.</p>
+      <AcceptInvitation token={token} />
+    </AuthLayout>
   );
 }

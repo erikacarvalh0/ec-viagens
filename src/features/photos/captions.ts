@@ -32,7 +32,7 @@ export async function updatePhotoCaption(tripId: string, photoId: string, captio
     });
 
     if (result.count !== 1) return { error: "A foto já foi removida." };
-    revalidatePath(`/trips/${tripId}/photos`);
+    revalidatePath("/trips/[tripSlug]/photos", "page");
     return { success: true, error: "" };
   } catch (error) {
     logUnexpectedError("photos.updatePhotoCaption", error);

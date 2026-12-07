@@ -67,4 +67,26 @@ describe("trip financial report", () => {
       expect(buildFinancialReport([]).byMember[memberId]).toBeUndefined();
     },
   );
+
+  it("counts paid installments of a charge that is not fully paid", () => {
+    const report = buildFinancialReport([
+      { id: "a", memberId: "m1", amountCents: 60000, status: "OVERDUE", paidCents: 20000 },
+      { id: "b", memberId: "m1", amountCents: 30000, status: "PENDING", paidCents: 10000 },
+    ]);
+
+    expect(report).toMatchObject({
+      expectedCents: 90000,
+      paidCents: 30000,
+      outstandingCents: 60000,
+      overdueCents: 40000,
+      pendingCents: 20000,
+    });
+    expect(report.byMember.m1).toEqual({ expectedCents: 90000, paidCents: 30000, outstandingCents: 60000 });
+  });
+
+  it("rejects invalid paid amounts", () => {
+    expect(() => buildFinancialReport([
+      { id: "a", memberId: "m1", amountCents: 100, status: "PENDING", paidCents: -1 },
+    ])).toThrow("Invalid charge amount.");
+  });
 });

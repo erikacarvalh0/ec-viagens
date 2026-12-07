@@ -1,44 +1,166 @@
-// Travel details form and ride coordination groups.
+// My transport (layout 17) and the group's transport (layout 18).
+
+.travel-page,
+.travel-group {
+  display: grid;
+  gap: 24px;
+}
+
+.travel-page .page-heading,
+.travel-group .page-heading {
+  margin-bottom: 0;
+}
 
 .travel-form {
   display: grid;
   gap: 16px;
-  margin-top: 22px;
 }
 
-.travel-form > label {
+.travel-form__row {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.travel-form__card {
+  gap: 20px;
+  padding: 24px;
+}
+
+.travel-form__card h2 {
+  margin: 0;
+  color: var(--ec-text);
+  font: 600 20px/28px var(--ec-font);
+}
+
+.travel-form .form-field label {
   font-size: 13px;
   font-weight: 600;
 }
 
-.travel-form fieldset {
+.travel-form__choices {
   display: grid;
   gap: 12px;
-  padding: 18px;
-  border: 1px solid var(--app-line);
-  border-radius: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.travel-form fieldset label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.travel-form__choices legend {
+  margin-bottom: 12px;
+  padding: 0;
+  color: var(--ec-muted);
+  font: 400 13px/20px var(--ec-font);
+}
+
+.travel-form__note {
+  margin: 0;
+  color: var(--ec-muted);
   font-size: 13px;
+}
+
+.travel-form__submit {
+  justify-self: start;
+  min-width: 220px;
 }
 
 .travel-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  margin: 26px 0;
+  align-items: start;
 }
 
-.travel-groups h2 {
-  font: 700 20px "Outfit", sans-serif;
+.travel-list .ec-panel__head {
+  flex-wrap: wrap;
 }
 
-.travel-groups li {
-  margin: 8px 0;
+.travel-list__filter .ec-select {
+  min-width: 180px;
+}
+
+.travel-list__count {
+  color: var(--ec-muted);
+  font: 600 13px/20px var(--ec-font);
+}
+
+.travel-list__people {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.travel-list__people li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ec-border);
+  color: var(--ec-text);
+  font: 400 15px/22px var(--ec-font);
+}
+
+.travel-list__people li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.travel-list__detail,
+.travel-list__note,
+.travel-list__empty {
+  margin: 0;
+  color: var(--ec-muted);
+  font: 400 13px/20px var(--ec-font);
+}
+
+.travel-group__summary {
+  display: grid;
+  gap: 16px;
+}
+
+@media (max-width: 767px) {
+  .travel-form__row,
+  .travel-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .travel-form__card {
+    padding: 20px 16px;
+  }
+
+  .travel-form__submit {
+    justify-self: stretch;
+  }
+}
+
+.travel-list__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.travel-list__whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--ec-primary);
+}
+
+.travel-list__whatsapp:hover,
+.travel-list__whatsapp:focus-visible {
+  background: var(--ec-subtle);
+}
+
+// "Informações pendentes": e-mail and WhatsApp reminders, for admins.
+.transport-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
 }
