@@ -19,6 +19,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { BrandLogo } from "@/components/BrandLogo";
+import { NavigationContent, useNavigationLoader } from "@/components/NavigationLoader";
 import { Badge, Select } from "@/design-system";
 import { logout } from "@/features/auth/actions";
 import { resolveShellContext, type NavId, type ShellRole, type ShellTrip } from "@/features/shell/context";
@@ -60,6 +61,7 @@ export function AppShell({ userName, today, trips, galleryEnabled, children }: A
   const router = useRouter();
   const { trip, active, crumbs } = resolveShellContext(pathname, trips);
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigation = useNavigationLoader();
   const role = trip?.shellRole;
   const base = trip ? `/trips/${encodeURIComponent(trip.slug)}` : null;
   const participating = role === "participant" || role === "responsible";
@@ -88,7 +90,7 @@ export function AppShell({ userName, today, trips, galleryEnabled, children }: A
   );
 
   return (
-    <div className="shell" style={tripThemeVariables(trip?.themePalette)}>
+    <div className="shell" style={tripThemeVariables(trip?.themePalette)} onClickCapture={navigation.onClickCapture}>
       <aside className="sidebar" data-open={menuOpen || undefined}>
         <div className="sidebar__head">
           <Link href="/dashboard" className="brand">
@@ -116,6 +118,7 @@ export function AppShell({ userName, today, trips, galleryEnabled, children }: A
                 value={trip?.slug ?? ""}
                 onChange={(event) => {
                   const slug = event.target.value;
+                  navigation.start();
                   router.push(slug ? `/trips/${encodeURIComponent(slug)}/overview` : "/dashboard");
                   setMenuOpen(false);
                 }}
@@ -163,7 +166,7 @@ export function AppShell({ userName, today, trips, galleryEnabled, children }: A
           </div>
         </header>
 
-        <div className="shell__content">{children}</div>
+        <NavigationContent pending={navigation.pending}>{children}</NavigationContent>
       </div>
     </div>
   );

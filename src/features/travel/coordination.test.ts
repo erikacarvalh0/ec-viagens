@@ -36,13 +36,13 @@ describe("ride coordination", () => {
     expect(groups.rideOffers.restricted).toBe(true);
   });
 
-  it("shows ride offers to whoever needs a ride, and herself in the seekers", () => {
+  it("shows ride offers and the other seekers to whoever needs a ride", () => {
     const groups = getCoordinationGroups(members, "ana");
     expect(ids(groups.rideOffers)).toEqual(["bia"]);
     expect(groups.rideOffers.restricted).toBe(false);
-    // Ana does not offer rides: among the seekers she sees only herself.
-    expect(ids(groups.rideSeekers)).toEqual(["ana"]);
-    expect(groups.rideSeekers.restricted).toBe(true);
+    // Seekers may share a ride too, so they see each other.
+    expect(ids(groups.rideSeekers)).toEqual(["ana", "duda"]);
+    expect(groups.rideSeekers.restricted).toBe(false);
   });
 
   it("shows the Uber and van groups to those in them", () => {

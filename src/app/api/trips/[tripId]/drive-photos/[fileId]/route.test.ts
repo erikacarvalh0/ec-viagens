@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   member: vi.fn(),
   preview: vi.fn(),
+  file: vi.fn(),
   session: vi.fn(),
 }));
 vi.mock("@/features/members/permissions", () => ({ findTripMembership: mocks.member }));
@@ -10,6 +11,7 @@ vi.mock("@/lib/auth", () => ({ auth: mocks.session }));
 vi.mock("@/features/photos/drive/google", () => ({
   THUMBNAIL_SIZES: { thumb: 400, large: 1600 },
   fetchDrivePhotoPreview: mocks.preview,
+  fetchDrivePhotoFile: mocks.file,
 }));
 
 import { GET } from "./route";
@@ -65,5 +67,24 @@ describe("Drive photo previews", () => {
     mocks.preview.mockResolvedValueOnce(new Response("<html>", { headers: { "Content-Type": "text/html" } }));
     expect((await GET(request(), context)).status).toBe(502);
     error.mockRestore();
+  });
+
+  it("downloads the original file under its name", async () => {
+    mocks.file.mockResolvedValueOnce({ body: new Uint8Array([255, 216]), mimeType: "image/jpeg", name: "Praia ção.jpg" });
+    const response = await GET(request("?download=1"), context);
+
+    expect(response.status).toBe(200);
+    expect(mocks.file).toHaveBeenCalledWith("folder-1", "file-1");
+    expect(mocks.preview).not.toHaveBeenCalled();
+    expect(response.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(response.headers.get("Content-Disposition")).toBe(`attachment; filename="Praia __o.jpg"; filename*=UTF-8''Praia%20%C3%A7%C3%A3o.jpg`);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+
+  it("does not download a file outside the folder, and reports Drive failures", async () => {
+    mocks.file.mockResolvedValueOnce(null);
+    expect((await GET(request("?download=1"), context)).status).toBe(404);
+    mocks.file.mockRejectedValueOnce(new Error("Drive download request failed (HTTP 500)."));
+    expect((await GET(request("?download=1"), context)).status).toBe(502);
   });
 });

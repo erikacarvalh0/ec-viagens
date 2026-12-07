@@ -138,6 +138,10 @@ test("ride lists show the person's own choices and, to admins, everyone's", asyn
     const driverMember = await db.tripMember.create({ data: { tripId: trip.id, userId: driver.id, role: "MEMBER" } });
     await db.travelInfo.create({ data: { memberId: driverMember.id, ...complete, offersRide: true, rideOutbound: true, interestedVan: true } });
     await db.tripMember.create({ data: { tripId: trip.id, userId: admin.id, role: "ADMIN" } });
+    // Someone who has not informed her transport yet.
+    const missing = await db.user.create({ data: { name: "Paula Pendente", email: `ride-missing-${randomUUID()}@example.test` } });
+    users.push(missing.id);
+    await db.tripMember.create({ data: { tripId: trip.id, userId: missing.id, role: "MEMBER" } });
 
     const page = await contexts[0].newPage();
     const group = `http://127.0.0.1:3100/trips/${trip.slug}/travel/group`;
@@ -147,7 +151,11 @@ test("ride lists show the person's own choices and, to admins, everyone's", asyn
     await expect(card(page, "Oferecem carona")).toContainText("Dora Motorista");
     await expect(card(page, "Oferecem carona")).toContainText("Somente ida");
     await expect(card(page, "Precisam de carona")).toContainText("Rita Carona (você)");
-    await expect(card(page, "Interessados em van")).not.toContainText("Dora Motorista");
+    // Only the lists about what she marked: no van or Uber list yet.
+    await expect(card(page, "Interessados em van")).toHaveCount(0);
+    await expect(card(page, "Compartilhar Uber")).toHaveCount(0);
+    // No WhatsApp link to herself; Dora saved no number.
+    await expect(page.locator(".travel-list__whatsapp")).toHaveCount(0);
     // The counts of offers show to everyone; lists she is not concerned by stay hidden.
     await expect(page.locator(".ec-metric", { hasText: "Oferecem carona" })).toContainText("1 na ida · 0 no retorno");
     await expect(page.locator(".ec-metric", { hasText: "Interesse em van" })).toContainText("Aparece para quem tem interesse em van");
@@ -163,11 +171,32 @@ test("ride lists show the person's own choices and, to admins, everyone's", asyn
     const driverPage = await contexts[1].newPage();
     await driverPage.goto(group);
     await expect(card(driverPage, "Precisam de carona")).toContainText("Rita Carona");
+    // Offering a ride, Dora reaches those who need one on WhatsApp...
+    await expect(card(driverPage, "Precisam de carona").getByRole("link", { name: "WhatsApp de Rita Carona" }))
+      .toHaveAttribute("href", "https://wa.me/5519987654321");
+    // ...and does not see the offers list, which is for those needing a ride.
+    await expect(card(driverPage, "Oferecem carona")).toHaveCount(0);
 
     const adminPage = await contexts[2].newPage();
     await adminPage.goto(group);
     await expect(card(adminPage, "Interessados em van")).toContainText("Dora Motorista");
     await expect(card(adminPage, "Informações pendentes")).toContainText("Alice Admin");
+    await expect(card(adminPage, "Informações pendentes")).toContainText("Paula Pendente");
+    // The admin sees every WhatsApp link.
+    await expect(card(adminPage, "Precisam de carona").getByRole("link", { name: "WhatsApp de Rita Carona" })).toBeVisible();
+    // The reminder: a WhatsApp message listing who is missing (not the admin herself)...
+    const pendingCard = card(adminPage, "Informações pendentes");
+    const whatsapp = await pendingCard.getByRole("link", { name: "Mensagem no WhatsApp" }).getAttribute("href");
+    expect(decodeURIComponent(whatsapp!.replace("https://wa.me/?text=", ""))).toBe(
+      "Oi! Vocês ainda não preencheram as informações de transporte para nossa viagem. Conseguem dar uma olhadinha?\n\n• Paula Pendente",
+    );
+    // ...and an e-mail to her.
+    await pendingCard.getByRole("button", { name: "Enviar lembrete por e-mail" }).click();
+    await expect(adminPage.getByText("Lembrete enviado para 1 pessoa.")).toBeVisible();
+    const sent = await (await contexts[2].request.get("http://127.0.0.1:3101/fixtures/emails", { headers: { access_token: "e2e-asaas-key" } })).json();
+    const email = sent.find((each: { to: string[] }) => each.to[0] === missing.email);
+    expect(email.subject).toBe("Falta o seu transporte: Ride lists E2E");
+    expect(email.text).toContain("Você ainda não preencheu suas informações de transporte para a viagem Ride lists E2E.");
     const row = (name: string) => adminPage.locator(".ec-table tbody tr", { hasText: name });
     await expect(row("Rita Carona")).toContainText("Carro");
     await expect(row("Rita Carona")).toContainText("precisa de carona, quer compartilhar Uber");

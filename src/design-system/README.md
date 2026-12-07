@@ -46,6 +46,13 @@ Import them from `@/design-system`.
   `secondary` (other active trips), `archived` (the history). The trip lists
   fill it with `tripCardProps` (`src/features/trips/trip-card.ts`). On the
   trip's own page it can go without `href`, as a plain summary.
+- **Loader** — a map pin hopping over its shadow, with three dots and a
+  label (`role="status"`, "Carregando..." by default). It fades in after
+  200 ms so quick navigations show nothing, and stays still with reduced
+  motion. The signed-in shell shows it over the content area while a page
+  opens another (`NavigationLoader`, not `loading.tsx`, so pages keep their
+  404 and redirect statuses); the login and invitation pages show it beside
+  the brand panel.
 - **Toast** — the result of saving, floating at the bottom center with the
   success or error Notice look (`role="status"` / `role="alert"`). Shown
   through `useToast()` / `FormFeedback` (`src/components`), for 2 s (paused

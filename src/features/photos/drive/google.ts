@@ -206,3 +206,34 @@ export async function fetchDrivePhotoPreview(folderId: string, fileId: string, s
   if (!preview.ok) throw new Error(`Drive preview request failed (HTTP ${preview.status}).`);
   return preview;
 }
+
+/**
+ * The original file of a photo in the trip's folder, to download, with its
+ * name and type; null when it is not an image of that folder.
+ */
+export async function fetchDrivePhotoFile(folderId: string, fileId: string) {
+  if (!isDriveId(folderId) || !isDriveId(fileId)) return null;
+  const response = await driveGet(`files/${fileId}`, { fields: "parents,mimeType,trashed,name" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw driveError(response);
+
+  const file = (await response.json()) as { parents?: string[]; mimeType?: string; trashed?: boolean; name?: string };
+  // Only photos of this trip's folder, never another file the service account can read.
+  if (!file.parents?.includes(folderId) || file.trashed || !file.mimeType?.startsWith("image/")) return null;
+
+  let media: Response;
+  try {
+    media = await fetch(`${DRIVE_URL}/files/${fileId}?${new URLSearchParams({ alt: "media", supportsAllDrives: "true" })}`, {
+      headers: { Authorization: `Bearer ${await accessToken()}` },
+      cache: "no-store",
+      // Originals can be large: more time than metadata calls.
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch {
+    throw new Error("Drive download request failed.");
+  }
+  if (media.status === 404) return null;
+  if (!media.ok) throw new Error(`Drive download request failed (HTTP ${media.status}).`);
+  return { body: media.body, mimeType: file.mimeType, name: file.name || `foto-${fileId}` };
+}
+

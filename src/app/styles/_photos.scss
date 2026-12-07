@@ -73,6 +73,32 @@
   object-fit: cover;
 }
 
+.photo-card__media {
+  position: relative;
+}
+
+// Over the photo's corner, readable on any image.
+.photo-card__download {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ec-surface) 92%, transparent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 20%);
+  color: var(--ec-primary);
+}
+
+.photo-card__download:hover,
+.photo-card__download:focus-visible {
+  background: var(--ec-surface);
+  color: var(--ec-primary-hover);
+}
+
 .photo-card__body {
   display: grid;
   gap: 8px;

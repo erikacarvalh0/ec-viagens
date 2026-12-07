@@ -58,8 +58,12 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   // The archived trip's page (layout 34).
   await expect(page.getByText(/Participantes, funções e deslocamentos são preservados/)).toBeVisible();
   await expect(page.getByRole("link", { name: `Ver registros: ${edited}` })).toBeVisible();
+  // Without active trips, the overview offers a new one and lists the archived trip.
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { name: edited, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Vamos planejar o próximo encontro?" })).toBeVisible();
+  const past = page.locator("section", { has: page.getByRole("heading", { name: "Viagens arquivadas" }) });
+  await expect(past.getByRole("link", { name: `Ver histórico: ${edited}` })).toBeVisible();
+  await expect(past.locator(".ec-trip-card--secondary")).toHaveCount(1);
   await page.getByRole("link", { name: "Histórico de viagens" }).click();
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: `Ver histórico: ${edited}` })).toBeVisible();

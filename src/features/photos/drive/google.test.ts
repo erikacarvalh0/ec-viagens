@@ -3,6 +3,7 @@ import { createVerify, generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  fetchDrivePhotoFile,
   fetchDrivePhotoPreview,
   getDriveFolder,
   listDrivePhotos,
@@ -144,6 +145,36 @@ describe("photo previews", () => {
 
   it("rejects malformed IDs before calling Google", async () => {
     await expect(fetchDrivePhotoPreview(FOLDER, "../files", 400)).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("photo downloads", () => {
+  const file = (data: object) => Response.json({ parents: [FOLDER], mimeType: "image/heic", name: "IMG_0001.HEIC", ...data });
+
+  it("downloads the original from Drive, with its name and type", async () => {
+    fetchMock.mockResolvedValueOnce(tokenResponse()).mockResolvedValueOnce(file({}))
+      .mockResolvedValueOnce(new Response(new Uint8Array([1, 2, 3])));
+
+    const download = await fetchDrivePhotoFile(FOLDER, FILE);
+
+    expect(download?.name).toBe("IMG_0001.HEIC");
+    expect(download?.mimeType).toBe("image/heic");
+    expect(fetchMock.mock.calls[2][0]).toBe(`https://www.googleapis.com/drive/v3/files/${FILE}?alt=media&supportsAllDrives=true`);
+    expect(fetchMock.mock.calls[2][1].headers).toEqual({ Authorization: "Bearer sa-token" });
+  });
+
+  it("refuses files outside the trip's folder, trashed or not images", async () => {
+    for (const data of [{ parents: ["another-folder-id-123"] }, { trashed: true }, { mimeType: "application/pdf" }]) {
+      fetchMock.mockReset().mockResolvedValueOnce(tokenResponse()).mockResolvedValueOnce(file(data));
+      resetDriveTokenCache();
+      await expect(fetchDrivePhotoFile(FOLDER, FILE)).resolves.toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it("rejects malformed IDs before calling Google", async () => {
+    await expect(fetchDrivePhotoFile(FOLDER, "../files")).resolves.toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

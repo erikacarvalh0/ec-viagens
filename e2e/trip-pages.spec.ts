@@ -169,3 +169,24 @@ test("a trip keeps an optional city, state and WhatsApp group, shown on its page
     await db.$disconnect();
   }
 });
+
+test("each gallery photo has a download icon", async ({ context, page }) => {
+  const db = e2eDatabase();
+  const trip = await db.trip.create({ data: { name: "Photo download E2E", slug: `photo-download-e2e-${randomUUID()}` } });
+  const member = await signInAs(context, db, "photo-download", "Lia Fotos");
+  try {
+    await db.tripMember.create({ data: { tripId: trip.id, userId: member.id, role: "MEMBER" } });
+    const photo = await db.photo.create({
+      data: { tripId: trip.id, uploadedById: member.id, storageKey: `e2e/${randomUUID()}.jpg`, caption: "Pôr do sol" },
+    });
+
+    await page.goto(`/trips/${trip.slug}/photos`);
+    const download = page.getByRole("link", { name: "Baixar foto: Pôr do sol" });
+    await expect(download).toHaveAttribute("href", `/api/trips/${trip.id}/photos/${photo.id}?download=1`);
+    await expect(download).toHaveAttribute("download", "");
+  } finally {
+    await db.trip.delete({ where: { id: trip.id } });
+    await db.user.delete({ where: { id: member.id } });
+    await db.$disconnect();
+  }
+});

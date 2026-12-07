@@ -16,9 +16,10 @@ export type CoordinationMember = {
 /**
  * Who appears in each ride list for the person viewing the page. Admins and
  * the people a list concerns see everyone in it: ride seekers show to those
- * offering rides, offers to those needing one, and the Uber and van groups to
- * those in them. Anyone else sees only themselves, if they are in the list,
- * and the list is marked `restricted`.
+ * needing or offering a ride, offers to those needing one, and the Uber and
+ * van groups to those in them. The group page hides a list that does not
+ * concern the viewer (`restricted`); in it they would see only themselves.
+ * The same rule decides who sees the WhatsApp links in a list.
  */
 export function getCoordinationGroups<T extends CoordinationMember>(
   members: T[],
@@ -36,7 +37,7 @@ export function getCoordinationGroups<T extends CoordinationMember>(
   };
 
   return {
-    rideSeekers: group((travel) => travel.needsRide, Boolean(mine?.offersRide)),
+    rideSeekers: group((travel) => travel.needsRide, Boolean(mine?.offersRide || mine?.needsRide)),
     rideOffers: group((travel) => travel.offersRide, Boolean(mine?.needsRide)),
     uberSharing: group((travel) => travel.shareUber, Boolean(mine?.shareUber)),
     vanInterested: group((travel) => travel.interestedVan, Boolean(mine?.interestedVan)),
