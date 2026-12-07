@@ -19,7 +19,7 @@ export function EditCaptionForm({
   const [caption, setCaption] = useState(initialCaption);
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState("");
+  const [result, setResult] = useState<{ error?: string; success?: boolean } | null>(null);
 
   return (
     <div className="photo-caption">
@@ -31,9 +31,9 @@ export function EditCaptionForm({
         <form className="photo-caption__form" onSubmit={(event) => {
           event.preventDefault();
           startTransition(async () => {
-            const result = await updatePhotoCaption(tripId, photoId, caption);
-            setMessage(result.error || "Legenda atualizada.");
-            if (result.success) setEditing(false);
+            const outcome = await updatePhotoCaption(tripId, photoId, caption);
+            setResult(outcome);
+            if (outcome.success) setEditing(false);
           });
         }}>
           <div className="form-field">
@@ -47,20 +47,19 @@ export function EditCaptionForm({
             />
           </div>
           <div className="photo-caption__actions">
-          <Button type="submit" size="sm" disabled={pending}>
+          <Button type="submit" size="sm" disabled={pending || caption === initialCaption}>
             {pending ? "Salvando..." : "Salvar legenda"}
           </Button>
           <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => {
             setCaption(initialCaption);
             setEditing(false);
-            setMessage("");
           }}>
             Cancelar
           </Button>
           </div>
         </form>
       )}
-      <FormFeedback success={message} />
+      <FormFeedback trigger={result} error={result?.error} success={Boolean(result?.success) && "Legenda atualizada."} />
     </div>
   );
 }

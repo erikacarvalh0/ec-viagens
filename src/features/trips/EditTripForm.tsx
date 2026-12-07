@@ -4,7 +4,9 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { useBlurValidation } from "@/components/useBlurValidation";
-import { Button, LinkButton, Notice } from "@/design-system";
+import { useDirtyForm } from "@/components/useDirtyForm";
+import { FormFeedback } from "@/components/FormFeedback";
+import { Button, LinkButton } from "@/design-system";
 
 import { saveTripChanges } from "./editing";
 import { TripFields } from "./TripFields";
@@ -21,13 +23,14 @@ export function EditTripForm({ tripId, tripName, slug, initial }: {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const validation = useBlurValidation((form) => tripDraftErrors(tripDraftFromForm(form)));
+  const changes = useDirtyForm();
   const overview = (to: string) => `/trips/${encodeURIComponent(to)}/overview`;
 
   return (
     <section className="ec-panel edit-trip" aria-labelledby="edit-trip-title">
       <h2 id="edit-trip-title">Editar {tripName}</h2>
       <p className="edit-trip__hint">O nome é obrigatório. Os outros detalhes podem ser definidos depois.</p>
-      <form className="trip-form" {...validation.formProps} onSubmit={(event) => {
+      <form className="trip-form" {...validation.formProps} {...changes.formProps} onSubmit={(event) => {
         event.preventDefault();
         if (!validation.validateAll(event.currentTarget)) return;
         const parsed = tripDraftSchema.safeParse(tripDraftFromForm(event.currentTarget));
@@ -45,10 +48,10 @@ export function EditTripForm({ tripId, tripName, slug, initial }: {
         });
       }}>
         <TripFields idPrefix="edit-trip" initial={initial} errors={validation.errors} disabled={pending} />
-        {error && <Notice tone="error" role="alert">{error}</Notice>}
+        <FormFeedback error={error} />
         <div className="trip-form__actions">
           <LinkButton variant="secondary" href={overview(slug)}>Cancelar</LinkButton>
-          <Button type="submit" loading={pending}>Salvar alterações</Button>
+          <Button type="submit" loading={pending} disabled={!changes.dirty}>Salvar alterações</Button>
         </div>
       </form>
     </section>

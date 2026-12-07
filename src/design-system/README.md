@@ -53,6 +53,11 @@ Import them from `@/design-system`.
   opens another (`NavigationLoader`, not `loading.tsx`, so pages keep their
   404 and redirect statuses); the login and invitation pages show it beside
   the brand panel.
+- **Toast** — the result of saving, floating at the bottom center with the
+  success or error Notice look (`role="status"` / `role="alert"`). Shown
+  through `useToast()` / `FormFeedback` (`src/components`), for 2 s (paused
+  while the pointer is on it). With a modal open it is placed inside the
+  dialog, the only part of the page that is not inert then.
 - **EmptyState** — a centered card for a list with nothing yet: `title`,
   `description` and usually one primary Button as `action`.
 - **Metric** — one number with its `label`, `icon` and a `detail` that

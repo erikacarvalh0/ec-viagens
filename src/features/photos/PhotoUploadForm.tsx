@@ -12,7 +12,7 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState("");
+  const [result, setResult] = useState<{ error?: string; success?: string } | null>(null);
   const [selectionError, setSelectionError] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -43,13 +43,13 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
             body: form,
           });
           if (!response.ok) throw new Error("Falha no upload.");
-          setMessage("Foto adicionada.");
+          setResult({ success: "Foto adicionada." });
           setSelectedFile(null);
           setSelectionError("");
           formRef.current?.reset();
           router.refresh();
         } catch {
-          setMessage("Não foi possível enviar a foto. Tente novamente.");
+          setResult({ error: "Não foi possível enviar a foto. Tente novamente." });
         }
       });
     }}>
@@ -69,7 +69,7 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
             const error = validateSelectedPhoto(file);
             setSelectionError(error ?? "");
             setSelectedFile(error ? null : file);
-            setMessage("");
+            setResult(null);
           }}
         />
       </div>
@@ -91,7 +91,7 @@ export function PhotoUploadForm({ tripId }: { tripId: string }) {
       <Button type="submit" disabled={pending || !selectedFile || Boolean(selectionError)}>
         {pending ? "Enviando..." : "Adicionar foto"}
       </Button>
-      <FormFeedback success={message} />
+      <FormFeedback trigger={result} error={result?.error} success={result?.success} />
     </form>
   );
 }

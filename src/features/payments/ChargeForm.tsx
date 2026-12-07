@@ -114,6 +114,7 @@ export function ChargeForm({
           <Input name="dueAt" required type="date" />
         </label>
         <FormFeedback
+          trigger={state}
           error={state.error}
           success={Boolean(state.issued) && (state.issued === 1 ? "1 cobrança emitida." : `${state.issued} cobranças emitidas.`)}
         />

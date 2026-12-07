@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { Button, Dialog, Notice, type ButtonProps } from "@/design-system";
+import { FormFeedback } from "@/components/FormFeedback";
+import { Button, Dialog, type ButtonProps } from "@/design-system";
 
 import { setTripArchived } from "./archiving";
 
@@ -42,7 +43,7 @@ export function ArchiveTripButton({ tripId, tripName, archived, variant = "secon
       <Button variant={variant} loading={pending && !confirming} onClick={archived ? run : () => setConfirming(true)}>
         {archived ? "Restaurar viagem" : "Arquivar viagem"}
       </Button>
-      {error && !confirming && <Notice tone="error" role="alert">{error}</Notice>}
+      <FormFeedback error={error} />
       {!archived && (
         <Dialog
           open={confirming}
@@ -50,7 +51,6 @@ export function ArchiveTripButton({ tripId, tripName, archived, variant = "secon
           title={`Arquivar ${tripName}?`}
           description="A viagem sairá da lista de ativas. Os dados serão preservados no histórico."
         >
-          {error && <Notice tone="error" role="alert">{error}</Notice>}
           <div className="ec-dialog__actions">
             <Button variant="secondary" disabled={pending} onClick={() => setConfirming(false)}>Cancelar</Button>
             <Button loading={pending} onClick={run}>Arquivar viagem</Button>

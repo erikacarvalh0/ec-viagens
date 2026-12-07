@@ -109,7 +109,7 @@ export function PaymentPlanForm({ tripId }: { tripId: string }) {
             Cada parcela precisa ser de pelo menos {formatBRL(MIN_INSTALLMENT_CENTS)} (regra do Asaas).
           </small>
         </label>
-        <FormFeedback error={state.error} success={state.success && "Plano criado com sucesso!"} />
+        <FormFeedback trigger={state} error={state.error} success={state.success && "Plano criado com sucesso!"} />
         <SubmitButton pendingLabel="Criando...">Criar plano</SubmitButton>
       </form>
     </div>

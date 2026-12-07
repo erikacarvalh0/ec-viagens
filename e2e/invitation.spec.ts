@@ -25,7 +25,7 @@ test("only one of two authenticated users can redeem an invitation", async ({ br
     const winner = pages.find(page => page.url().endsWith("/settings/profile"))!;
     await expect(winner.getByRole("checkbox", { name: /Autorizo lembretes de pagamento por e-mail/ })).toBeVisible();
     const loser = pages.find(page => !page.url().endsWith("/settings/profile"))!;
-    await expect(loser.locator("form").getByRole("alert")).toContainText("Este convite expirou, já foi usado ou é inválido.");
+    await expect(loser.locator(".ec-toast")).toContainText("Este convite expirou, já foi usado ou é inválido.");
     expect(await db.tripMember.count({ where: { tripId: trip.id } })).toBe(1);
   } finally {
     await Promise.all(contexts.map(context => context.close()));

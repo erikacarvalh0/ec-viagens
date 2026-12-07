@@ -17,6 +17,8 @@ export default async function ProfilePage() {
     select: { name: true, email: true, city: true, state: true, whatsapp: true, paymentReminderConsentAt: true },
   });
 
+  const location = matchSavedLocation(user.state, user.city);
+
   return (
     <main className="members-page account-page account-page--profile">
       <PageHeading title="Seu jeito de estar no grupo." description="Mantenha seus dados atualizados para facilitar a organização das viagens." />
@@ -28,9 +30,11 @@ export default async function ProfilePage() {
             initial={{
               name: user.name,
               // Older profiles may hold a state or city typed by hand.
-              ...matchSavedLocation(user.state, user.city),
+              ...location,
               whatsapp: user.whatsapp ?? "",
             }}
+            // Saving as shown stores those in the lists' form.
+            outdated={(user.state ?? "") !== location.state || (user.city ?? "") !== location.city}
           />
         </section>
         <div className="account-page__preferences">

@@ -17,7 +17,7 @@ import { transportReminderMessage, whatsappShareUrl } from "./transport-reminder
 export function TransportReminder({ tripId, names, groupUrl }: { tripId: string; names: string[]; groupUrl?: string }) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<TransportReminderResult | null>(null);
-  const [copyError, setCopyError] = useState("");
+  const [copyError, setCopyError] = useState<{ error: string } | null>(null);
   const message = transportReminderMessage(names);
   const sent = result?.sent ?? 0;
 
@@ -43,10 +43,10 @@ export function TransportReminder({ tripId, names, groupUrl }: { tripId: string;
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(message);
-              setCopyError("");
+              setCopyError(null);
               window.open(groupUrl, "_blank", "noopener,noreferrer");
             } catch {
-              setCopyError("Não foi possível copiar a mensagem.");
+              setCopyError({ error: "Não foi possível copiar a mensagem." });
             }
           }}
         >
@@ -54,10 +54,11 @@ export function TransportReminder({ tripId, names, groupUrl }: { tripId: string;
         </Button>
       )}
       <FormFeedback
+        trigger={result}
         error={result?.error}
         success={result !== null && !result.error && (sent === 1 ? "Lembrete enviado para 1 pessoa." : `Lembrete enviado para ${sent} pessoas.`)}
       />
-      <FormFeedback error={copyError} />
+      <FormFeedback trigger={copyError} error={copyError?.error} />
     </div>
   );
 }

@@ -28,11 +28,20 @@ test("creates, edits, archives and restores a trip", async ({ page, context }) =
   await page.getByRole("link", { name: "Editar viagem" }).click();
   // The address given when creating the trip is kept.
   await expect(page.getByLabel("Endereço")).toHaveValue("Estrada dos Ipês, 120");
+  // Nothing to save until a field changes, and again if it goes back.
+  const save = page.getByRole("button", { name: "Salvar alterações" });
+  await expect(save).toBeDisabled();
   await page.getByLabel("Nome da viagem *").fill(edited);
-  await page.getByRole("button", { name: "Salvar alterações" }).click();
+  await expect(save).toBeEnabled();
+  await page.getByLabel("Nome da viagem *").fill(name);
+  await expect(save).toBeDisabled();
+  await page.getByLabel("Nome da viagem *").fill(edited);
+  await save.click();
   // Saving returns to the trip's page, at its new address.
-  await expect(page).toHaveURL(/\/trips\/viagem-e2e-atualizada(-\d+)?\/overview\?salvo=1$/);
-  await expect(page.getByRole("status")).toContainText("Viagem atualizada.");
+  // The toast shows once: the "?salvo=1" that asked for it leaves the address.
+  await expect(page).toHaveURL(/\/trips\/viagem-e2e-atualizada(-\d+)?\/overview$/);
+  // A floating toast, not a notice in the page.
+  await expect(page.locator(".ec-toast")).toHaveText("Viagem atualizada.");
   await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
   // The old address stops working and points to the user's trips instead.
   await page.goto(oldOverview);

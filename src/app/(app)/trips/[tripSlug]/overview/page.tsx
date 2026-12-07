@@ -1,6 +1,7 @@
 import { Users, Wallet } from "lucide-react";
 
 import { PageHeading } from "@/components/PageHeading";
+import { SavedToast } from "@/components/SavedToast";
 import { LinkButton, Metric, Notice, TripCard } from "@/design-system";
 import { AdminAttention, AdminFinance } from "@/features/dashboard/AdminPanels";
 import { count } from "@/features/dashboard/format";
@@ -35,7 +36,7 @@ export default async function TripOverviewPage({ params, searchParams }: PagePro
   const isAdmin = membership.role === "ADMIN";
   const archived = Boolean(trip.archivedAt);
   const path = (page: string) => `/trips/${encodeURIComponent(trip.slug)}/${page}`;
-  const saved = salvo === "1" && <Notice tone="success" role="status">Viagem atualizada.</Notice>;
+  const saved = salvo === "1" && <SavedToast message="Viagem atualizada." />;
 
   if (archived) {
     const card = tripCardProps(trip, { next: false, today: brazilDate(new Date()) });
