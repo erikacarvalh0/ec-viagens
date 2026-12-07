@@ -47,7 +47,7 @@ export function ChargeReminderSettings({
         >
           Retomar lembretes
         </Button>
-        <FormFeedback compact error={feedback.error} success={feedback.success} />
+        <FormFeedback trigger={feedback} error={feedback.error} success={feedback.success} />
       </div>
     );
   }
@@ -83,7 +83,7 @@ export function ChargeReminderSettings({
           Parar lembretes
         </Button>
       </div>
-      <FormFeedback compact error={feedback.error} success={feedback.success} />
+      <FormFeedback trigger={feedback} error={feedback.error} success={feedback.success} />
     </div>
   );
 }

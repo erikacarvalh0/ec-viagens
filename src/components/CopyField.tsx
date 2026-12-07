@@ -53,7 +53,7 @@ export function CopyField({
         <code ref={valueRef} className="copy-field__value">{value}</code>
         <Button type="button" size="sm" onClick={copy}>{buttonLabel}</Button>
       </div>
-      <FormFeedback error={error} success={copied} compact />
+      <FormFeedback error={error} success={copied} inline compact />
     </div>
   );
 }

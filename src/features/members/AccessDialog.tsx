@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
+import { FormFeedback } from "@/components/FormFeedback";
 import { Button, Dialog, Input, Notice, Select } from "@/design-system";
 import { assignResponsibility, removeResponsibility } from "@/features/responsibilities/actions";
 import { responsibilityAreas, type ResponsibilityInput } from "@/features/responsibilities/schema";
@@ -115,7 +116,7 @@ export function AccessDialog({ tripId, tripName, member, lastAdmin }: {
               {member.name} tem duas funções: {member.titles.map((entry) => responsibilityAreas[entry.title]).join(" e ")}. Mudar a responsabilidade aqui mantém só a escolhida.
             </Notice>
           )}
-          {error && <Notice tone="error" role="alert">{error}</Notice>}
+          <FormFeedback error={error} />
           <div className="ec-dialog__actions">
             <Button variant="secondary" disabled={pending} onClick={close}>Cancelar</Button>
             <Button type="submit" loading={pending}>Salvar acesso</Button>

@@ -10,14 +10,16 @@ import { updateReminderConsent } from "./consent";
 export function ConsentForm({ email, initialConsent }: { email: string; initialConsent: boolean }) {
   const [consent, setConsent] = useState(initialConsent);
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState("");
+  const [saved, setSaved] = useState(initialConsent);
+  const [result, setResult] = useState<{ error: string } | null>(null);
 
   return (
     <form className="consent-form" onSubmit={(event) => {
       event.preventDefault();
       startTransition(async () => {
-        const result = await updateReminderConsent(consent);
-        setMessage(result.error || "Preferência atualizada.");
+        const outcome = await updateReminderConsent(consent);
+        setResult({ error: outcome.error ?? "" });
+        if (!outcome.error) setSaved(consent);
       });
     }}>
       <div className="ec-panel account-card">
@@ -34,8 +36,8 @@ export function ConsentForm({ email, initialConsent }: { email: string; initialC
             {" "}Desmarque a opção e salve para retirar o consentimento.
           </p>
         </div>
-        <FormFeedback success={message} />
-        <Button className="account-form__submit" type="submit" disabled={pending}>
+        <FormFeedback trigger={result} error={result?.error} success={result !== null && !result.error && "Preferência atualizada."} />
+        <Button className="account-form__submit" type="submit" disabled={pending || consent === saved}>
           {pending ? "Salvando..." : "Salvar preferência"}
         </Button>
       </div>

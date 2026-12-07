@@ -49,7 +49,7 @@ export default async function TravelPage({ params }: PageProps) {
         description={`${current.trip.name} · Informe seus deslocamentos. Ida e retorno podem ser diferentes.`}
         action={<LinkButton variant="secondary" href={`/trips/${encodeURIComponent(tripSlug)}/travel/group`}>Transporte do grupo</LinkButton>}
       />
-      <TravelForm isAdmin={isAdmin} profile={profile} tripId={current.trip.id} tripLocation={current.trip.locationName ?? ""} />
+      <TravelForm isAdmin={isAdmin} profile={profile} tripId={current.trip.id} tripLocation={current.trip.locationName ?? ""} saved={Boolean(travel)} />
       <Notice title="A organização começa com suas informações">
         Você edita somente seu deslocamento. As preferências ajudam o grupo a combinar o transporte, sem contratação pela plataforma.
       </Notice>

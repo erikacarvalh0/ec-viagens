@@ -6,6 +6,7 @@ import { FieldError, errorProps } from "@/components/FieldError";
 import { FormFeedback } from "@/components/FormFeedback";
 import { InfoTip } from "@/components/InfoTip";
 import { SubmitButton } from "@/components/SubmitButton";
+import { useDirtyForm } from "@/components/useDirtyForm";
 import { useBlurValidation } from "@/components/useBlurValidation";
 import { Checkbox, Input, Select } from "@/design-system";
 import { LocationFields } from "@/features/profile/LocationFields";
@@ -56,15 +57,21 @@ export function TravelForm({
   isAdmin,
   profile,
   tripLocation,
+  saved = false,
 }: {
   tripId: string;
   isAdmin: boolean;
   profile: TravelProfile;
   /** Where the trip goes; it fills the return's origin until one is saved. */
   tripLocation: string;
+  /** The person already saved their transport: saving again needs a change. */
+  saved?: boolean;
 }) {
   const action = saveTravelDetails.bind(null, tripId);
   const [state, formAction] = useActionState(action, { error: "" });
+  // A save takes the current values as the new starting point.
+  const changes = useDirtyForm(state.success ? state : null);
+  const editing = saved || Boolean(state.success);
   const validation = useBlurValidation((form) => travelFormErrors(new FormData(form), isAdmin));
   const { errors } = validation;
   const required = !isAdmin;
@@ -87,6 +94,7 @@ export function TravelForm({
     <form
       className="travel-form"
       {...validation.formProps}
+      {...changes.formProps}
       // React resets a form after its action, which would also clear the
       // state and city lists and, on an error, everything typed. Submitting
       // in a transition keeps the fields; the button still shows it is saving.
@@ -198,8 +206,8 @@ export function TravelForm({
       <p className="travel-form__note">
         {isAdmin ? "Como administradora, seus dados de viagem são opcionais." : "Campos com * são obrigatórios."}
       </p>
-      <FormFeedback error={state.error} success={state.success && "Informações salvas!"} />
-      <SubmitButton className="travel-form__submit" pendingLabel="Salvando...">Salvar meu transporte</SubmitButton>
+      <FormFeedback trigger={state} error={state.error} success={state.success && "Informações salvas!"} />
+      <SubmitButton className="travel-form__submit" pendingLabel="Salvando..." disabled={editing && !changes.dirty}>Salvar meu transporte</SubmitButton>
     </form>
   );
 }

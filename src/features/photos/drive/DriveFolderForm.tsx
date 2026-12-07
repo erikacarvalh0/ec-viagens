@@ -87,7 +87,7 @@ export function DriveFolderForm({
           Link da pasta
           <Input name="folder" required placeholder="https://drive.google.com/drive/folders/..." />
         </label>
-        <FormFeedback error={state.error} success={state.success && "Pasta vinculada."} />
+        <FormFeedback trigger={state} error={state.error} success={state.success && "Pasta vinculada."} />
         <SubmitButton pendingLabel="Verificando a pasta...">Vincular pasta</SubmitButton>
       </form>
     </Card>

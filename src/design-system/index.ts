@@ -48,3 +48,6 @@ export type { TableColumn, TableProps } from "./primitives/Table";
 
 export { ColorPicker } from "./primitives/ColorPicker";
 export type { ColorPickerProps } from "./primitives/ColorPicker";
+
+export { Toast } from "./primitives/Toast";
+export type { ToastProps } from "./primitives/Toast";

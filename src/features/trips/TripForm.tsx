@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 
 import { useBlurValidation } from "@/components/useBlurValidation";
-import { Button, Dialog, Notice } from "@/design-system";
+import { FormFeedback } from "@/components/FormFeedback";
+import { Button, Dialog } from "@/design-system";
 
 import { TripFields } from "./TripFields";
 import { tripDraftErrors, tripDraftFromForm, tripDraftSchema, type TripDraft } from "./trip";
@@ -48,7 +49,7 @@ export function TripForm({ open, onClose, onCreate }: TripFormProps) {
     >
       <form className="trip-form" onSubmit={handleSubmit} {...validation.formProps}>
         <TripFields idPrefix="trip" errors={validation.errors} disabled={pending} autoFocus />
-        {error && <Notice tone="error" role="alert">{error}</Notice>}
+        <FormFeedback error={error} />
         <div className="trip-form__actions">
           <Button disabled={pending} onClick={onClose} type="button" variant="secondary">Cancelar</Button>
           <Button loading={pending} type="submit">Criar viagem</Button>

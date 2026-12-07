@@ -36,14 +36,13 @@ export function ActionButton({
   children,
 }: ActionButtonProps) {
   const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState("");
+  const [result, setResult] = useState<{ error?: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   const run = () => {
     setConfirming(false);
     startTransition(async () => {
-      const result = await action();
-      setMessage(result.error || successMessage);
+      setResult(await action());
     });
   };
 
@@ -58,7 +57,7 @@ export function ActionButton({
       >
         {pending ? pendingLabel : children}
       </Button>
-      <FormFeedback success={message} />
+      <FormFeedback error={result?.error} success={result !== null && !result.error && successMessage} trigger={result} />
       {confirm && (
         <Dialog open={confirming} onClose={() => setConfirming(false)} title={confirm.title} description={confirm.description}>
           <div className="ec-dialog__actions">

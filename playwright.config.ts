@@ -27,6 +27,8 @@ export default defineConfig({
       AUTH_URL: "http://127.0.0.1:3100",
       // Invitation links are built from it.
       NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3100",
+      // Toasts go away after 2 s; slow test machines need longer to read them.
+      NEXT_PUBLIC_TOAST_MS: "10000",
       // Placeholder OAuth client: renders the Google button; tests never complete OAuth.
       AUTH_GOOGLE_ID: "e2e-google-client-id",
       AUTH_GOOGLE_SECRET: "e2e-google-client-secret",

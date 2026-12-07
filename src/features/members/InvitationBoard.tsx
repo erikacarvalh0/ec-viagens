@@ -6,6 +6,7 @@ import { useActionState, useState, useTransition } from "react";
 import { FieldError, errorProps } from "@/components/FieldError";
 import { SubmitButton } from "@/components/SubmitButton";
 import { useBlurValidation } from "@/components/useBlurValidation";
+import { FormFeedback } from "@/components/FormFeedback";
 import { Badge, Button, Input, Select, Notice, Table, type BadgeTone } from "@/design-system";
 
 import { AcceptancesDialog, type Acceptance } from "./AcceptancesDialog";
@@ -128,7 +129,7 @@ export function InvitationBoard({ tripId, archived, invitations, defaultExpiry }
                 </div>
                 <SubmitButton pendingLabel="Gerando..." className="invitation-board__generate">{type === "individual" ? "Gerar convite individual" : "Gerar convite compartilhável"}</SubmitButton>
               </form>
-              {state.error && <Notice tone="error" role="alert">{state.error}</Notice>}
+              <FormFeedback trigger={state} error={state.error} />
             </>
           )}
         </section>
@@ -149,7 +150,7 @@ export function InvitationBoard({ tripId, archived, invitations, defaultExpiry }
 
       <section className="invitation-board__list" aria-labelledby="invitations-heading">
         <h2 id="invitations-heading" className="invitation-board__title">Convites gerados</h2>
-        {error && <Notice tone="error" role="alert">{error}</Notice>}
+        <FormFeedback error={error} />
         {invitations.length === 0 ? (
           <p className="invitation-board__muted">Nenhum convite gerado ainda.</p>
         ) : (

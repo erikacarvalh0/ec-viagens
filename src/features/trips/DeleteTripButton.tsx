@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { Button, Dialog, Input, LinkButton, Notice } from "@/design-system";
+import { FormFeedback } from "@/components/FormFeedback";
+import { Button, Dialog, Input, LinkButton } from "@/design-system";
 
 import { setTripArchived } from "./archiving";
 import { deleteEmptyTrip } from "./deletion";
@@ -73,7 +74,7 @@ export function DeleteTripButton({ tripId, tripName, slug, archived, blockers }:
           {blockers.charges && blockers.photos && (
             <p className="ec-dialog__description">Há também fotos na galeria, que precisariam ser removidas antes.</p>
           )}
-          {error && <Notice tone="error" role="alert">{error}</Notice>}
+          <FormFeedback error={error} />
           <div className="ec-dialog__actions">
             <Button variant="secondary" disabled={pending} onClick={close}>Cancelar</Button>
             {blockers.charges && !archived && <Button loading={pending} onClick={archiveInstead}>Arquivar em vez disso</Button>}
@@ -100,7 +101,7 @@ export function DeleteTripButton({ tripId, tripName, slug, archived, blockers }:
               autoComplete="off"
               disabled={pending}
             />
-            {error && <Notice tone="error" role="alert">{error}</Notice>}
+            <FormFeedback error={error} />
             <div className="ec-dialog__actions">
               <Button variant="secondary" disabled={pending} onClick={close}>Cancelar</Button>
               <Button type="submit" variant="danger" loading={pending} disabled={confirmation !== "EXCLUIR"}>

@@ -15,7 +15,7 @@ export function AcceptInvitation({ token }: { token: string }) {
   return (
     <form action={formAction} className="auth-card__form">
       <SubmitButton className="auth-card__action" pendingLabel="Entrando...">Aceitar convite</SubmitButton>
-      <FormFeedback error={state.error} />
+      <FormFeedback trigger={state} error={state.error} />
       {state.error && <p><Link className="ec-link" href="/dashboard">Ir para minhas viagens</Link></p>}
     </form>
   );
