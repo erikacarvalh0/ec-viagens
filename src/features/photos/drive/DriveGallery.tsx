@@ -2,6 +2,7 @@
 import { EmptyState, LinkButton, Notice } from "@/design-system";
 import { logUnexpectedError } from "@/lib/errors";
 
+import { PhotoDownloadLink } from "../PhotoDownloadLink";
 import { DriveFolderForm, DriveShareSteps } from "./DriveFolderForm";
 import { type DriveFolder, type DrivePhoto, getDriveFolder, listDrivePhotos, serviceAccountEmail } from "./google";
 
@@ -77,16 +78,19 @@ export async function DriveGallery({
         <ul className="photo-grid" aria-label="Fotos da viagem">
           {photos.map((photo) => (
             <li key={photo.id} className="photo-card">
-              {/* The image URL is authenticated and private, not an external CDN. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/trips/${tripId}/drive-photos/${photo.id}`}
-                alt={photo.caption || "Foto da viagem"}
-                loading="lazy"
-                width={360}
-                height={360}
-                className="photo-image"
-              />
+              <div className="photo-card__media">
+                {/* The image URL is authenticated and private, not an external CDN. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/trips/${tripId}/drive-photos/${photo.id}`}
+                  alt={photo.caption || "Foto da viagem"}
+                  loading="lazy"
+                  width={360}
+                  height={360}
+                  className="photo-image"
+                />
+                <PhotoDownloadLink href={`/api/trips/${tripId}/drive-photos/${photo.id}?download=1`} caption={photo.caption} />
+              </div>
               <div className="photo-card__body">
                 {photo.caption && <p className="photo-card__caption">{photo.caption}</p>}
                 <p className="photo-card__meta">

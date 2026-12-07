@@ -6,6 +6,7 @@ import { Button, EmptyState, Input, LinkButton, Notice, Select } from "@/design-
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { PhotoUploadForm } from "@/features/photos/PhotoUploadForm";
 import { DriveFolderForm } from "@/features/photos/drive/DriveFolderForm";
+import { PhotoDownloadLink } from "@/features/photos/PhotoDownloadLink";
 import { DriveGallery } from "@/features/photos/drive/DriveGallery";
 import { serviceAccountEmail } from "@/features/photos/drive/google";
 import { DeletePhotoButton } from "@/features/photos/DeletePhotoButton";
@@ -125,22 +126,24 @@ export default async function TripPhotosPage({
         <ul className="photo-grid" aria-label="Fotos da viagem">
           {visiblePhotos.map((photo) => (
             <li key={photo.id} className="photo-card">
-              {/* The image URL is authenticated and private, not an external CDN. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/trips/${tripId}/photos/${photo.id}?size=thumb`}
-                alt={photo.caption || "Foto da viagem"}
-                loading="lazy"
-                width={360}
-                height={360}
-                className="photo-image"
-              />
+              <div className="photo-card__media">
+                {/* The image URL is authenticated and private, not an external CDN. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/trips/${tripId}/photos/${photo.id}?size=thumb`}
+                  alt={photo.caption || "Foto da viagem"}
+                  loading="lazy"
+                  width={360}
+                  height={360}
+                  className="photo-image"
+                />
+                <PhotoDownloadLink href={`/api/trips/${tripId}/photos/${photo.id}?download=1`} caption={photo.caption} />
+              </div>
               <div className="photo-card__body">
                 {photo.caption && <p className="photo-card__caption">{photo.caption}</p>}
                 <p className="photo-card__meta">Enviada por {photo.uploadedBy.name}</p>
                 <p className="photo-card__links">
                   <a className="ec-link" href={`/api/trips/${tripId}/photos/${photo.id}`} target="_blank" rel="noopener noreferrer">Ver foto maior</a>
-                  <a className="ec-link" href={`/api/trips/${tripId}/photos/${photo.id}?download=1`}>Baixar foto</a>
                 </p>
                 {(isAdmin || photo.uploadedById === membership.userId) && (
                   <div className="photo-card__manage">
