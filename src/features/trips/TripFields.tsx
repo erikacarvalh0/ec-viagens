@@ -1,3 +1,7 @@
+"use client";
+
+import { useState, type ChangeEvent } from "react";
+
 import { FieldError, errorProps } from "@/components/FieldError";
 import { ColorPicker, Input, type InputProps } from "@/design-system";
 
@@ -14,6 +18,12 @@ type TripFieldsProps = {
 
 /** The fields of EC/TripForm, shared by the new-trip dialog and the edit page. */
 export function TripFields({ idPrefix, initial = {}, errors, disabled, autoFocus }: TripFieldsProps) {
+  // The map link only makes sense once there is a place to point to.
+  const [place, setPlace] = useState({ locationName: initial.locationName ?? "", address: initial.address ?? "" });
+  const showMap = Boolean(place.locationName.trim() || place.address.trim() || initial.mapUrl || errors.mapUrl);
+  const trackPlace = (name: "locationName" | "address") => ({
+    onChange: (event: ChangeEvent<HTMLInputElement>) => setPlace((current) => ({ ...current, [name]: event.target.value })),
+  });
   const field = (name: keyof TripDraft, label: string, props: InputProps = {}) => {
     const id = `${idPrefix}-${name}`;
     return (
@@ -39,9 +49,9 @@ export function TripFields({ idPrefix, initial = {}, errors, disabled, autoFocus
         {field("startsAt", "Data de ida", { type: "date" })}
         {field("endsAt", "Data de retorno", { type: "date" })}
       </div>
-      {field("locationName", "Destino", { maxLength: 120, placeholder: "Ex.: Ibiúna, SP" })}
-      {field("address", "Endereço", { maxLength: 200, placeholder: "Ex.: Estrada dos Ipês, 120 · Ibiúna, SP" })}
-      {field("mapUrl", "Link do mapa", { type: "url", placeholder: "https://maps.google.com/..." })}
+      {field("locationName", "Destino", { maxLength: 120, placeholder: "Ex.: Ibiúna, SP", ...trackPlace("locationName") })}
+      {field("address", "Endereço", { maxLength: 200, placeholder: "Ex.: Estrada dos Ipês, 120 · Ibiúna, SP", ...trackPlace("address") })}
+      {showMap && field("mapUrl", "Link do mapa", { type: "url", placeholder: "https://maps.google.com/..." })}
       <div className="form-field">
         <label htmlFor={`${idPrefix}-themeColor`}>Cor da viagem</label>
         <small id={`${idPrefix}-theme-hint`} className="muted">Personalize a identidade visual da viagem ou mantenha as cores do vamos juntas.</small>

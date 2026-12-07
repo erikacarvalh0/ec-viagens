@@ -37,7 +37,7 @@ Import them from `@/design-system`.
   `<input>`.
 - **Badge** — a state label. `tone`: `brand`, `neutral`, `success`,
   `warning`, `error`. Always with text, never as an action.
-- **Notice** — persistent context or feedback, with an optional `title`.
+- **Notice** — persistent context or feedback, with an optional `title`. Its children sit in one block (`.ec-notice__body`), so text and inline links flow as a paragraph.
   `tone`: `info`, `warning`, `success`, `error`.
 - **TripCard** — a trip with the user's role, destination, dates, people,
   one supporting line and one action link; the whole card follows the link.

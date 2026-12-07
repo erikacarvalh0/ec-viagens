@@ -72,7 +72,7 @@ export function AppShell({ userName, today, trips, galleryEnabled, children }: A
     { id: "trips", label: "Viagens", href: "/trips", icon: CalendarDays },
     { id: "participants", label: participating ? "Meu grupo" : "Participantes", href: base ? `${base}/members` : "/participants", icon: Users },
     { id: "payments", label: participating ? "Meus pagamentos" : "Pagamentos", href: base ? `${base}/payments` : "/payments", icon: Wallet },
-    { id: "transport", label: "Transporte", href: base ? `${base}/travel` : "/transport", icon: CarFront },
+    { id: "transport", label: "Transporte", href: base ? `${base}/travel/group` : "/transport", icon: CarFront },
     ...(galleryEnabled
       ? [{ id: "gallery", label: "Galeria", href: base ? `${base}/photos` : "/gallery", icon: Camera } as NavItem]
       : []),

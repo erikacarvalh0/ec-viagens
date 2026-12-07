@@ -317,6 +317,14 @@
   font: 600 13px/20px var(--ec-font);
 }
 
+.ec-notice__body > * {
+  margin: 0;
+}
+
+.ec-notice__body > * + * {
+  margin-top: 4px;
+}
+
 .ec-notice--info {
   background: var(--ec-subtle);
 }

@@ -15,7 +15,8 @@ export function Notice({ tone = "info", title, className = "", children, ...rest
   return (
     <div className={classes} {...rest}>
       {title && <p className="ec-notice__title">{title}</p>}
-      {children}
+      {/* One block, so text and inline links in it flow as a paragraph. */}
+      {children != null && children !== false && <div className="ec-notice__body">{children}</div>}
     </div>
   );
 }

@@ -1,7 +1,5 @@
-import Link from "next/link";
-
 import { PageHeading } from "@/components/PageHeading";
-import { EmptyState, Notice, TripCard } from "@/design-system";
+import { EmptyState, LinkButton, Notice, TripCard } from "@/design-system";
 import { brazilDate } from "@/lib/dates";
 
 import { filterTripsByArchive } from "./history";
@@ -37,7 +35,8 @@ export async function TripPicker({ userId, title, description, page, action, sup
       {trips.length === 0 ? (
         <EmptyState
           title="Você não tem viagens ativas no momento."
-          description={<Link href="/trips">Ver suas viagens</Link>}
+          description="As viagens arquivadas ficam no histórico."
+          action={<LinkButton variant="secondary" href="/trips">Ver suas viagens</LinkButton>}
         />
       ) : (
         <ul className="trip-list">

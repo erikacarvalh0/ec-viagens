@@ -26,10 +26,11 @@ export default async function TravelPage({ params }: PageProps) {
     // Older profiles may hold a state or city typed by hand.
     ...matchSavedLocation(currentUser.state, currentUser.city),
     whatsapp: currentUser.whatsapp ?? "",
-    outboundAt: toDateInputValue(travel?.outboundAt),
+    // Before anything is saved, the dates start as the trip's own.
+    outboundAt: toDateInputValue(travel ? travel.outboundAt : current.trip.startsAt),
     outboundPeriod: travel?.outboundPeriod ?? "",
     outboundOrigin: travel?.outboundOrigin ?? "",
-    returnAt: toDateInputValue(travel?.returnAt),
+    returnAt: toDateInputValue(travel ? travel.returnAt : current.trip.endsAt ?? current.trip.startsAt),
     returnPeriod: travel?.returnPeriod ?? "",
     returnOrigin: travel?.returnOrigin ?? "",
     transportMode: travel?.transportMode ?? "",

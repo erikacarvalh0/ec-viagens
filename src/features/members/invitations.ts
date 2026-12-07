@@ -38,7 +38,7 @@ export async function getInvitation(token: string) {
 
   return prisma.invitation.findUnique({
     where: { tokenHash: hashToken(token) },
-    include: { trip: { select: { name: true, archivedAt: true, locationName: true, startsAt: true, endsAt: true } } },
+    include: { trip: { select: { name: true, archivedAt: true } } },
   });
 }
 

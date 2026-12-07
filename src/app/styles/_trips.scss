@@ -21,7 +21,8 @@
   color: var(--ec-muted);
 }
 
-.dashboard > .ec-empty-state {
+.dashboard > .ec-empty-state,
+.trip-picker > .ec-empty-state {
   margin-bottom: 20px;
 }
 
@@ -41,6 +42,7 @@
 .trip-form__dates {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start; // An error under one date leaves the other field where it is.
   gap: 16px;
 }
 

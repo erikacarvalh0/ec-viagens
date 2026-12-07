@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultInvitationDate, parseInvitationOptions } from "./invitation-options";
+import { defaultInvitationDate, invitationFieldErrors, parseInvitationOptions } from "./invitation-options";
 
 const now = new Date("2026-12-02T15:00:00Z");
 function form(values: Record<string, string>) {
@@ -27,5 +27,23 @@ describe("invitation options", () => {
   });
   it("ignores capacity for individual invitations", () => {
     expect(parseInvitationOptions(form({ type: "individual", maxUses: "20" }), now).maxUses).toBeNull();
+  });
+  describe("field messages", () => {
+    it("accepts today and a future date", () => {
+      expect(invitationFieldErrors(form({ expiresAt: "2026-12-02" }), now)).toEqual({});
+      expect(invitationFieldErrors(form({ type: "shared", maxUses: "5", expiresAt: "2026-12-09" }), now)).toEqual({});
+    });
+    it("explains an empty, invalid or past date", () => {
+      expect(invitationFieldErrors(form({}), now).expiresAt).toBe("Informe a data de expiração.");
+      expect(invitationFieldErrors(form({ expiresAt: "2026-02-30" }), now).expiresAt).toBe("Informe uma data válida.");
+      expect(invitationFieldErrors(form({ expiresAt: "2026-12-01" }), now).expiresAt).toBe("Escolha hoje ou uma data futura.");
+    });
+    it.each(["", "0", "1.5", "abc"])("asks for a whole limit of at least 1, not %j", (maxUses) => {
+      expect(invitationFieldErrors(form({ type: "shared", maxUses, expiresAt: "2026-12-09" }), now).maxUses)
+        .toBe("Informe uma quantidade inteira, de pelo menos 1.");
+    });
+    it("ignores the limit of an individual invitation", () => {
+      expect(invitationFieldErrors(form({ type: "individual", maxUses: "0", expiresAt: "2026-12-09" }), now)).toEqual({});
+    });
   });
 });

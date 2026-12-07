@@ -30,7 +30,7 @@ test("sidebar selects a trip and restores generic navigation", async ({ page, co
       await expect(selector).toHaveValue(trip.slug);
       await expect(nav.getByRole("link", { name: "Participantes" })).toHaveAttribute("href", base + "/members");
       await expect(nav.getByRole("link", { name: "Pagamentos" })).toHaveAttribute("href", base + "/payments");
-      await expect(nav.getByRole("link", { name: "Transporte" })).toHaveAttribute("href", base + "/travel");
+      await expect(nav.getByRole("link", { name: "Transporte" })).toHaveAttribute("href", base + "/travel/group");
       await expect(nav.getByRole("link", { name: "Galeria" })).toHaveAttribute("href", base + "/photos");
       await nav.getByRole("link", { name: "Participantes" }).click();
       await expect(page).toHaveURL(base + "/members");
@@ -48,7 +48,7 @@ test("sidebar selects a trip and restores generic navigation", async ({ page, co
     await page.getByRole("link", { name: /: Viagem B$/ }).click();
     await expect(page).toHaveURL(`/trips/${trips[1].slug}/overview`);
     await expect(selector).toHaveValue(trips[1].slug);
-    await expect(nav.getByRole("link", { name: "Transporte" })).toHaveAttribute("href", `/trips/${trips[1].slug}/travel`);
+    await expect(nav.getByRole("link", { name: "Transporte" })).toHaveAttribute("href", `/trips/${trips[1].slug}/travel/group`);
   } finally {
     try {
       await db.trip.deleteMany({ where: { id: { in: trips.map((trip) => trip.id) } } });

@@ -26,3 +26,30 @@ export function parseInvitationOptions(data: FormData, now = new Date()) {
   const maxUses = shared && parsed.limit !== "" ? z.coerce.number().int().min(1).max(2147483647).parse(parsed.limit) : null;
   return { shared, maxUses, expiresAt };
 }
+
+/**
+ * One message per field for the invitation form, as the person fills it
+ * (`useBlurValidation`). The server still checks with `parseInvitationOptions`.
+ */
+export function invitationFieldErrors(data: FormData, now = new Date()): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const date = String(data.get("expiresAt") ?? "");
+  if (!date) {
+    errors.expiresAt = "Informe a data de expiração.";
+  } else {
+    const instant = new Date(date + "T12:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(instant.getTime()) || instant.toISOString().slice(0, 10) !== date) {
+      errors.expiresAt = "Informe uma data válida.";
+    } else if (date < brazilDate(now)) {
+      errors.expiresAt = "Escolha hoje ou uma data futura.";
+    }
+  }
+  // Only a shared invitation with a limit sends `maxUses`.
+  if (data.get("type") === "shared" && data.has("maxUses")) {
+    const limit = String(data.get("maxUses") ?? "").trim();
+    if (!/^\d+$/.test(limit) || Number(limit) < 1 || Number(limit) > 2147483647) {
+      errors.maxUses = "Informe uma quantidade inteira, de pelo menos 1.";
+    }
+  }
+  return errors;
+}

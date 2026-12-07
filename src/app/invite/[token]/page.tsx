@@ -3,8 +3,6 @@ import { AuthLayout } from "@/features/auth/AuthLayout";
 import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
 import { AcceptInvitation } from "@/features/members/AcceptInvitation";
 import { getInvitation } from "@/features/members/invitations";
-import { formatTripDatesLong } from "@/features/trips/trip";
-import { toDateInputValue } from "@/lib/dates";
 import { auth } from "@/lib/auth";
 
 type PageProps = {
@@ -49,16 +47,12 @@ export default async function InvitationPage({ params }: PageProps) {
     );
   }
 
-  const where = trip.locationName ? `, em ${trip.locationName}` : "";
-  const dates = trip.startsAt || trip.endsAt
-    ? ` ${formatTripDatesLong({ startsAt: toDateInputValue(trip.startsAt), endsAt: toDateInputValue(trip.endsAt) })}.`
-    : "";
   return (
     <AuthLayout
       title="Falta pouco para fazer parte."
       footnote={`Convite ${invitation.shared ? "compartilhável" : "individual · uso único"} · válido até ${expiryDate.format(invitation.expiresAt)}.`}
     >
-      <p>Confirme sua participação na viagem {trip.name}{where}.{dates}</p>
+      <p>Confirme sua participação em {trip.name}. Entre com sua conta Google para conferir todos os detalhes da viagem.</p>
       <AcceptInvitation token={token} />
     </AuthLayout>
   );
