@@ -633,6 +633,14 @@ html:has(.ec-dialog[open]) {
   text-decoration: underline;
 }
 
+/* A button that opens something in place, shown as a link (e.g. "2 pessoas"). */
+button.ec-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
 /* Metric: 104 high, radius 12, icon in a tinted square. */
 .ec-metric {
   display: flex;

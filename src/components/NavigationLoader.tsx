@@ -20,6 +20,11 @@ export function useNavigationLoader() {
   const [pendingFrom, setPendingFrom] = useState<string | null>(null);
   const pending = pendingFrom !== null && pendingFrom === pathname;
 
+  // Arriving anywhere ends the navigation. Without this, coming back to the
+  // page it started from (e.g. saving a form returns to the trip) would look
+  // like the same navigation still pending.
+  useEffect(() => setPendingFrom(null), [pathname]);
+
   useEffect(() => {
     if (!pending) return;
     const timer = window.setTimeout(() => setPendingFrom(null), GIVE_UP_MS);
