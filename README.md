@@ -1,5 +1,26 @@
 # EC Viagens ♡
 
+> **Stack:** Next.js, React 19, TypeScript, Prisma, PostgreSQL, Auth.js, Asaas, Resend,
+> AWS S3, Sass, Vitest, Playwright
+
+## Overview
+
+A private app for planning group trips: members, invitations, rides, payment plans and
+shared photos in one place. It runs in production.
+
+## Highlights
+
+- **Payments end to end.** Payment plans and individual charges through Asaas, with
+  webhook reconciliation and recovery, member balances, reports and CSV export.
+- **Access control that respects history.** Every trip read requires membership,
+  admin actions require an admin role, and archived trips keep their members so people
+  never lose access to past records.
+- **Production discipline.** Staging and production environments, controlled database
+  migrations and 8 CI workflows.
+- **Tested where it matters:** 236 merged PRs, 139 test files and 17 Playwright
+  end-to-end suites.
+- **Its own design system**, built from a Figma file, with tokens and usage rules.
+
 Private group-trip planning application built with Next.js 15, React 19,
 TypeScript, Prisma 6, PostgreSQL, Auth.js, Sass and Vitest.
 
