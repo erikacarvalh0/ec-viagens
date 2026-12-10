@@ -69,3 +69,31 @@ test("reminders wait for consent, and admins learn when a participant withdraws 
     await db.$disconnect();
   }
 });
+
+test("admins see that a charge without a payment link gets no reminders", async ({ page, context }) => {
+  const db = e2eDatabase();
+  const admin = await signInAs(context, db, "reminders-nolink-admin", "Admin Sem Link");
+  const trip = await db.trip.create({ data: { name: "Reminders no link E2E", slug: randomUUID() } });
+  const users = [admin.id];
+  try {
+    const dani = await db.user.create({ data: { name: "Dani Sem Link", email: `dani-${randomUUID()}@example.test`, paymentReminderConsentAt: new Date() } });
+    users.push(dani.id);
+    await db.tripMember.create({ data: { tripId: trip.id, userId: admin.id, role: "ADMIN" } });
+    const member = await db.tripMember.create({ data: { tripId: trip.id, userId: dani.id, role: "MEMBER" } });
+    const plan = await db.paymentPlan.create({ data: { tripId: trip.id, name: "Pacote", amountCents: 10000 } });
+    // Saved while Asaas failed: open, but without a link.
+    await db.charge.create({ data: { paymentPlanId: plan.id, memberId: member.id, amountCents: 10000, dueAt: new Date("2030-01-15T12:00:00Z"), reminderDay: 1 } });
+
+    await page.goto("/trips/" + trip.slug + "/payments");
+    await expect(page.locator("tbody tr", { hasText: "Dani Sem Link" })).toContainText("Sem link: não recebe lembretes");
+    await page.getByRole("button", { name: "Detalhes da cobrança: Dani Sem Link · Pacote" }).click();
+    await expect(page.getByRole("dialog").getByText("Sem link de pagamento, a participante não recebe lembretes por e-mail.")).toBeVisible();
+  } finally {
+    await db.$transaction([
+      db.charge.deleteMany({ where: { plan: { tripId: trip.id } } }),
+      db.trip.delete({ where: { id: trip.id } }),
+      db.user.deleteMany({ where: { id: { in: users } } }),
+    ]);
+    await db.$disconnect();
+  }
+});
