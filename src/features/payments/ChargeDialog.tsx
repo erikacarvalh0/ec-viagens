@@ -102,6 +102,9 @@ export function ChargeDialog({ tripId, isAdmin, charge }: {
           {isAdmin && charge.open && (
             <section className="charge-dialog__section" aria-labelledby={`asaas-${charge.id}`}>
               <h3 id={`asaas-${charge.id}`}>Cobrança no Asaas</h3>
+              {!charge.paymentUrl && (
+                <p className="charge-dialog__note">Sem link de pagamento, a participante não recebe lembretes por e-mail. Gere o link para que voltem a sair.</p>
+              )}
               <div className="charge-dialog__actions">
                 <RecoveryButton tripId={tripId} chargeId={charge.id} linked={charge.linked} variant="secondary" />
                 {charge.cancellable && <CancelChargeButton tripId={tripId} chargeId={charge.id} variant="secondary" />}

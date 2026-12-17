@@ -54,59 +54,59 @@ enum Period {
 }
 
 model User {
-  id          String       @id @default(cuid())
-  name        String
-  email        String       @unique
-  googleSubject String? @unique
-  sessionVersion Int @default(0)
-  city        String?
-  state       String?
+  id                       String                 @id @default(cuid())
+  name                     String
+  email                    String                 @unique
+  googleSubject            String?                @unique
+  sessionVersion           Int                    @default(0)
+  city                     String?
+  state                    String?
   /// Contact for the trip group (rides, coordination); reminders go by e-mail.
-  whatsapp    String?      @unique
+  whatsapp                 String?                @unique
   /// Opt-in for payment reminders by e-mail; null means not granted.
   paymentReminderConsentAt DateTime?
-  memberships TripMember[]
-  photos      Photo[]
-  emailVerifiedAt DateTime?
-  acceptedInvitations Invitation[]
-  invitationAcceptances InvitationAcceptance[]
+  memberships              TripMember[]
+  photos                   Photo[]
+  emailVerifiedAt          DateTime?
+  acceptedInvitations      Invitation[]
+  invitationAcceptances    InvitationAcceptance[]
 }
 
 model Trip {
-  id           String        @id @default(cuid())
-  name         String
+  id               String        @id @default(cuid())
+  name             String
   /// URL segment derived from the name; changes when the trip is renamed.
-  slug         String        @unique
-  startsAt     DateTime?
-  endsAt       DateTime?
-  locationName String?
-  address      String?
-  mapUrl       String?
+  slug             String        @unique
+  startsAt         DateTime?
+  endsAt           DateTime?
+  locationName     String?
+  address          String?
+  mapUrl           String?
   /// Optional, as in the profile: the state's UF ("SP") and the city's official name.
-  state        String?
-  city         String?
+  state            String?
+  city             String?
   /// Invite link of the group's WhatsApp chat (https://chat.whatsapp.com/...).
   whatsappGroupUrl String?
-  createdAt    DateTime      @default(now())
-  archivedAt   DateTime?
+  createdAt        DateTime      @default(now())
+  archivedAt       DateTime?
   /// Google Drive folder the gallery shows, shared with the app's service account.
-  driveFolderId String?
-  themeColor    String?
-  themePalette  Json?
-  themeVersion  Int?
-  memberships  TripMember[]
-  invitations  Invitation[]
-  paymentPlans PaymentPlan[]
-  photos       Photo[]
+  driveFolderId    String?
+  themeColor       String?
+  themePalette     Json?
+  themeVersion     Int?
+  memberships      TripMember[]
+  invitations      Invitation[]
+  paymentPlans     PaymentPlan[]
+  photos           Photo[]
 }
 
 model TripMember {
-  id      String     @id @default(cuid())
+  id      String        @id @default(cuid())
   tripId  String
   userId  String
-  role    MemberRole @default(MEMBER)
-  trip    Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  user    User       @relation(fields: [userId], references: [id])
+  role    MemberRole    @default(MEMBER)
+  trip    Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id])
   travel  TravelInfo?
   titles  MemberTitle[]
   charges Charge[]
@@ -125,42 +125,42 @@ model MemberTitle {
 }
 
 model TravelInfo {
-  id              String      @id @default(cuid())
-  memberId        String      @unique
-  outboundAt      DateTime?
-  outboundPeriod  Period?
-  outboundOrigin  String?
-  returnAt        DateTime?
-  returnPeriod    Period?
-  returnOrigin    String?
-  transportMode   String?
-  needsRide       Boolean     @default(false)
-  interestedVan   Boolean     @default(false)
-  shareUber       Boolean     @default(false)
-  offersRide      Boolean     @default(false)
-  rideOutbound    Boolean     @default(false)
-  rideReturn      Boolean     @default(false)
-  member          TripMember  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  id             String     @id @default(cuid())
+  memberId       String     @unique
+  outboundAt     DateTime?
+  outboundPeriod Period?
+  outboundOrigin String?
+  returnAt       DateTime?
+  returnPeriod   Period?
+  returnOrigin   String?
+  transportMode  String?
+  needsRide      Boolean    @default(false)
+  interestedVan  Boolean    @default(false)
+  shareUber      Boolean    @default(false)
+  offersRide     Boolean    @default(false)
+  rideOutbound   Boolean    @default(false)
+  rideReturn     Boolean    @default(false)
+  member         TripMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
 }
 
 model Invitation {
-  shared Boolean @default(false)
-  maxUses Int?
-  useCount Int @default(0)
-  id        String           @id @default(cuid())
-  tripId    String
-  tokenHash String           @unique
+  shared          Boolean                @default(false)
+  maxUses         Int?
+  useCount        Int                    @default(0)
+  id              String                 @id @default(cuid())
+  tripId          String
+  tokenHash       String                 @unique
   /// The token encrypted with a key derived from AUTH_SECRET, so admins can
   /// copy a pending link again. Null for links created before that.
   tokenCiphertext String?
-  expiresAt DateTime
-  status    InvitationStatus @default(PENDING)
-  createdAt DateTime         @default(now())
+  expiresAt       DateTime
+  status          InvitationStatus       @default(PENDING)
+  createdAt       DateTime               @default(now())
   /// Who accepted the invitation (unknown for those accepted before this was kept).
-  acceptedById String?
-  acceptedBy   User?         @relation(fields: [acceptedById], references: [id], onDelete: SetNull)
-  trip      Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  acceptances  InvitationAcceptance[]
+  acceptedById    String?
+  acceptedBy      User?                  @relation(fields: [acceptedById], references: [id], onDelete: SetNull)
+  trip            Trip                   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  acceptances     InvitationAcceptance[]
 }
 
 /// Who joined a trip through a shared link, and when.
@@ -176,39 +176,39 @@ model InvitationAcceptance {
 }
 
 model PaymentPlan {
-  id          String   @id @default(cuid())
-  tripId      String
-  name        String
-  amountCents Int
-  dueDay      Int?
+  id              String   @id @default(cuid())
+  tripId          String
+  name            String
+  amountCents     Int
+  dueDay          Int?
   /// Highest number of installments the participant can choose on the Asaas payment page.
-  maxInstallments Int @default(1)
-  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  charges     Charge[]
+  maxInstallments Int      @default(1)
+  trip            Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  charges         Charge[]
 }
 
 model Charge {
-  id             String        @id @default(cuid())
-  paymentPlanId  String
-  memberId       String
+  id                 String              @id @default(cuid())
+  paymentPlanId      String
+  memberId           String
   /// Asaas payment link; every payment created from it carries this charge's ID as externalReference.
-  asaasPaymentLinkId String?   @unique
-  amountCents    Int
-  dueAt          DateTime
-  paidAt         DateTime?
-  status         ChargeStatus  @default(PENDING)
+  asaasPaymentLinkId String?             @unique
+  amountCents        Int
+  dueAt              DateTime
+  paidAt             DateTime?
+  status             ChargeStatus        @default(PENDING)
   /// What the participant should open now: the payment link, then the next unpaid installment.
-  paymentUrl     String?
+  paymentUrl         String?
   /// Day of the month (1–31) of the monthly e-mail reminder. Starts as the day the participant
   /// was added to the plan; past the end of a shorter month it falls on the month's last day.
-  reminderDay    Int
+  reminderDay        Int
   /// Set while the participant has stopped the monthly reminders for this charge.
   remindersStoppedAt DateTime?
-  createdAt      DateTime      @default(now())
-  plan           PaymentPlan   @relation(fields: [paymentPlanId], references: [id], onDelete: Cascade)
-  member         TripMember    @relation(fields: [memberId], references: [id])
-  events         PaymentEvent[]
-  installments   ChargeInstallment[]
+  createdAt          DateTime            @default(now())
+  plan               PaymentPlan         @relation(fields: [paymentPlanId], references: [id], onDelete: Cascade)
+  member             TripMember          @relation(fields: [memberId], references: [id])
+  events             PaymentEvent[]
+  installments       ChargeInstallment[]
 
   @@index([status, dueAt])
 }
@@ -233,27 +233,27 @@ model ChargeInstallment {
 }
 
 model PaymentEvent {
-  id              String   @id @default(cuid())
+  id              String @id @default(cuid())
   chargeId        String
-  externalEventId String   @unique
+  externalEventId String @unique
   eventType       String
   payload         Json
-  charge          Charge   @relation(fields: [chargeId], references: [id], onDelete: Cascade)
+  charge          Charge @relation(fields: [chargeId], references: [id], onDelete: Cascade)
 }
 
 model Photo {
-  id           String   @id @default(cuid())
+  id           String  @id @default(cuid())
   tripId       String
   uploadedById String
-  storageKey   String   @unique
-  thumbnailKey String?  @unique
+  storageKey   String  @unique
+  thumbnailKey String? @unique
   caption      String?
-  trip         Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  trip         Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  uploadedBy   User    @relation(fields: [uploadedById], references: [id])
 }
 
 model Notification {
-  id                  String    @id @default(cuid())
+  id                  String             @id @default(cuid())
   /// E-mail the reminder is addressed to (a WhatsApp number on reminders from before e-mail).
   recipient           String
   kind                NotificationKind
@@ -265,4 +265,34 @@ model Notification {
   status              NotificationStatus @default(PENDING)
 
   @@unique([kind, referenceId, scheduledFor])
+}
+
+/// One execution of a scheduled job, so a run that did nothing can be told
+/// apart from a run that never happened without the host's logs.
+model CronRun {
+  id                 String        @id @default(cuid())
+  /// The job's route, e.g. "payment-reminders".
+  job                String
+  /// The X-Request-Id of the response, to match a failure to the host's logs.
+  requestId          String
+  startedAt          DateTime
+  finishedAt         DateTime
+  status             CronRunStatus
+  /// True when EMAIL_REMINDERS_ENABLED was off: nothing is queued or sent.
+  disabled           Boolean       @default(false)
+  /// Monthly reminders queued in this run.
+  scheduled          Int           @default(0)
+  /// Reminders sent in this run.
+  sent               Int           @default(0)
+  /// Charges due a monthly reminder today but left out for lacking a payment link.
+  chargesWithoutLink String[]      @default([])
+  /// The error's class (and Prisma code) on failure; never its message, which can hold private data.
+  error              String?
+
+  @@index([job, startedAt])
+}
+
+enum CronRunStatus {
+  SUCCEEDED
+  FAILED
 }

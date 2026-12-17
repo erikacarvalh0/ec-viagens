@@ -67,6 +67,27 @@ again that the charge is open, has a payment link and has not been stopped,
 that the participant still consents, and that their e-mail is still the one
 the reminder was addressed to. Otherwise the reminder is cancelled.
 
+A charge without a payment link (Asaas failed while issuing it) gets no
+reminder, since the e-mail is the link. Admins see "Sem link: não recebe
+lembretes" on its row in the payments list; "Gerar link de pagamento" in its
+"Detalhes" fixes it, and reminders resume from the next reminder day.
+
+### Cron runs
+
+Each authorized run of the cron is stored in `CronRun`, because Vercel keeps
+runtime logs only briefly on the current plan. A run records whether sending
+was off (`disabled`), how many monthly reminders it queued (`scheduled`) and
+sent (`sent`), the charges due a reminder that day but left out for lacking a
+link (`chargesWithoutLink`), and, on failure, the error's class only (its
+message can carry private data). `requestId` matches the `X-Request-Id` of a
+failed response and the `reminder_*` log lines. No row for a day means Vercel
+did not call the cron, or the call was refused (missing or wrong `CRON_SECRET`).
+
+```sql
+SELECT "startedAt", status, disabled, scheduled, sent, "chargesWithoutLink", error
+FROM "CronRun" WHERE job = 'payment-reminders' ORDER BY "startedAt" DESC LIMIT 14;
+```
+
 A reminder is claimed (`PROCESSING`) before Resend is called and is never
 retried automatically: a failure or timeout marks it `REVIEW_REQUIRED` (see
 `docs/notification-operations.md`). `SENT` means Resend accepted the e-mail,

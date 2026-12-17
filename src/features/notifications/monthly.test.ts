@@ -7,7 +7,7 @@ vi.mock("@/lib/prisma", () => ({
 
 import { reminderDaysFor, scheduleMonthlyReminders } from "./monthly";
 
-const charge = (id: string, email: string) => ({ id, member: { user: { email } } });
+const charge = (id: string, email: string, paymentUrl: string | null = `https://asaas.test/${id}`) => ({ id, paymentUrl, member: { user: { email } } });
 
 describe("monthly reminder days", () => {
   it.each([
@@ -44,14 +44,13 @@ describe("scheduling monthly reminders", () => {
     // 22:30 on the 30th in Brazil (already December 1st in UTC).
     const result = await scheduleMonthlyReminders(new Date("2026-12-01T01:30:00Z"));
 
-    expect(result).toEqual({ scheduled: 2 });
+    expect(result).toEqual({ scheduled: 2, withoutLink: [] });
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: {
         status: { in: ["PENDING", "OVERDUE"] },
         reminderDay: { in: [30, 31] },
         remindersStoppedAt: null,
         createdAt: { lt: new Date("2026-11-30T03:00:00Z") },
-        paymentUrl: { not: null },
         plan: { trip: { archivedAt: null } },
         member: { user: { paymentReminderConsentAt: { not: null } } },
       },
@@ -68,8 +67,26 @@ describe("scheduling monthly reminders", () => {
     });
   });
 
+  it("leaves out charges without a payment link and reports them", async () => {
+    mocks.findMany.mockResolvedValue([charge("charge-1", "ana@example.test"), charge("charge-2", "bia@example.test", null)]);
+
+    const result = await scheduleMonthlyReminders(new Date("2026-12-09T15:00:00Z"));
+
+    expect(result).toEqual({ scheduled: 1, withoutLink: ["charge-2"] });
+    expect(mocks.createMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: [expect.objectContaining({ referenceId: "charge-1" })],
+    }));
+  });
+
+  it("reports charges without a link even when nothing is queued", async () => {
+    mocks.findMany.mockResolvedValue([charge("charge-2", "bia@example.test", null)]);
+
+    await expect(scheduleMonthlyReminders(new Date("2026-12-09T15:00:00Z"))).resolves.toEqual({ scheduled: 0, withoutLink: ["charge-2"] });
+    expect(mocks.createMany).not.toHaveBeenCalled();
+  });
+
   it("does not write when no charge is due", async () => {
-    await expect(scheduleMonthlyReminders(new Date("2026-11-15T15:00:00Z"))).resolves.toEqual({ scheduled: 0 });
+    await expect(scheduleMonthlyReminders(new Date("2026-11-15T15:00:00Z"))).resolves.toEqual({ scheduled: 0, withoutLink: [] });
     expect(mocks.createMany).not.toHaveBeenCalled();
   });
 });

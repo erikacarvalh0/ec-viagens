@@ -1,5 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 
+import { recordCronRun } from "@/features/notifications/cron-runs";
 import { dispatchDuePaymentReminders } from "@/features/notifications/dispatch";
 import { scheduleMonthlyReminders } from "@/features/notifications/monthly";
 
@@ -7,9 +8,11 @@ export const runtime = "nodejs";
 // Called once a day (vercel.json): queues the day's monthly reminders, then sends what is due.
 export const maxDuration = 60;
 
+const JOB = "payment-reminders";
+
 export async function GET(request: Request) {
   const requestId = randomUUID();
-  const startedAt = Date.now();
+  const startedAt = new Date();
   const secret = process.env.CRON_SECRET;
 
   if (!secret) {
@@ -25,12 +28,32 @@ export async function GET(request: Request) {
     return Response.json({ error: "Unauthorized." }, { status: 401 });
   }
 
+  // Each run is stored in CronRun: the host keeps its logs only briefly.
+  let scheduled = 0;
+  let chargesWithoutLink: string[] = [];
   try {
-    const { scheduled } = await scheduleMonthlyReminders();
+    const monthly = await scheduleMonthlyReminders();
+    scheduled = monthly.scheduled;
+    chargesWithoutLink = monthly.withoutLink ?? [];
+    if (chargesWithoutLink.length) {
+      // Charge IDs only: enough for an admin to find them, nothing personal.
+      console.warn(JSON.stringify({ event: "reminder_skipped_without_link", requestId, chargeIds: chargesWithoutLink }));
+    }
     const result = await dispatchDuePaymentReminders();
-    return Response.json({ scheduled, ...result });
-  } catch {
-    console.warn(JSON.stringify({ event: "reminder_processing_failed", requestId, status: 500, durationMs: Date.now() - startedAt }));
+    await recordCronRun({
+      job: JOB,
+      requestId,
+      startedAt,
+      status: "SUCCEEDED",
+      disabled: Boolean(result.disabled),
+      scheduled,
+      sent: result.processed,
+      chargesWithoutLink,
+    });
+    return Response.json({ scheduled, ...result, withoutLink: chargesWithoutLink.length });
+  } catch (error) {
+    console.warn(JSON.stringify({ event: "reminder_processing_failed", requestId, status: 500, durationMs: Date.now() - startedAt.getTime() }));
+    await recordCronRun({ job: JOB, requestId, startedAt, status: "FAILED", scheduled, chargesWithoutLink, error });
     return Response.json({ error: "Reminder processing failed." }, { status: 500, headers: { "X-Request-Id": requestId } });
   }
 }
