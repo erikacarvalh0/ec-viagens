@@ -16,6 +16,8 @@ export function reminderDaysFor(date: string): number[] {
  * reminder day is today, unless the participant stopped them or does not
  * allow e-mail reminders. A paid charge is no longer open, so its reminders
  * stop by themselves. Safe to run twice: a charge gets one reminder per day.
+ * A charge without a payment link gets no reminder (the e-mail is the link);
+ * those are returned in `withoutLink`, so the cron run records them.
  */
 export async function scheduleMonthlyReminders(now = new Date()) {
   if (process.env.EMAIL_REMINDERS_ENABLED !== "true") {
@@ -36,22 +38,22 @@ export async function scheduleMonthlyReminders(now = new Date()) {
       remindersStoppedAt: null,
       // The participant just got the link on the day they were added to the plan.
       createdAt: { lt: startOfToday },
-      paymentUrl: { not: null },
       plan: { trip: { archivedAt: null } },
       member: { user: { paymentReminderConsentAt: { not: null } } },
     },
-    select: { id: true, member: { select: { user: { select: { email: true } } } } },
+    select: { id: true, paymentUrl: true, member: { select: { user: { select: { email: true } } } } },
   });
 
-  const data = charges.map((charge) => ({
+  const withoutLink = charges.filter((charge) => !charge.paymentUrl).map((charge) => charge.id);
+  const data = charges.filter((charge) => charge.paymentUrl).map((charge) => ({
     recipient: charge.member.user.email,
     kind: "PAYMENT_REMINDER" as const,
     referenceId: charge.id,
     scheduledFor,
     status: "PENDING" as const,
   }));
-  if (!data.length) return { scheduled: 0 };
+  if (!data.length) return { scheduled: 0, withoutLink };
 
   const { count } = await prisma.notification.createMany({ data, skipDuplicates: true });
-  return { scheduled: count };
+  return { scheduled: count, withoutLink };
 }

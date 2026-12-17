@@ -31,7 +31,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("monthly payment r
       return prisma.tripMember.create({ data: { tripId, userId: created.id } });
     }
 
-    async function charge(key: string, data: Partial<{ reminderDay: number; status: "PENDING" | "OVERDUE" | "PAID"; remindersStoppedAt: Date; createdAt: Date }> = {}, user?: Parameters<typeof participant>[1]) {
+    async function charge(key: string, data: Partial<{ reminderDay: number; status: "PENDING" | "OVERDUE" | "PAID"; remindersStoppedAt: Date; createdAt: Date; paymentUrl: string | null }> = {}, user?: Parameters<typeof participant>[1]) {
       const member = await participant(key, user);
       const created = await prisma.charge.create({ data: {
         paymentPlanId: plan.id,
@@ -53,6 +53,7 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("monthly payment r
     await charge("stopped", { remindersStoppedAt: new Date("2026-11-20") });
     await charge("addedToday", { createdAt: new Date("2026-11-30T10:00:00Z") });
     await charge("noConsent", {}, { consent: false });
+    await charge("noLink", { paymentUrl: null });
   });
 
   afterAll(async () => {
@@ -67,9 +68,10 @@ describe.skipIf(process.env.RUN_POSTGRES_INTEGRATION !== "1")("monthly payment r
   });
 
   it("queues one reminder per open charge due today, once, and skips the rest", async () => {
-    await expect(scheduleMonthlyReminders(now)).resolves.toEqual({ scheduled: 2 });
+    // The charge without a payment link gets no reminder, but is reported.
+    await expect(scheduleMonthlyReminders(now)).resolves.toEqual({ scheduled: 2, withoutLink: [chargeIds.noLink] });
     // A second run the same day (e.g. a retried cron) adds nothing.
-    await expect(scheduleMonthlyReminders(now)).resolves.toEqual({ scheduled: 0 });
+    await expect(scheduleMonthlyReminders(now)).resolves.toEqual({ scheduled: 0, withoutLink: [chargeIds.noLink] });
 
     const queued = await prisma.notification.findMany({
       where: { referenceId: { in: Object.values(chargeIds) } },

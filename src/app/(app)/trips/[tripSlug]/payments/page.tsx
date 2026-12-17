@@ -141,7 +141,9 @@ export default async function TripPaymentsPage({ params }: PageProps) {
         </span>
       );
       // A note on the admin's row when reminders need attention.
+      // Reminders carry the payment link, so a charge without one gets none.
       const note = !isAdmin || !open ? null
+        : !charge.paymentUrl ? "Sem link: não recebe lembretes"
         : charge.remindersStoppedAt ? "Lembretes parados"
         : !charge.member.user.paymentReminderConsentAt && details.reminders.withdrawn ? "Lembrete cancelado" : null;
       const badge = (tone: ChargeDetails["status"]["tone"], label: string, extra?: string | null) => (
