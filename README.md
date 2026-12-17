@@ -7,6 +7,23 @@ members can see.
 Live at [viagens.erikacarvalho.dev](https://viagens.erikacarvalho.dev). The
 interface is in Brazilian Portuguese.
 
+It is also where I study AI-assisted development: how to plan work for coding
+agents and keep what they deliver reliable.
+
+## How it was built
+
+I defined the requirements, scope and priorities, and directed AI coding agents
+that implemented them. The process is what keeps the result reliable:
+
+- **Clear scope per task.** Work is split into small pull requests, and the
+  business rules and the reasons behind them are written down in `docs/`.
+- **Human review.** I review and merge every pull request and decide when to
+  release.
+- **Automated checks.** CI runs types, lint, unit tests, PostgreSQL integration
+  tests and Playwright browser tests.
+- **Separate environments.** Changes go to staging first, then to production,
+  and database migrations run through their own manual workflows.
+
 ## Features
 
 ### Accounts and profile
@@ -213,7 +230,7 @@ push and pull request.
   from `staging` to `main`, which Vercel deploys to production.
 - Database migrations are not applied by the deploy. The manual workflows
   **Staging database migrations** and **Production database migrations**
-  (GitHub Actions) apply them, and production runs require approval.
+  (GitHub Actions) apply them.
 - The checklist, monitoring gates and rollback steps are in
   [docs/production-release-runbook.md](docs/production-release-runbook.md).
 
