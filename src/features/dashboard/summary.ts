@@ -1,7 +1,7 @@
 import type { ChargeStatus, TripTitle } from "@prisma/client";
 
 import { buildFinancialReport } from "@/features/payments/report";
-import { chargeProgress } from "@/features/payments/status";
+import { chargeProgress, isOpenStatus, nextDueAt } from "@/features/payments/status";
 import { filterTripsByArchive } from "@/features/trips/history";
 import { memberTrips } from "@/features/trips/member-trips";
 import { sortTripsByPriority } from "@/features/trips/sort";
@@ -72,18 +72,14 @@ type ChargeRow = {
 /** The open part of a charge, or null when nothing is left to pay. */
 export function openCharge(charge: ChargeRow, trip: { name: string; slug: string }, now = new Date()): OpenCharge | null {
   const { status, paidCents } = chargeProgress(charge, now);
-  if (status !== "PENDING" && status !== "OVERDUE") return null;
-  const nextDue = charge.installments
-    .filter((installment) => installment.status !== "PAID")
-    .map((installment) => installment.dueAt)
-    .sort((a, b) => a.getTime() - b.getTime())[0] ?? charge.dueAt;
+  if (!isOpenStatus(status)) return null;
   return {
     id: charge.id,
     tripName: trip.name,
     tripSlug: trip.slug,
     planName: charge.plan.name,
     outstandingCents: charge.amountCents - paidCents,
-    dueAt: nextDue.toISOString().slice(0, 10),
+    dueAt: nextDueAt(charge).toISOString().slice(0, 10),
     status,
   };
 }
@@ -116,7 +112,7 @@ export async function loadAdminSummary(tripId: string, memberCount: number, now 
     paidCents: report.paidCents,
     outstandingCents: report.outstandingCents,
     overdueCents: report.overdueCents,
-    openCharges: progress.filter(({ status }) => status === "PENDING" || status === "OVERDUE").length,
+    openCharges: progress.filter(({ status }) => isOpenStatus(status)).length,
   };
 }
 

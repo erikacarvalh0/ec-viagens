@@ -9,7 +9,7 @@ import { brazilDate, calendarDateToUtcNoon, isCalendarDate } from "@/lib/dates";
 import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-import { createChargePaymentLink, deactivateAsaasPaymentLink } from "./asaas";
+import { linkCharge } from "./link";
 
 export type IssueChargesState = ActionState & { issued?: number };
 
@@ -100,7 +100,8 @@ export async function issueCharges(
             status: "PENDING",
           },
         });
-      const link = await createChargePaymentLink({
+      // When "Gerar link de pagamento" linked it meanwhile, that link stays.
+      await linkCharge({
         chargeId: charge.id,
         amountCents: selectedPlan.amountCents,
         maxInstallments: selectedPlan.maxInstallments,
@@ -108,12 +109,6 @@ export async function issueCharges(
         planName: selectedPlan.name,
         memberName: member.user.name,
       });
-      // Claim only an unlinked charge: "Gerar link de pagamento" may have linked it meanwhile.
-      const claimed = await prisma.charge.updateMany({
-        where: { id: charge.id, asaasPaymentLinkId: null },
-        data: { asaasPaymentLinkId: link.id, paymentUrl: link.url },
-      });
-      if (claimed.count !== 1) await deactivateAsaasPaymentLink(link.id).catch(() => undefined);
     } catch (error) {
       logUnexpectedError("payments.issueCharges", error);
       failed.push(member.user.name);

@@ -24,6 +24,15 @@ describe("openCharge", () => {
     });
   });
 
+  it("ignores a cancelled installment when saying when it is due", () => {
+    expect(openCharge(charge({
+      installments: [
+        { amountCents: 72000, status: "CANCELLED", dueAt: new Date("2026-11-05T12:00:00Z") },
+        { amountCents: 72000, status: "PENDING", dueAt: new Date("2026-12-10T12:00:00Z") },
+      ],
+    }), trip, now)?.dueAt).toBe("2026-12-10");
+  });
+
   it("marks a link nobody paid by the due date as overdue, as the payments page does", () => {
     expect(openCharge(charge({ dueAt: new Date("2026-11-20T12:00:00Z") }), trip, now)?.status).toBe("OVERDUE");
   });
