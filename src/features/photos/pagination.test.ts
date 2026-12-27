@@ -15,4 +15,14 @@ describe("photo gallery pagination", () => {
   it("has no cursor for the final page", () => {
     expect(getNextPhotoCursor([{ id: "photo1" }], 24)).toBeNull();
   });
+
+  it("rejects zero, negative and fractional page sizes", () => {
+    for (const size of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => getNextPhotoCursor([{ id: "photo1" }, { id: "photo2" }], size)).toThrow("Invalid photo page size.");
+    }
+  });
+
+  it("rejects pages larger than the supported maximum", () => {
+    expect(() => getNextPhotoCursor([{ id: "photo1" }], 101)).toThrow("Invalid photo page size.");
+  });
 });

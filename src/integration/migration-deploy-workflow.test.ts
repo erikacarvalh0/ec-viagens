@@ -13,10 +13,8 @@ describe("PostgreSQL migration integration workflow", () => {
   expect(workflow).toContain("--to-schema-datamodel");
   expect(workflow).toContain("--exit-code");
  });
- it("runs the PostgreSQL-backed integration suites", () => {
-  const command = workflow.split("\n").find((line) => line.includes("npx vitest run")) ?? "";
-  for (const suite of ["postgres", "trip-membership", "payment-lifecycle"]) {
-   expect(command).toContain(`src/integration/${suite}.test.ts`);
-  }
+ it("runs the whole integration directory, so no database suite is left out", () => {
+  expect(workflow).toContain('RUN_POSTGRES_INTEGRATION: "1"');
+  expect(workflow).toMatch(/npx vitest run src\/integration$/m);
  });
 });
