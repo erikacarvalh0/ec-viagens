@@ -8,6 +8,7 @@ import { Button, Dialog, Input, LinkButton } from "@/design-system";
 
 import { setTripArchived } from "./archiving";
 import { deleteEmptyTrip } from "./deletion";
+import { tripPath } from "./path";
 
 type DeleteTripButtonProps = {
   tripId: string;
@@ -44,7 +45,7 @@ export function DeleteTripButton({ tripId, tripName, slug, archived, blockers }:
       setError(result.error);
       return;
     }
-    router.push(`/trips/${encodeURIComponent(slug)}/overview`);
+    router.push(tripPath(slug, "overview"));
     router.refresh();
   });
 
@@ -78,7 +79,7 @@ export function DeleteTripButton({ tripId, tripName, slug, archived, blockers }:
           <div className="ec-dialog__actions">
             <Button variant="secondary" disabled={pending} onClick={close}>Cancelar</Button>
             {blockers.charges && !archived && <Button loading={pending} onClick={archiveInstead}>Arquivar em vez disso</Button>}
-            {!blockers.charges && <LinkButton href={`/trips/${encodeURIComponent(slug)}/photos`}>Ver galeria</LinkButton>}
+            {!blockers.charges && <LinkButton href={tripPath(slug, "photos")}>Ver galeria</LinkButton>}
             <Button variant="secondary" disabled>Excluir indisponível</Button>
           </div>
         </Dialog>

@@ -1,17 +1,11 @@
 import { ExpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-import { ArchivedTripError } from "./errors";
 import { newInvitationToken } from "./invitation-link";
-import { requireTripAdmin } from "./permissions";
-
-const LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+import { INVITATION_LIFETIME_MS, requireInvitingAdmin } from "./invitation-rules";
 
 export async function renewInvitation(tripId: string, invitationId: string): Promise<string> {
-  const membership = await requireTripAdmin(tripId);
-  if (membership.trip?.archivedAt) {
-    throw new ArchivedTripError("Archived trips cannot accept new invitations.");
-  }
+  await requireInvitingAdmin(tripId);
   const now = new Date();
   return prisma.$transaction(async (transaction) => {
     const invitation = await transaction.invitation.findFirst({
@@ -31,7 +25,7 @@ export async function renewInvitation(tripId: string, invitationId: string): Pro
         tripId,
         tokenHash,
         tokenCiphertext,
-        expiresAt: new Date(now.getTime() + LIFETIME_MS),
+        expiresAt: new Date(now.getTime() + INVITATION_LIFETIME_MS),
       },
     });
     return token;

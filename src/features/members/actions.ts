@@ -8,6 +8,7 @@ import type { ActionState } from "@/lib/action-state";
 import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 
 import { ArchivedTripError } from "./errors";
+import { invitationUrl } from "./invitation-link";
 import { parseInvitationOptions } from "./invitation-options";
 import { acceptInvitation, createInvitation } from "./invitations";
 import { changeMemberRole } from "./permissions";
@@ -19,9 +20,7 @@ export async function generateInvitation(
   _previous: MemberActionState,
   data: FormData = new FormData(),
 ): Promise<MemberActionState> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
-
-  if (!baseUrl) {
+  if (!process.env.NEXT_PUBLIC_APP_URL) {
     return { error: "Configure NEXT_PUBLIC_APP_URL para compartilhar convites." };
   }
 
@@ -29,11 +28,10 @@ export async function generateInvitation(
   try { options = parseInvitationOptions(data); } catch { return { error: "Informe uma data de expiração e um limite de utilizações válidos." }; }
   try {
     const token = await createInvitation(tripId, options);
-    const invitationUrl = new URL(`/invite/${token}`, baseUrl).toString();
     revalidatePath("/trips/[tripSlug]/members", "page");
 
     revalidatePath("/trips/[tripSlug]/members/invitations", "page");
-    return { error: "", invitationUrl };
+    return { error: "", invitationUrl: invitationUrl(token) ?? undefined };
   } catch (error) {
     logUnexpectedError("members.generateInvitation", error);
     if (error instanceof ArchivedTripError) {

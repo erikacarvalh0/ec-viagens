@@ -3,6 +3,8 @@
 import { transportInformed } from "@/features/dashboard/summary";
 import { requireTripAdmin } from "@/features/members/permissions";
 import { emailConfigured, sendEmail } from "@/features/notifications/email";
+import { tripPath } from "@/features/trips/path";
+import { appUrl } from "@/lib/app-url";
 import { brazilDate } from "@/lib/dates";
 import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -33,8 +35,7 @@ export async function sendTransportReminders(tripId: string): Promise<TransportR
   const pending = members.filter((member) => !transportInformed(member.travel));
   if (!pending.length) return { error: "Todo o grupo já informou o deslocamento." };
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
-  const url = baseUrl ? `${baseUrl}/trips/${encodeURIComponent(admin.trip.slug)}/travel` : undefined;
+  const url = appUrl(tripPath(admin.trip.slug, "travel")) ?? undefined;
   const day = brazilDate(new Date());
   let sent = 0;
   for (const member of pending) {

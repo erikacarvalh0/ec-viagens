@@ -38,16 +38,6 @@
   font: 400 14px/20px var(--ec-font);
 }
 
-.account-card__actions {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-}
-
-.account-card__actions .ec-button {
-  min-width: 280px;
-}
-
 .account-form {
   display: grid;
   gap: 20px;
@@ -119,10 +109,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .account-form__submit,
-  .account-card__actions,
-  .account-card__actions .ec-button,
-  .account-card__actions form {
+  .account-form__submit {
     justify-self: stretch;
     width: 100%;
     min-width: 0;

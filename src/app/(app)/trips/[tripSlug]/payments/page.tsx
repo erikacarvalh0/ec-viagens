@@ -1,7 +1,8 @@
 import { Wallet } from "lucide-react";
 
+import { MetricRow } from "@/components/MetricRow";
 import { PageHeading } from "@/components/PageHeading";
-import { Badge, LinkButton, Metric, Notice, SectionHeading, Table, type TableColumn } from "@/design-system";
+import { Badge, LinkButton, Notice, SectionHeading, Table, type TableColumn } from "@/design-system";
 import { count, shortDate } from "@/features/dashboard/format";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { ChargeDialog, type ChargeDetails } from "@/features/payments/ChargeDialog";
@@ -11,6 +12,7 @@ import { PaymentsActions } from "@/features/payments/PaymentsActions";
 import { formatBRL, planInstallments } from "@/features/payments/schema";
 import { CHARGE_STATUS_LABELS, CHARGE_STATUS_TONES, chargeProgress } from "@/features/payments/status";
 import { prisma } from "@/lib/prisma";
+import { tripPath } from "@/features/trips/path";
 
 type PageProps = { params: Promise<{ tripSlug: string }> };
 
@@ -202,11 +204,11 @@ export default async function TripPaymentsPage({ params }: PageProps) {
     return (
       <main className="members-page payments-page">
         <PageHeading title="Tudo certo com a sua parte." description={`${membership.trip.name} · Apenas suas cobranças são exibidas aqui.`} />
-        <ul className="overview__metrics">
-          <li><Metric icon={Wallet} label="Em aberto" value={formatBRL(openCents)} detail={count(openCount, "cobrança pendente", "cobranças pendentes")} /></li>
-          <li><Metric icon={Wallet} label="Pago" value={formatBRL(paidCents)} detail={paidCents ? "Pagamento registrado" : "Nenhum pagamento ainda"} /></li>
-          <li><Metric icon={Wallet} label="Próximo vencimento" value={next ? shortDate(next.date) : "—"} detail={next ? next.label : "Nada em aberto"} /></li>
-        </ul>
+        <MetricRow items={[
+          { icon: Wallet, label: "Em aberto", value: formatBRL(openCents), detail: count(openCount, "cobrança pendente", "cobranças pendentes") },
+          { icon: Wallet, label: "Pago", value: formatBRL(paidCents), detail: paidCents ? "Pagamento registrado" : "Nenhum pagamento ainda" },
+          { icon: Wallet, label: "Próximo vencimento", value: next ? shortDate(next.date) : "—", detail: next ? next.label : "Nada em aberto" },
+        ]} />
         {chargesOrEmpty}
         {cardNotice}
         <Notice title="Pagamento pelo Asaas">
@@ -238,8 +240,8 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       />
 
       <div className="payments-page__links">
-        <LinkButton variant="secondary" href={`/trips/${tripSlug}/payments/report`}>Relatório financeiro</LinkButton>
-        <LinkButton variant="ghost" href={`/trips/${tripSlug}/payments/notifications`}>Lembretes de pagamento</LinkButton>
+        <LinkButton variant="secondary" href={tripPath(tripSlug, "payments/report")}>Relatório financeiro</LinkButton>
+        <LinkButton variant="ghost" href={tripPath(tripSlug, "payments/notifications")}>Lembretes de pagamento</LinkButton>
       </div>
 
       <section className="payments-page__section" aria-labelledby="plans-heading">

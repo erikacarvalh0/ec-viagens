@@ -3,8 +3,9 @@ import Link from "next/link";
 
 import { AttentionCard, Badge, type AttentionItem } from "@/design-system";
 import { formatBRL } from "@/features/payments/schema";
+import { tripPath } from "@/features/trips/path";
 
-import { count, percent, tripPath } from "./format";
+import { count, percent } from "./format";
 import type { AdminSummary } from "./summary";
 
 type Trip = { name: string; slug: string };
@@ -17,7 +18,7 @@ export function AdminAttention({ trip, admin }: { trip: Trip; admin: AdminSummar
       icon: Users,
       title: `${count(admin.pendingInvitations, "convite aguarda", "convites aguardam")} aceite`,
       text: `${trip.name} · Acompanhe os convites enviados.`,
-      link: { label: "Gerenciar convites", href: tripPath(trip, "members") },
+      link: { label: "Gerenciar convites", href: tripPath(trip.slug, "members") },
     });
   }
   if (admin.missingTransport > 0) {
@@ -26,7 +27,7 @@ export function AdminAttention({ trip, admin }: { trip: Trip; admin: AdminSummar
       title: count(admin.missingTransport, "pessoa sem transporte informado", "pessoas sem transporte informado"),
       text: `${trip.name} · Veja quem falta em "Informações pendentes".`,
       // The group's page names who is missing and sends reminders.
-      link: { label: "Consultar deslocamentos", href: tripPath(trip, "travel/group") },
+      link: { label: "Consultar deslocamentos", href: tripPath(trip.slug, "travel/group") },
     });
   }
   return (
@@ -45,10 +46,10 @@ export function AdminFinance({ trip, admin }: { trip: Trip; admin: AdminSummary 
     <section className="ec-panel overview__finance" aria-label={`Financeiro · ${trip.name}`}>
       <div className="ec-panel__head">
         <h2>Financeiro · {trip.name}</h2>
-        <Link href={tripPath(trip, "payments/report")} className="ec-link">Ver relatório →</Link>
+        <Link href={tripPath(trip.slug, "payments/report")} className="ec-link">Ver relatório →</Link>
       </div>
       {admin.expectedCents === 0 ? (
-        <p className="overview__none">Nenhuma cobrança emitida nesta viagem ainda. <Link href={tripPath(trip, "payments")} className="ec-link">Criar um plano de pagamento →</Link></p>
+        <p className="overview__none">Nenhuma cobrança emitida nesta viagem ainda. <Link href={tripPath(trip.slug, "payments")} className="ec-link">Criar um plano de pagamento →</Link></p>
       ) : (
         <>
           <p className="overview__total"><strong>{formatBRL(admin.expectedCents)}</strong> previstos na viagem</p>

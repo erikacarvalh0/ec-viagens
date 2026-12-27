@@ -1,8 +1,10 @@
 import { ClipboardList, Link2, Users } from "lucide-react";
 
+import { MetricRow } from "@/components/MetricRow";
 import { PageHeading } from "@/components/PageHeading";
-import { LinkButton, Metric, Notice, SectionHeading, Table, type TableColumn } from "@/design-system";
+import { LinkButton, Notice, SectionHeading, Table, type TableColumn } from "@/design-system";
 import { responsibilityAreas } from "@/features/responsibilities/schema";
+import { tripPath } from "@/features/trips/path";
 
 import { AccessDialog, type AccessMember } from "./AccessDialog";
 
@@ -47,7 +49,7 @@ export function MemberManagement({
   tripId, tripSlug, tripName, locationName, isAdmin, archived, openInvitations, members,
 }: MemberManagementProps) {
   const adminCount = members.filter((member) => member.role === "ADMIN").length;
-  const invitationsHref = `/trips/${encodeURIComponent(tripSlug)}/members/invitations`;
+  const invitationsHref = tripPath(tripSlug, "members/invitations");
   const withTitles = members.filter((member) => member.titles.length > 0);
   const areas = [...new Set(withTitles.flatMap((member) => member.titles.map((entry) => entry.title)))]
     .map((title) => responsibilityAreas[title].toLowerCase());
@@ -67,13 +69,13 @@ export function MemberManagement({
         action={isAdmin && !archived ? <LinkButton href={invitationsHref}>Criar convite</LinkButton> : undefined}
       />
       {isAdmin && (
-        <ul className="overview__metrics">
-          <li><Metric icon={Users} label="Participantes" value={count(members.length, "pessoa", "pessoas")} detail="Vinculadas à viagem" /></li>
-          <li><Metric icon={Link2} label="Convites em aberto" value={count(openInvitations, "convite", "convites")}
-            detail={archived ? "Viagem arquivada: sem novos convites" : "Aguardam aceite individual"} /></li>
-          <li><Metric icon={ClipboardList} label="Responsabilidades" value={count(withTitles.length, "pessoa", "pessoas")}
-            detail={areas.length ? areas.join(" e ").replace(/^./, (c) => c.toUpperCase()) : "Nenhuma função atribuída"} /></li>
-        </ul>
+        <MetricRow items={[
+          { icon: Users, label: "Participantes", value: count(members.length, "pessoa", "pessoas"), detail: "Vinculadas à viagem" },
+          { icon: Link2, label: "Convites em aberto", value: count(openInvitations, "convite", "convites"),
+            detail: archived ? "Viagem arquivada: sem novos convites" : "Aguardam aceite individual" },
+          { icon: ClipboardList, label: "Responsabilidades", value: count(withTitles.length, "pessoa", "pessoas"),
+            detail: areas.length ? areas.join(" e ").replace(/^./, (c) => c.toUpperCase()) : "Nenhuma função atribuída" },
+        ]} />
       )}
       {isAdmin && archived && (
         <Notice tone="warning">Esta viagem está arquivada e não recebe novas participantes. Restaure a viagem para convidar alguém.</Notice>

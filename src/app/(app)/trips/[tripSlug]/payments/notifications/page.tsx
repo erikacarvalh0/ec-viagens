@@ -6,6 +6,7 @@ import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { cancelledReminderReason } from "@/features/notifications/cancelled-reason";
 import { ReviewButton } from "@/features/notifications/ReviewButton";
 import { prisma } from "@/lib/prisma";
+import { tripPath } from "@/features/trips/path";
 
 type PageProps = { params: Promise<{ tripSlug: string }> };
 
@@ -96,7 +97,7 @@ export default async function TripNotificationsPage({ params }: PageProps) {
         description={`${membership.trip.name} · Acompanhe os lembretes de pagamento por e-mail.`}
       />
       <div className="payments-page__links">
-        <LinkButton variant="secondary" href={`/trips/${tripSlug}/payments`}>Agendar numa cobrança</LinkButton>
+        <LinkButton variant="secondary" href={tripPath(tripSlug, "payments")}>Agendar numa cobrança</LinkButton>
         <LinkButton variant="ghost" href="/settings/profile">Preferências e consentimento</LinkButton>
       </div>
 

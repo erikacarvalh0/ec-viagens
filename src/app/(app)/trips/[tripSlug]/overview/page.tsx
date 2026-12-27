@@ -1,8 +1,9 @@
 import { Users, Wallet } from "lucide-react";
 
+import { MetricRow } from "@/components/MetricRow";
 import { PageHeading } from "@/components/PageHeading";
 import { SavedToast } from "@/components/SavedToast";
-import { LinkButton, Metric, Notice, TripCard } from "@/design-system";
+import { LinkButton, Notice, TripCard } from "@/design-system";
 import { AdminAttention, AdminFinance } from "@/features/dashboard/AdminPanels";
 import { count } from "@/features/dashboard/format";
 import { loadAdminSummary } from "@/features/dashboard/summary";
@@ -12,6 +13,7 @@ import { deletionBlockers } from "@/features/trips/deletion-blockers";
 import { ArchiveTripButton } from "@/features/trips/ArchiveTripButton";
 import { DeleteTripButton } from "@/features/trips/DeleteTripButton";
 import { memberTrips } from "@/features/trips/member-trips";
+import { tripPath } from "@/features/trips/path";
 import { nextTripId, tripCardProps } from "@/features/trips/trip-card";
 import { tripSubtitle } from "@/features/trips/trip";
 import { MeetingPlace, TripTabs } from "@/features/trips/TripPage";
@@ -35,7 +37,7 @@ export default async function TripOverviewPage({ params, searchParams }: PagePro
   if (!trip) throw new Error("A member's trip is missing from their trips.");
   const isAdmin = membership.role === "ADMIN";
   const archived = Boolean(trip.archivedAt);
-  const path = (page: string) => `/trips/${encodeURIComponent(trip.slug)}/${page}`;
+  const path = (page: string) => tripPath(trip.slug, page);
   const saved = salvo === "1" && <SavedToast message="Viagem atualizada." />;
 
   if (archived) {
@@ -81,13 +83,13 @@ export default async function TripOverviewPage({ params, searchParams }: PagePro
           action={<LinkButton href={path("edit")}>Editar viagem</LinkButton>}
         />
         {saved}
-        <ul className="overview__metrics">
-          <li><Metric icon={Users} label="Participantes" value={count(admin.memberCount, "pessoa", "pessoas")}
-            detail={admin.pendingInvitations ? `${count(admin.pendingInvitations, "convite aguarda", "convites aguardam")} aceite` : "Nenhum convite pendente"} /></li>
-          <li><Metric icon={Wallet} label="Valor previsto" value={formatBRL(admin.expectedCents)} detail={`${formatBRL(admin.paidCents)} já recebidos`} /></li>
-          <li><Metric icon={Wallet} label="Pendente total" value={formatBRL(admin.outstandingCents)}
-            detail={admin.overdueCents ? `Inclui ${formatBRL(admin.overdueCents)} em atraso` : "Nada em atraso"} /></li>
-        </ul>
+        <MetricRow items={[
+          { icon: Users, label: "Participantes", value: count(admin.memberCount, "pessoa", "pessoas"),
+            detail: admin.pendingInvitations ? `${count(admin.pendingInvitations, "convite aguarda", "convites aguardam")} aceite` : "Nenhum convite pendente" },
+          { icon: Wallet, label: "Valor previsto", value: formatBRL(admin.expectedCents), detail: `${formatBRL(admin.paidCents)} já recebidos` },
+          { icon: Wallet, label: "Pendente total", value: formatBRL(admin.outstandingCents),
+            detail: admin.overdueCents ? `Inclui ${formatBRL(admin.overdueCents)} em atraso` : "Nada em atraso" },
+        ]} />
         <div className="overview__panels">
           <AdminAttention trip={trip} admin={admin} />
           <AdminFinance trip={trip} admin={admin} />

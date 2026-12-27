@@ -1,3 +1,18 @@
+/** Month names, for dates written out ("22 de janeiro") and in short form ("22 jan."). */
+export const MONTH_NAMES = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+];
+export const SHORT_MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+
+/** Whether a text is a real calendar date as a date input sends it ("2027-02-30" is not). */
+export function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = calendarDateToUtcNoon(value);
+  // PostgreSQL has no year zero.
+  return !value.startsWith("0000") && !Number.isNaN(date.getTime()) && toDateInputValue(date) === value;
+}
+
 /**
  * Converts a calendar date from a date input ("YYYY-MM-DD") to a Date.
  *

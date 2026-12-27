@@ -14,6 +14,7 @@ import { EditCaptionForm } from "@/features/photos/EditCaptionForm";
 import { PHOTO_PAGE_SIZE, getNextPhotoCursor, photoPageSchema } from "@/features/photos/pagination";
 import { buildPhotoFilter, photoGalleryHref, photoGalleryQuerySchema } from "@/features/photos/filters";
 import { prisma } from "@/lib/prisma";
+import { tripPath } from "@/features/trips/path";
 
 export default async function TripPhotosPage({
   params,
@@ -96,7 +97,7 @@ export default async function TripPhotosPage({
       {linkFolder}
       <div className="photos-page__tools">
         <PhotoUploadForm tripId={tripId} />
-        <form className="ec-panel photo-form" method="get" action={`/trips/${tripSlug}/photos`} aria-labelledby="photo-filter-title">
+        <form className="ec-panel photo-form" method="get" action={tripPath(tripSlug, "photos")} aria-labelledby="photo-filter-title">
           <h2 id="photo-filter-title">Filtrar fotos</h2>
           <div className="form-field">
             <label htmlFor="photo-search">Buscar na legenda</label>
@@ -118,7 +119,7 @@ export default async function TripPhotosPage({
           </div>
           <div className="photo-form__actions">
             <Button type="submit">Filtrar fotos</Button>
-            <LinkButton variant="ghost" href={`/trips/${tripSlug}/photos`}>Limpar filtros</LinkButton>
+            <LinkButton variant="ghost" href={tripPath(tripSlug, "photos")}>Limpar filtros</LinkButton>
           </div>
         </form>
       </div>

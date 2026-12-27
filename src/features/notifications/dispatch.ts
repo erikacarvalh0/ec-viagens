@@ -1,14 +1,10 @@
+import { tripPath } from "@/features/trips/path";
+import { appUrl } from "@/lib/app-url";
 import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { sendPaymentReminderEmail } from "./email";
 import { markStaleProcessingForReview } from "./stale";
-
-/** The trip's payments page, where the participant changes or stops the reminder. */
-function paymentsPageUrl(tripSlug: string) {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
-  return baseUrl ? `${baseUrl}/trips/${tripSlug}/payments` : undefined;
-}
 
 export async function dispatchDuePaymentReminders() {
   if (process.env.EMAIL_REMINDERS_ENABLED !== "true") {
@@ -73,7 +69,8 @@ export async function dispatchDuePaymentReminders() {
         tripName: charge.plan.trip.name,
         planName: charge.plan.name,
         paymentUrl: charge.paymentUrl,
-        manageUrl: paymentsPageUrl(charge.plan.trip.slug),
+        // Where the participant changes or stops the reminder.
+        manageUrl: appUrl(tripPath(charge.plan.trip.slug, "payments")) ?? undefined,
       }, `payment-reminder/${notification.id}`);
 
       await prisma.notification.update({

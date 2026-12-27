@@ -1,8 +1,7 @@
 import { Tabs } from "@/design-system";
 
+import { tripPath } from "./path";
 import { formatTripDatesLong, tripCityState, tripDayCount, type Trip } from "./trip";
-
-const tripPath = (slug: string, page: string) => `/trips/${encodeURIComponent(slug)}/${page}`;
 
 /** The trip's areas as tabs (EC/Tab); each is its own page. */
 export function TripTabs({ slug, current }: { slug: string; current: "overview" | "members" | "travel" | "payments" }) {
