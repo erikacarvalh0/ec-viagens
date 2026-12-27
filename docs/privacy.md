@@ -4,19 +4,23 @@ What personal data the app holds, why, for how long, and how to answer a
 person's request. The public summary is the page `/privacidade`
 (`src/app/privacidade/page.tsx`); keep the two consistent.
 
-**Status: draft for the owner's review, not legal advice.** The inventory
-describes the code as of 2026-12-27. Legal bases and retention periods are
-proposals until the decisions below are made.
+**Not legal advice.** The inventory describes the code as of 2026-12-27.
 
-## Decisions pending
+## Decisions
 
-| # | Decision | Proposal |
-| --- | --- | --- |
-| 1 | Controller's identity and contact, shown at `/privacidade` | The owner's name and an e-mail used for these requests. It is published, so choose the address on purpose |
-| 2 | Legal basis for each purpose | Table in "Purposes and legal bases" |
-| 3 | Retention periods | Table in "Retention" |
-| 4 | Whether minors may use the app | Adults only, unless a guardian consents (LGPD art. 14) |
-| 5 | Which S3 bucket and region, if the S3 gallery is ever turned on | Record it here first |
+Made by the owner on 2026-12-27, except where noted:
+
+| Topic | Decision |
+| --- | --- |
+| Contact for requests, shown at `/privacidade` | hello@erikacarvalho.dev |
+| Retention periods | Table in "Retention" |
+| Minors | Adults only (18 or older). The app states it but does not check age |
+| Legal basis for group photos | Legitimate interest, with removal on request. Recommended default, to be confirmed by the owner |
+
+Still open: whether to publish the controller's full name (LGPD art. 9, III asks
+for the controller's identification), a professional's review of the legal bases
+and of the 5-year period, and the S3 bucket and region if that gallery is ever
+turned on.
 
 The LGPD does not apply to processing by a natural person for exclusively
 private, non-economic purposes (art. 4, I). A group of friends may fit that;
@@ -94,9 +98,9 @@ Production data is on Neon in the United States (`us-east-2`), so there is an
 international transfer (LGPD arts. 33 to 36). **To do:** review each provider's
 data processing terms and record which transfer mechanism applies.
 
-## Purposes and legal bases (proposal)
+## Purposes and legal bases
 
-| Purpose | Proposed basis (LGPD art. 7) |
+| Purpose | Basis (LGPD art. 7) |
 | --- | --- |
 | Account, membership and trip organization | V, performance of a contract the person asked for |
 | Contact and travel details shared for rides | V. The person decides whether to join a list |
@@ -104,19 +108,19 @@ data processing terms and record which transfer mechanism applies.
 | Payment reminders by e-mail | I, consent, withdrawn at `/settings/notifications` |
 | Transport reminders by e-mail (sent by an admin, without separate consent) | IX, legitimate interest: a message about the trip itself |
 | Security logs and failure alerts | IX, legitimate interest |
-| Group photos | I, consent, or IX. **Decide**, since photos show people who did not upload them |
+| Group photos | IX, legitimate interest: a private gallery, seen only by the trip's members. Consent would need a record from every person shown, including those who did not upload. Anyone shown can object, and the photo is removed |
 
 ## Retention
 
-**Nothing is deleted automatically today.** These are proposals; until they are
-automated, apply them by hand, for example once a year.
+**Nothing is deleted automatically today.** `/privacidade` promises these periods,
+so run "Periodic clean-up" by hand at least once a month until it is automated.
 
-| Data | Proposed period |
+| Data | Period |
 | --- | --- |
 | Account, contact details | Until the person asks for deletion |
 | Travel details | 12 months after the trip ends |
 | Trips and memberships | While the group wants the history, or until deletion is requested |
-| Charges, installments, payment events | 5 years after the last payment. Confirm with an accountant or lawyer |
+| Charges, installments, payment events | 5 years after the last payment |
 | Reminders (`Notification`) | 12 months |
 | Invitations no longer pending | 12 months |
 | Cron runs (`CronRun`, no personal data) | 90 days |
@@ -146,7 +150,7 @@ confirmation or access is due immediately, and the full statement within 15 days
 2. **Confirm identity:** the request must come from the account's Google e-mail,
    or be confirmed from it. Never ask for documents that are not needed.
 3. Find the person's ID: `SELECT id FROM "User" WHERE email = 'person@example.com';`
-4. Follow the matching section below, and answer from the contact address.
+4. Follow the matching section below, and answer from hello@erikacarvalho.dev.
 
 | Request | How |
 | --- | --- |
@@ -286,7 +290,8 @@ Afterwards:
 
 ### Periodic clean-up
 
-Matches the proposed periods; run it only once they are approved.
+Covers travel details, reminders, invitations and cron runs. Charges older than 5
+years need a separate review, since other records depend on them.
 
 <!-- sql:cleanup -->
 ```sql

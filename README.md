@@ -209,7 +209,7 @@ trip doesn't remove memberships.
 
 [docs/privacy.md](docs/privacy.md) lists the personal data the app holds, who
 sees and receives it, and how to answer export and deletion requests under the
-LGPD (draft, with decisions pending). The public page is `/privacidade`.
+LGPD. The public page is `/privacidade`.
 
 ## Quality checks
 
