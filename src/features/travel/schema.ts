@@ -1,22 +1,14 @@
 import { z } from "zod";
 
+import { isCalendarDate } from "@/lib/dates";
 import { issuesByField } from "@/lib/field-errors";
 
 const optionalText = z.string().trim().max(160);
 const period = z.enum(["MORNING", "AFTERNOON", "EVENING"]);
 const optionalPeriod = z.union([period, z.literal("")]);
 
-function validCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day;
-}
-
 const optionalTravelDate = z.string().refine(
-  (value) => !value || validCalendarDate(value),
+  (value) => !value || isCalendarDate(value),
   "Informe uma data válida.",
 );
 
@@ -88,8 +80,6 @@ function checkTravel(value: TravelFields, context: z.RefinementCtx, requireAll: 
 }
 
 export const travelDetailsSchema = travelFields.superRefine((value, context) => checkTravel(value, context, true));
-
-export type TravelDetails = z.infer<typeof travelDetailsSchema>;
 
 export const adminTravelDetailsSchema = travelFields.superRefine((value, context) => checkTravel(value, context, false));
 

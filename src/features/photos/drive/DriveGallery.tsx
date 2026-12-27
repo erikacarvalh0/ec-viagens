@@ -1,6 +1,7 @@
 
 import { EmptyState, LinkButton, Notice } from "@/design-system";
 import { logUnexpectedError } from "@/lib/errors";
+import { tripPath } from "@/features/trips/path";
 
 import { PhotoDownloadLink } from "../PhotoDownloadLink";
 import { DriveFolderForm, DriveShareSteps } from "./DriveFolderForm";
@@ -66,7 +67,7 @@ export async function DriveGallery({
   }
 
   const { folder, photos, nextPageToken } = loaded;
-  const gallery = `/trips/${tripSlug}/photos`;
+  const gallery = tripPath(tripSlug, "photos");
   return (
     <>
       <Notice title={`Pasta “${folder.name}” no Google Drive`}>

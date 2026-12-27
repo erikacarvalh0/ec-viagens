@@ -8,6 +8,7 @@ import { useDirtyForm } from "@/components/useDirtyForm";
 import { FormFeedback } from "@/components/FormFeedback";
 import { Button, LinkButton } from "@/design-system";
 
+import { tripPath } from "./path";
 import { saveTripChanges } from "./editing";
 import { TripFields } from "./TripFields";
 import { tripDraftErrors, tripDraftFromForm, tripDraftSchema, type TripDraft } from "./trip";
@@ -24,7 +25,7 @@ export function EditTripForm({ tripId, tripName, slug, initial }: {
   const [error, setError] = useState("");
   const validation = useBlurValidation((form) => tripDraftErrors(tripDraftFromForm(form)));
   const changes = useDirtyForm();
-  const overview = (to: string) => `/trips/${encodeURIComponent(to)}/overview`;
+  const overview = (to: string) => tripPath(to, "overview");
 
   return (
     <section className="ec-panel edit-trip" aria-labelledby="edit-trip-title">

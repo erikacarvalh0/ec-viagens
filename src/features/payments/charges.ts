@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { requireTripAdmin } from "@/features/members/permissions";
 import type { ActionState } from "@/lib/action-state";
-import { brazilDate, calendarDateToUtcNoon } from "@/lib/dates";
+import { brazilDate, calendarDateToUtcNoon, isCalendarDate } from "@/lib/dates";
 import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
@@ -19,12 +19,8 @@ const CONCURRENT_LINKS = 4;
 const chargeInputSchema = z.object({
   planId: z.string().min(1),
   memberIds: z.array(z.string().min(1)).min(1).max(200),
-  dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-}).refine((input) => {
-  const date = calendarDateToUtcNoon(input.dueAt);
-  return !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === input.dueAt;
-}, { path: ["dueAt"], message: "Data de vencimento inválida." });
+  dueAt: z.string().refine(isCalendarDate, "Data de vencimento inválida."),
+});
 
 function listNames(names: string[]) {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : names[0];

@@ -1,8 +1,8 @@
 import { shellRole } from "@/features/shell/context";
-import { toDateInputValue } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 import { tripPaletteSchema } from "./theme";
+import { tripDataToDraft } from "./trip";
 import type { TripSummary } from "./trip-card";
 
 /** The user's trips, newest first, with the user's role in each, as the trip lists show them. */
@@ -20,15 +20,7 @@ export async function memberTrips(userId: string): Promise<TripSummary[]> {
   return memberships.map(({ role, _count, trip }) => ({
     id: trip.id,
     slug: trip.slug,
-    name: trip.name,
-    startsAt: toDateInputValue(trip.startsAt),
-    endsAt: toDateInputValue(trip.endsAt),
-    locationName: trip.locationName ?? "",
-    address: trip.address ?? "",
-    mapUrl: trip.mapUrl ?? "",
-    state: trip.state ?? "",
-    city: trip.city ?? "",
-    whatsappGroupUrl: trip.whatsappGroupUrl ?? "",
+    ...tripDataToDraft(trip),
     createdAt: trip.createdAt.toISOString(),
     archivedAt: trip.archivedAt?.toISOString() ?? null,
     role: shellRole({ role, responsible: _count.titles > 0 }),

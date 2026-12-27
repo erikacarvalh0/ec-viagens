@@ -1,17 +1,10 @@
 import { z } from "zod";
 
 import states from "@/features/profile/brazil-states";
-import { calendarDateToUtcNoon } from "@/lib/dates";
+import { MONTH_NAMES, SHORT_MONTHS, calendarDateToUtcNoon, isCalendarDate, toDateInputValue } from "@/lib/dates";
 import { issuesByField } from "@/lib/field-errors";
 
-function validDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return year > 0 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
-
-const tripDate = z.string().refine((value) => !value || validDate(value), "Informe uma data válida.");
+const tripDate = z.string().refine((value) => !value || isCalendarDate(value), "Informe uma data válida.");
 
 const tripFields = {
   themeColor: z.string().trim().regex(/^(?:#[0-9a-fA-F]{6})?$/, "Informe uma cor hexadecimal válida.").transform((value) => value.toUpperCase()).optional(),
@@ -123,6 +116,21 @@ export function tripDraftToData(draft: TripDraft) {
   };
 }
 
+/** A stored trip's columns as the draft's fields (nulls become empty), the reverse of `tripDraftToData`. */
+export function tripDataToDraft(trip: ReturnType<typeof tripDraftToData>) {
+  return {
+    name: trip.name,
+    startsAt: toDateInputValue(trip.startsAt),
+    endsAt: toDateInputValue(trip.endsAt),
+    locationName: trip.locationName ?? "",
+    address: trip.address ?? "",
+    mapUrl: trip.mapUrl ?? "",
+    state: trip.state ?? "",
+    city: trip.city ?? "",
+    whatsappGroupUrl: trip.whatsappGroupUrl ?? "",
+  };
+}
+
 export type Trip = TripDraft & {
   id: string;
   /** Address of the trip pages: /trips/[slug]/... */
@@ -141,8 +149,6 @@ export function tripPlace(trip: { locationName?: string | null; city?: string | 
   return [trip.locationName, tripCityState(trip)].filter(Boolean).join(" · ");
 }
 
-const MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
-
 /**
  * The trip's dates as the trip cards show them: "22–25 jan. 2027",
  * "30 jan. – 2 fev. 2027" across months, "30 dez. 2026 – 2 jan. 2027" across
@@ -151,7 +157,7 @@ const MONTHS = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", 
 export function formatTripDates(trip: Pick<Trip, "startsAt" | "endsAt">): string {
   const parts = (value: string) => {
     const [year, month, day] = value.split("-");
-    return { year, month: MONTHS[Number(month) - 1], day };
+    return { year, month: SHORT_MONTHS[Number(month) - 1], day };
   };
   if (!trip.startsAt && !trip.endsAt) return "Datas a definir";
   if (!trip.startsAt || !trip.endsAt) {
@@ -165,11 +171,6 @@ export function formatTripDates(trip: Pick<Trip, "startsAt" | "endsAt">): string
   if (start.day === end.day) return `${start.day} ${start.month} ${start.year}`;
   return `${start.day}–${end.day} ${end.month} ${end.year}`;
 }
-
-const MONTH_NAMES = [
-  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
-];
 
 /**
  * The trip's dates written out, as the trip pages show them: "22 a 25 de

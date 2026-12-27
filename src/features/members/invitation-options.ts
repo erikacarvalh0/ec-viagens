@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { brazilDate } from "@/lib/dates";
+import { brazilDate, isCalendarDate } from "@/lib/dates";
 
 export function defaultInvitationDate(now = new Date()): string {
   const date = new Date(brazilDate(now) + "T12:00:00Z");
@@ -36,13 +36,10 @@ export function invitationFieldErrors(data: FormData, now = new Date()): Record<
   const date = String(data.get("expiresAt") ?? "");
   if (!date) {
     errors.expiresAt = "Informe a data de expiração.";
-  } else {
-    const instant = new Date(date + "T12:00:00Z");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(instant.getTime()) || instant.toISOString().slice(0, 10) !== date) {
-      errors.expiresAt = "Informe uma data válida.";
-    } else if (date < brazilDate(now)) {
-      errors.expiresAt = "Escolha hoje ou uma data futura.";
-    }
+  } else if (!isCalendarDate(date)) {
+    errors.expiresAt = "Informe uma data válida.";
+  } else if (date < brazilDate(now)) {
+    errors.expiresAt = "Escolha hoje ou uma data futura.";
   }
   // Only a shared invitation with a limit sends `maxUses`.
   if (data.get("type") === "shared" && data.has("maxUses")) {

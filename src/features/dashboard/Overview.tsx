@@ -1,20 +1,20 @@
-import { CalendarDays, CarFront, Users, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarDays, CarFront, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 
+import { MetricRow } from "@/components/MetricRow";
 import { PageHeading } from "@/components/PageHeading";
-import { AttentionCard, Badge, LinkButton, Metric, SectionHeading, TripCard, type AttentionItem } from "@/design-system";
+import { AttentionCard, Badge, LinkButton, SectionHeading, TripCard, type AttentionItem } from "@/design-system";
 import { CHARGE_STATUS_LABELS, CHARGE_STATUS_TONES } from "@/features/payments/status";
 import { formatBRL } from "@/features/payments/schema";
+import { tripPath } from "@/features/trips/path";
 import { NewTripButton } from "@/features/trips/NewTripButton";
 import { tripCardProps, type TripSummary } from "@/features/trips/trip-card";
 
 import { AdminAttention, AdminFinance } from "./AdminPanels";
-import { count, percent, tripPath } from "./format";
-import { shortDate } from "./format";
+import { count, percent, shortDate } from "./format";
 import type { OpenCharge, Overview as OverviewData } from "./summary";
 
 type Loaded = Exclude<OverviewData, { kind: "empty" }>;
-
 
 const TITLE = {
   VAN_COORDINATOR: { short: "Van", function: "Coordenar van", task: "Organizar a ida e a volta de van", heading: (trip: string) => `Você coordena a van do ${trip}.` },
@@ -30,7 +30,7 @@ function chargeItem(charge: OpenCharge): AttentionItem {
     icon: Wallet,
     title: charge.planName,
     text: `${charge.tripName} · ${formatBRL(charge.outstandingCents)} · ${charge.status === "OVERDUE" ? "Venceu em" : "Vence em"} ${shortDate(charge.dueAt)}`,
-    link: { label: "Ver cobrança", href: tripPath({ slug: charge.tripSlug }, "payments") },
+    link: { label: "Ver cobrança", href: tripPath(charge.tripSlug, "payments") },
   };
 }
 
@@ -39,16 +39,8 @@ function transportItem(trip: TripSummary): AttentionItem {
     icon: CarFront,
     title: trip.locationName ? `Como você vai para ${trip.locationName}?` : `Como você vai para o ${trip.name}?`,
     text: `${trip.name} · Informe sua ida e seu retorno.`,
-    link: { label: "Informar transporte", href: tripPath(trip, "travel") },
+    link: { label: "Informar transporte", href: tripPath(trip.slug, "travel") },
   };
-}
-
-function MetricRow({ items }: { items: Array<{ icon: LucideIcon; label: string; value: string; detail: string }> }) {
-  return (
-    <ul className="overview__metrics">
-      {items.map((item) => <li key={item.label}><Metric {...item} /></li>)}
-    </ul>
-  );
 }
 
 function UpcomingTrips({ data, today }: { data: Loaded; today: string }) {
@@ -148,7 +140,7 @@ export function Overview({ data, today }: { data: Loaded; today: string }) {
       text: `${featured.name} · Consulte as preferências do grupo.`,
       link: {
         label: responsibility.title === "VAN_COORDINATOR" ? "Ver interessados em van" : "Ver transporte do grupo",
-        href: tripPath(featured, "travel/group"),
+        href: tripPath(featured.slug, "travel/group"),
       },
     }];
     if (ownTransportMissing) {
@@ -156,7 +148,7 @@ export function Overview({ data, today }: { data: Loaded; today: string }) {
         icon: CarFront,
         title: "Seu deslocamento ainda está pendente",
         text: "Informe também como você vai e como retorna.",
-        link: { label: "Informar meu transporte", href: tripPath(featured, "travel") },
+        link: { label: "Informar meu transporte", href: tripPath(featured.slug, "travel") },
       });
     }
     return (
@@ -164,7 +156,7 @@ export function Overview({ data, today }: { data: Loaded; today: string }) {
         <PageHeading
           title="Seu grupo conta com você."
           description={`${title.heading(featured.name)} Acompanhe sua função e suas informações.`}
-          action={<LinkButton href={tripPath(featured, "travel")}>Ver transporte</LinkButton>}
+          action={<LinkButton href={tripPath(featured.slug, "travel")}>Ver transporte</LinkButton>}
         />
         <MetricRow items={[
           { icon: CarFront, label: `Sua função no ${featured.name}`, value: title.function, detail: "Função atribuída pela administração" },

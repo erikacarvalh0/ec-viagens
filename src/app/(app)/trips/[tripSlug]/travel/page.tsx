@@ -3,6 +3,7 @@ import { LinkButton, Notice } from "@/design-system";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { matchSavedLocation } from "@/features/profile/locations";
 import { TravelForm } from "@/features/travel/TravelForm";
+import { tripPath } from "@/features/trips/path";
 import { toDateInputValue } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
@@ -47,7 +48,7 @@ export default async function TravelPage({ params }: PageProps) {
       <PageHeading
         title="Como você vai viver essa viagem?"
         description={`${current.trip.name} · Informe seus deslocamentos. Ida e retorno podem ser diferentes.`}
-        action={<LinkButton variant="secondary" href={`/trips/${encodeURIComponent(tripSlug)}/travel/group`}>Transporte do grupo</LinkButton>}
+        action={<LinkButton variant="secondary" href={tripPath(tripSlug, "travel/group")}>Transporte do grupo</LinkButton>}
       />
       <TravelForm isAdmin={isAdmin} profile={profile} tripId={current.trip.id} tripLocation={current.trip.locationName ?? ""} saved={Boolean(travel)} />
       <Notice title="A organização começa com suas informações">

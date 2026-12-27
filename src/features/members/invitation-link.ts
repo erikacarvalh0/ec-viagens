@@ -1,5 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from "node:crypto";
 
+import { appUrl } from "@/lib/app-url";
+
 /**
  * Invitation tokens. The database keeps the token's hash, to find the
  * invitation from a link, and the token encrypted (AES-256-GCM, key derived
@@ -53,6 +55,5 @@ export function newInvitationToken() {
 
 /** The invitation's address, or null when NEXT_PUBLIC_APP_URL is not set. */
 export function invitationUrl(token: string): string | null {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
-  return baseUrl ? new URL(`/invite/${token}`, baseUrl).toString() : null;
+  return appUrl(`/invite/${token}`);
 }
