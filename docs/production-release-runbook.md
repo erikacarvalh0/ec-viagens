@@ -73,6 +73,6 @@ The workflow must exist on `main` to show in the Actions tab: it becomes availab
 
 ## Privacy and retention
 
-Document legal basis, retention period, deletion/export procedures and access audit for personal data under LGPD. Confirm production log redaction for tokens, credentials, e-mail addresses, WhatsApp numbers and payment payloads. Archived trips retain historical member links unless a separately reviewed privacy deletion policy applies.
+[privacy.md](privacy.md) holds the personal data inventory, the legal bases and retention periods, and the export, deletion and incident procedures. Run its periodic clean-up every month. Confirm production log redaction for tokens, credentials, e-mail addresses, WhatsApp numbers and payment payloads. Archived trips retain historical member links unless a separately reviewed privacy deletion policy applies.
 
 **Status:** operational checklist only; deployment, backups, restore drills, monitoring and E2E checks must be verified in the real environment before declaring version 1.0 ready.

@@ -205,6 +205,12 @@ administrative action requires an admin membership. Server actions take the
 user from the authenticated session, never from client input. Archiving a
 trip doesn't remove memberships.
 
+## Privacy
+
+[docs/privacy.md](docs/privacy.md) lists the personal data the app holds, who
+sees and receives it, and how to answer export and deletion requests under the
+LGPD. The public page is `/privacidade`.
+
 ## Quality checks
 
 ```bash
