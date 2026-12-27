@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ reconcile: vi.fn() }));
+const mocks = vi.hoisted(() => ({ reconcile: vi.fn(), alert: vi.fn() }));
+
+vi.mock("@/lib/operator-alert", () => ({ alertOperator: mocks.alert }));
 
 vi.mock("@/features/payments/webhook", () => ({
   reconcileAsaasEvent: mocks.reconcile,
@@ -11,6 +13,7 @@ import { POST } from "./route";
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  mocks.alert.mockClear();
 });
 
 describe("Asaas webhook endpoint", () => {
@@ -61,6 +64,7 @@ describe("Asaas webhook endpoint", () => {
     mocks.reconcile.mockRejectedValueOnce(new Error("private details"));
     const response = await POST(new Request("http://localhost/api/webhooks/asaas", { method: "POST", headers: { "asaas-access-token": "expected" }, body: "{}" }));
     expect(response.status).toBe(500);
+    expect(mocks.alert).toHaveBeenCalledWith({ event: "payment_reconciliation_failed" });
     const event = JSON.parse(String(warn.mock.calls[0][0]));
     expect(event).toMatchObject({ requestId: response.headers.get("x-request-id"), status: 500 });
     expect(JSON.stringify(event)).not.toContain("private details");
@@ -83,6 +87,7 @@ describe("Asaas webhook endpoint", () => {
       const logged = String(warn.mock.calls[0][0]);
       expect(JSON.parse(logged)).toMatchObject({ event: "payment_webhook_unreconciled", result, eventId: "evt-9", paymentId: "pay-9" });
       expect(logged).not.toContain("Ana Secreta");
+      expect(mocks.alert).toHaveBeenCalledWith({ event: "payment_webhook_unreconciled", detail: result });
       warn.mockRestore();
     },
   );
@@ -107,6 +112,7 @@ describe("Asaas webhook endpoint", () => {
       method: "POST", headers: { "asaas-access-token": "expected" }, body: "{}",
     }));
     expect(warn).not.toHaveBeenCalled();
+    expect(mocks.alert).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 });

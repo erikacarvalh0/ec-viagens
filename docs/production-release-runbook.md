@@ -12,6 +12,20 @@
 
 ## Private beta monitoring gates
 
+### What is automated
+
+- **Uptime:** the workflow **Production uptime** (`.github/workflows/uptime.yml`) probes `/api/health` about every 10 minutes. Three failures in a row, one minute apart, open the issue "Production is not responding", which closes by itself on recovery. GitHub may start scheduled runs late and disables them after 60 days without repository activity, so an external one-minute probe is still recommended.
+- **Failure alerts:** with `OPERATOR_ALERT_EMAIL` set (plus `RESEND_API_KEY` and `EMAIL_FROM`), the app e-mails the operator on `payment_reconciliation_failed`, `payment_webhook_unreconciled`, `reminder_processing_failed`, `reminder_skipped_without_link`, and daily while reminders are `REVIEW_REQUIRED`. Identical alerts in the same hour arrive as one e-mail, without personal data (`src/lib/operator-alert.ts`).
+- **Not covered:** a cron that Vercel never calls (no `CronRun` row for the day), photo storage failures, and any failure while Resend itself is down.
+
+To test the alerts in staging, set `OPERATOR_ALERT_EMAIL` there and post an invalid event to the webhook with the staging token; an "Aviso de pagamento sem correspondência" e-mail should arrive:
+
+```sh
+curl -X POST -H "asaas-access-token: $ASAAS_WEBHOOK_TOKEN" -d '{}' https://<staging-host>/api/webhooks/asaas
+```
+
+### Checks
+
 Configure an external HTTPS probe of /api/health (every minute); alert the operator after three consecutive non-200 responses. Confirm a 503 produces a readiness_failed event and the response X-Request-Id matches the log. Do not expose raw logs to beta users.
 
 Configure log alerts for payment_reconciliation_failed and reminder_processing_failed (any event), and review notification REVIEW_REQUIRED backlog every day. A correlation ID is diagnostic only, not an authorization token. Never log provider payloads or credentials. Exercise these alerts in staging before enabling real integrations.

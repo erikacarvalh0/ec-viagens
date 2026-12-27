@@ -1,6 +1,7 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 
 import { UNRECONCILED_RESULTS, reconcileAsaasEvent } from "@/features/payments/webhook";
+import { alertOperator } from "@/lib/operator-alert";
 
 export const runtime = "nodejs";
 const MAX_WEBHOOK_BYTES = 1024 * 1024;
@@ -73,10 +74,12 @@ export async function POST(request: Request) {
     const result = payload === null ? "invalid" : await reconcileAsaasEvent(payload);
     if ((UNRECONCILED_RESULTS as readonly string[]).includes(result)) {
       console.warn(JSON.stringify({ event: "payment_webhook_unreconciled", requestId, result, ...eventIds(payload) }));
+      alertOperator({ event: "payment_webhook_unreconciled", detail: result });
     }
     return Response.json({ result });
   } catch {
     console.warn(JSON.stringify({ event: "payment_reconciliation_failed", requestId, status: 500, durationMs: Date.now() - startedAt }));
+    alertOperator({ event: "payment_reconciliation_failed" });
     return Response.json({ error: "Reconciliation failed." }, { status: 500, headers: { "X-Request-Id": requestId } });
   }
 }
