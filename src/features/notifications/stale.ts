@@ -20,3 +20,8 @@ export async function markStaleProcessingForReview(now = new Date()) {
 
   return result.count;
 }
+
+/** Reminders whose delivery is unknown and that an admin has not reviewed yet. */
+export async function countRemindersToReview() {
+  return prisma.notification.count({ where: { kind: "PAYMENT_REMINDER", status: "REVIEW_REQUIRED" } });
+}
