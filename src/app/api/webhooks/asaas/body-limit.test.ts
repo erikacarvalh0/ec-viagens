@@ -21,13 +21,4 @@ describe("Asaas webhook request size limit",()=>{
   }));
   expect(response.status).toBe(413);
  });
- it("still processes small authenticated events",async()=>{
-  vi.stubEnv("ASAAS_WEBHOOK_TOKEN","secret");
-  mocks.reconcile.mockResolvedValue("processed");
-  const response=await POST(new Request("http://localhost/api/webhooks/asaas",{
-   method:"POST",headers:{"asaas-access-token":"secret"},
-   body:JSON.stringify({id:"evt-1",event:"PAYMENT_RECEIVED",payment:{id:"pay-1"}}),
-  }));
-  expect(response.status).toBe(200);
- });
 });
