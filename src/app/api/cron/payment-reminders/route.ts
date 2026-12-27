@@ -3,6 +3,8 @@ import { randomUUID, timingSafeEqual } from "node:crypto";
 import { recordCronRun } from "@/features/notifications/cron-runs";
 import { dispatchDuePaymentReminders } from "@/features/notifications/dispatch";
 import { scheduleMonthlyReminders } from "@/features/notifications/monthly";
+import { countRemindersToReview } from "@/features/notifications/stale";
+import { alertOperator } from "@/lib/operator-alert";
 
 export const runtime = "nodejs";
 // Called once a day (vercel.json): queues the day's monthly reminders, then sends what is due.
@@ -38,8 +40,11 @@ export async function GET(request: Request) {
     if (chargesWithoutLink.length) {
       // Charge IDs only: enough for an admin to find them, nothing personal.
       console.warn(JSON.stringify({ event: "reminder_skipped_without_link", requestId, chargeIds: chargesWithoutLink }));
+      alertOperator({ event: "reminder_skipped_without_link", detail: `total: ${chargesWithoutLink.length}` });
     }
     const result = await dispatchDuePaymentReminders();
+    const toReview = await countRemindersToReview();
+    if (toReview) alertOperator({ event: "reminder_review_required", detail: `total: ${toReview}` });
     await recordCronRun({
       job: JOB,
       requestId,
@@ -53,6 +58,7 @@ export async function GET(request: Request) {
     return Response.json({ scheduled, ...result, withoutLink: chargesWithoutLink.length });
   } catch (error) {
     console.warn(JSON.stringify({ event: "reminder_processing_failed", requestId, status: 500, durationMs: Date.now() - startedAt.getTime() }));
+    alertOperator({ event: "reminder_processing_failed" });
     await recordCronRun({ job: JOB, requestId, startedAt, status: "FAILED", scheduled, chargesWithoutLink, error });
     return Response.json({ error: "Reminder processing failed." }, { status: 500, headers: { "X-Request-Id": requestId } });
   }

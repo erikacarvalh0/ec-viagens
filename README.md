@@ -170,6 +170,7 @@ values.
 | `ASAAS_API_KEY`, `ASAAS_ENVIRONMENT`, `ASAAS_WEBHOOK_TOKEN` | for payments | Asaas credentials (`sandbox` or `production`) and the webhook token |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REMINDERS_ENABLED` | for reminders | E-mail sending. Nothing is sent until `EMAIL_REMINDERS_ENABLED="true"` |
 | `CRON_SECRET` | for reminders | Bearer token that Vercel sends to the reminder cron |
+| `OPERATOR_ALERT_EMAIL` | for alerts | Address that receives payment and reminder failure alerts (sent through Resend) |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | for Drive gallery | Service account that reads the trips' Drive folders |
 | `PHOTOS_ENABLED`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | for S3 gallery | Private photo storage. Off by default |
 

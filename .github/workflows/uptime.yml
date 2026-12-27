@@ -1,0 +1,33 @@
+name: Production uptime
+
+# Opens an issue when the production health check keeps failing, and closes it
+# on recovery. Scheduled workflows run from main only, can start late, and
+# GitHub disables them after 60 days without repository activity.
+# See "Monitoring" in docs/production-release-runbook.md.
+
+on:
+  schedule:
+    - cron: "7-59/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: production-uptime
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Probe the health check
+        run: scripts/check-uptime.sh
+        env:
+          HEALTH_URL: https://viagens.erikacarvalho.dev/api/health
+          GH_TOKEN: ${{ github.token }}

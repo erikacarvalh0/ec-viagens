@@ -4,7 +4,11 @@ const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
   schedule: vi.fn(async (): Promise<{ scheduled: number; withoutLink?: string[] }> => ({ scheduled: 0, withoutLink: [] })),
   record: vi.fn(async () => undefined),
+  toReview: vi.fn(async () => 0),
+  alert: vi.fn(),
 }));
+vi.mock("@/features/notifications/stale", () => ({ countRemindersToReview: mocks.toReview }));
+vi.mock("@/lib/operator-alert", () => ({ alertOperator: mocks.alert }));
 vi.mock("@/features/notifications/cron-runs", () => ({ recordCronRun: mocks.record }));
 vi.mock("@/features/notifications/dispatch", () => ({
   dispatchDuePaymentReminders: mocks.dispatch,
@@ -18,6 +22,7 @@ import { GET } from "./route";
 afterEach(() => {
   vi.unstubAllEnvs();
   mocks.record.mockClear();
+  mocks.alert.mockClear();
 });
 
 describe("payment reminder cron", () => {
@@ -47,6 +52,7 @@ describe("payment reminder cron", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ scheduled: 3, processed: 3, withoutLink: 0 });
     expect(order).toEqual(["schedule", "dispatch"]);
+    expect(mocks.alert).not.toHaveBeenCalled();
     expect(mocks.record).toHaveBeenCalledWith(expect.objectContaining({
       job: "payment-reminders",
       status: "SUCCEEDED",
@@ -66,7 +72,16 @@ describe("payment reminder cron", () => {
     expect(await response.json()).toEqual({ scheduled: 0, processed: 0, withoutLink: 1 });
     expect(mocks.record).toHaveBeenCalledWith(expect.objectContaining({ status: "SUCCEEDED", chargesWithoutLink: ["charge-1"] }));
     expect(JSON.parse(String(warn.mock.calls[0][0]))).toMatchObject({ event: "reminder_skipped_without_link", chargeIds: ["charge-1"] });
+    expect(mocks.alert).toHaveBeenCalledWith({ event: "reminder_skipped_without_link", detail: "total: 1" });
     warn.mockRestore();
+  });
+
+  it("alerts the operator while reminders wait for review", async () => {
+    vi.stubEnv("CRON_SECRET", "expected");
+    mocks.dispatch.mockResolvedValueOnce({ processed: 0 });
+    mocks.toReview.mockResolvedValueOnce(2);
+    await GET(new Request("http://localhost/api/cron/payment-reminders", { headers: { Authorization: "Bearer expected" } }));
+    expect(mocks.alert).toHaveBeenCalledWith({ event: "reminder_review_required", detail: "total: 2" });
   });
 
   it("records a run with sending turned off", async () => {
@@ -85,6 +100,7 @@ describe("payment reminder cron", () => {
     const event = JSON.parse(String(warn.mock.calls[0][0]));
     expect(event).toMatchObject({ requestId: response.headers.get("x-request-id"), status: 500 });
     expect(JSON.stringify(event)).not.toContain("private details");
+    expect(mocks.alert).toHaveBeenCalledWith({ event: "reminder_processing_failed" });
     expect(mocks.record).toHaveBeenCalledWith(expect.objectContaining({
       status: "FAILED",
       requestId: response.headers.get("x-request-id"),
