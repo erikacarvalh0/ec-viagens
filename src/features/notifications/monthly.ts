@@ -1,3 +1,4 @@
+import { OPEN_STATUSES } from "@/features/payments/status";
 import { brazilDate } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
@@ -33,7 +34,7 @@ export async function scheduleMonthlyReminders(now = new Date()) {
 
   const charges = await prisma.charge.findMany({
     where: {
-      status: { in: ["PENDING", "OVERDUE"] },
+      status: { in: [...OPEN_STATUSES] },
       reminderDay: { in: reminderDaysFor(today) },
       remindersStoppedAt: null,
       // The participant just got the link on the day they were added to the plan.

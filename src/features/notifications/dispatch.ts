@@ -1,5 +1,6 @@
 import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { isOpenStatus } from "@/features/payments/status";
 
 import { sendPaymentReminderEmail } from "./email";
 import { markStaleProcessingForReview } from "./stale";
@@ -54,7 +55,7 @@ export async function dispatchDuePaymentReminders() {
       const user = charge?.member.user;
       if (
         !charge ||
-        (charge.status !== "PENDING" && charge.status !== "OVERDUE") ||
+        !isOpenStatus(charge.status) ||
         !charge.paymentUrl ||
         charge.remindersStoppedAt ||
         !user?.paymentReminderConsentAt ||

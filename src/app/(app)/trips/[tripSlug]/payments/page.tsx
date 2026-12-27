@@ -9,7 +9,8 @@ import { DeletePlanButton } from "@/features/payments/DeletePlanButton";
 import { ChargesTable, type FilterableRow } from "@/features/payments/ChargesTable";
 import { PaymentsActions } from "@/features/payments/PaymentsActions";
 import { formatBRL, planInstallments } from "@/features/payments/schema";
-import { CHARGE_STATUS_LABELS, CHARGE_STATUS_TONES, chargeProgress } from "@/features/payments/status";
+import { CHARGE_STATUS_LABELS, CHARGE_STATUS_TONES, chargeProgress, isOpenStatus, nextDueAt, nextInstallment } from "@/features/payments/status";
+import { toDateInputValue } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = { params: Promise<{ tripSlug: string }> };
@@ -89,7 +90,9 @@ export default async function TripPaymentsPage({ params }: PageProps) {
   for (const plan of plans) {
     for (const charge of plan.charges) {
       const { status, paidCents: paid } = chargeProgress(charge);
-      const open = status === "PENDING" || status === "OVERDUE";
+      const open = isOpenStatus(status);
+      const upcoming = nextInstallment(charge.installments);
+      const dueAt = nextDueAt(charge);
       const split = charge.installments.length > 1;
       const onCard = split && charge.installments.every((installment) => installment.billingType === "CREDIT_CARD");
       anyOnCard ||= onCard;
@@ -97,10 +100,9 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       if (open) {
         openCents += charge.amountCents - paid;
         openCount += 1;
-        const nextInstallment = split ? charge.installments.find((installment) => installment.status === "PENDING" || installment.status === "OVERDUE") : null;
-        const due = (nextInstallment?.dueAt ?? charge.dueAt).toISOString().slice(0, 10);
+        const due = toDateInputValue(dueAt);
         if (!next || due < next.date) {
-          next = { date: due, label: nextInstallment ? `${plan.name} · ${nextInstallment.number}ª parcela` : plan.name };
+          next = { date: due, label: split && upcoming ? `${plan.name} · ${upcoming.number}ª parcela` : plan.name };
         }
       }
 
@@ -115,7 +117,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
         linked: Boolean(charge.asaasPaymentLinkId) || charge.installments.length > 0,
         cancellable: !charge.installments.length,
         paymentUrl: charge.paymentUrl,
-        dueDate: dateOf(charge.dueAt),
+        dueDate: dateOf(dueAt),
         // Each installment Asaas billed, with its invoice once there is one.
         invoices: charge.installments.map((installment) => ({
           id: installment.id,
@@ -154,7 +156,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       // Bought in installments: one row per installment, as Asaas bills them.
       if (split) {
         // The actions sit on the next installment to pay, or the first one when all are settled.
-        const actionIndex = Math.max(0, charge.installments.findIndex((installment) => installment.status === "PENDING" || installment.status === "OVERDUE"));
+        const actionIndex = Math.max(0, charge.installments.findIndex((installment) => installment === upcoming));
         charge.installments.forEach((installment, index) => {
           rows.push({
             key: installment.id,
@@ -173,7 +175,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
         rows.push({
           key: charge.id,
           filter: { text: `${plan.name} ${charge.member.user.name}`, status: details.status.label, plan: plan.name },
-          cells: [plan.name, ...who, dateOf(charge.dueAt), badge(details.status.tone, details.status.label, note), formatBRL(charge.amountCents), action],
+          cells: [plan.name, ...who, dateOf(dueAt), badge(details.status.tone, details.status.label, note), formatBRL(charge.amountCents), action],
         });
       }
     }

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requireTripAdmin } from "@/features/members/permissions";
+import { isOpenStatus } from "@/features/payments/status";
 import type { ActionState } from "@/lib/action-state";
 import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -23,7 +24,7 @@ export async function schedulePaymentReminder(
       return { error: "Cobrança não encontrada nesta viagem." };
     }
 
-    if (charge.status !== "PENDING" && charge.status !== "OVERDUE") {
+    if (!isOpenStatus(charge.status)) {
       return { error: "A cobrança não está pendente de pagamento." };
     }
 

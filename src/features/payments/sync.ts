@@ -5,6 +5,7 @@ import { isPrismaError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 import { type AsaasPayment, deactivateAsaasPaymentLink, listAsaasPaymentsForCharge } from "./asaas";
+import { isOpenStatus } from "./status";
 
 const PAID_STATUSES = new Set(["CONFIRMED", "RECEIVED", "RECEIVED_IN_CASH", "DUNNING_RECEIVED"]);
 const OVERDUE_STATUSES = new Set(["OVERDUE", "DUNNING_REQUESTED"]);
@@ -144,7 +145,7 @@ export async function syncChargeWithAsaas(chargeId: string, event?: SyncEvent): 
       const status = chargeStatusFor(installments);
       const nextUnpaid = [...installments]
         .sort((a, b) => a.number - b.number)
-        .find((installment) => installment.status === "PENDING" || installment.status === "OVERDUE");
+        .find((installment) => isOpenStatus(installment.status));
       const paidDates = installments.map((installment) => installment.paidAt?.getTime() ?? 0);
 
       await transaction.charge.update({

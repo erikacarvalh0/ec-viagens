@@ -6,7 +6,7 @@ import { Metric, Notice, SectionHeading, Table } from "@/design-system";
 import { count, percent } from "@/features/dashboard/format";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { buildFinancialReport } from "@/features/payments/report";
-import { chargeProgress } from "@/features/payments/status";
+import { chargeProgress, isOpenStatus } from "@/features/payments/status";
 import { financialReportCsv } from "@/features/payments/export";
 import { formatBRL } from "@/features/payments/schema";
 import { prisma } from "@/lib/prisma";
@@ -46,7 +46,7 @@ export default async function TripFinancialReportPage({ params }: PageProps) {
   const report = buildFinancialReport(progressed);
   // Who has something overdue, and how many charges are still open.
   const overdueMembers = new Set(progressed.filter((charge) => charge.status === "OVERDUE").map((charge) => charge.memberId));
-  const openCharges = progressed.filter((charge) => charge.status === "PENDING" || charge.status === "OVERDUE").length;
+  const openCharges = progressed.filter((charge) => isOpenStatus(charge.status)).length;
   const csv = financialReportCsv(members.map((member) => ({
     name: member.user.name,
     ...(report.byMember[member.id] ?? { expectedCents: 0, paidCents: 0, outstandingCents: 0 }),
