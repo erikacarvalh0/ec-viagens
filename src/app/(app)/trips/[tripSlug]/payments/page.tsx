@@ -1,7 +1,8 @@
 import { Wallet } from "lucide-react";
 
+import { MetricRow } from "@/components/MetricRow";
 import { PageHeading } from "@/components/PageHeading";
-import { Badge, LinkButton, Metric, Notice, SectionHeading, Table, type TableColumn } from "@/design-system";
+import { Badge, LinkButton, Notice, SectionHeading, Table, type TableColumn } from "@/design-system";
 import { count, shortDate } from "@/features/dashboard/format";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { ChargeDialog, type ChargeDetails } from "@/features/payments/ChargeDialog";
@@ -9,8 +10,10 @@ import { DeletePlanButton } from "@/features/payments/DeletePlanButton";
 import { ChargesTable, type FilterableRow } from "@/features/payments/ChargesTable";
 import { PaymentsActions } from "@/features/payments/PaymentsActions";
 import { formatBRL, planInstallments } from "@/features/payments/schema";
-import { CHARGE_STATUS_LABELS, CHARGE_STATUS_TONES, chargeProgress } from "@/features/payments/status";
+import { CHARGE_STATUS_LABELS, CHARGE_STATUS_TONES, chargeProgress, isOpenStatus, nextDueAt, nextInstallment } from "@/features/payments/status";
+import { toDateInputValue } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
+import { tripPath } from "@/features/trips/path";
 
 type PageProps = { params: Promise<{ tripSlug: string }> };
 
@@ -89,7 +92,9 @@ export default async function TripPaymentsPage({ params }: PageProps) {
   for (const plan of plans) {
     for (const charge of plan.charges) {
       const { status, paidCents: paid } = chargeProgress(charge);
-      const open = status === "PENDING" || status === "OVERDUE";
+      const open = isOpenStatus(status);
+      const upcoming = nextInstallment(charge.installments);
+      const dueAt = nextDueAt(charge);
       const split = charge.installments.length > 1;
       const onCard = split && charge.installments.every((installment) => installment.billingType === "CREDIT_CARD");
       anyOnCard ||= onCard;
@@ -97,10 +102,9 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       if (open) {
         openCents += charge.amountCents - paid;
         openCount += 1;
-        const nextInstallment = split ? charge.installments.find((installment) => installment.status === "PENDING" || installment.status === "OVERDUE") : null;
-        const due = (nextInstallment?.dueAt ?? charge.dueAt).toISOString().slice(0, 10);
+        const due = toDateInputValue(dueAt);
         if (!next || due < next.date) {
-          next = { date: due, label: nextInstallment ? `${plan.name} · ${nextInstallment.number}ª parcela` : plan.name };
+          next = { date: due, label: split && upcoming ? `${plan.name} · ${upcoming.number}ª parcela` : plan.name };
         }
       }
 
@@ -115,7 +119,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
         linked: Boolean(charge.asaasPaymentLinkId) || charge.installments.length > 0,
         cancellable: !charge.installments.length,
         paymentUrl: charge.paymentUrl,
-        dueDate: dateOf(charge.dueAt),
+        dueDate: dateOf(dueAt),
         // Each installment Asaas billed, with its invoice once there is one.
         invoices: charge.installments.map((installment) => ({
           id: installment.id,
@@ -154,7 +158,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       // Bought in installments: one row per installment, as Asaas bills them.
       if (split) {
         // The actions sit on the next installment to pay, or the first one when all are settled.
-        const actionIndex = Math.max(0, charge.installments.findIndex((installment) => installment.status === "PENDING" || installment.status === "OVERDUE"));
+        const actionIndex = Math.max(0, charge.installments.findIndex((installment) => installment === upcoming));
         charge.installments.forEach((installment, index) => {
           rows.push({
             key: installment.id,
@@ -173,7 +177,7 @@ export default async function TripPaymentsPage({ params }: PageProps) {
         rows.push({
           key: charge.id,
           filter: { text: `${plan.name} ${charge.member.user.name}`, status: details.status.label, plan: plan.name },
-          cells: [plan.name, ...who, dateOf(charge.dueAt), badge(details.status.tone, details.status.label, note), formatBRL(charge.amountCents), action],
+          cells: [plan.name, ...who, dateOf(dueAt), badge(details.status.tone, details.status.label, note), formatBRL(charge.amountCents), action],
         });
       }
     }
@@ -202,11 +206,11 @@ export default async function TripPaymentsPage({ params }: PageProps) {
     return (
       <main className="members-page payments-page">
         <PageHeading title="Tudo certo com a sua parte." description={`${membership.trip.name} · Apenas suas cobranças são exibidas aqui.`} />
-        <ul className="overview__metrics">
-          <li><Metric icon={Wallet} label="Em aberto" value={formatBRL(openCents)} detail={count(openCount, "cobrança pendente", "cobranças pendentes")} /></li>
-          <li><Metric icon={Wallet} label="Pago" value={formatBRL(paidCents)} detail={paidCents ? "Pagamento registrado" : "Nenhum pagamento ainda"} /></li>
-          <li><Metric icon={Wallet} label="Próximo vencimento" value={next ? shortDate(next.date) : "—"} detail={next ? next.label : "Nada em aberto"} /></li>
-        </ul>
+        <MetricRow items={[
+          { icon: Wallet, label: "Em aberto", value: formatBRL(openCents), detail: count(openCount, "cobrança pendente", "cobranças pendentes") },
+          { icon: Wallet, label: "Pago", value: formatBRL(paidCents), detail: paidCents ? "Pagamento registrado" : "Nenhum pagamento ainda" },
+          { icon: Wallet, label: "Próximo vencimento", value: next ? shortDate(next.date) : "—", detail: next ? next.label : "Nada em aberto" },
+        ]} />
         {chargesOrEmpty}
         {cardNotice}
         <Notice title="Pagamento pelo Asaas">
@@ -238,8 +242,8 @@ export default async function TripPaymentsPage({ params }: PageProps) {
       />
 
       <div className="payments-page__links">
-        <LinkButton variant="secondary" href={`/trips/${tripSlug}/payments/report`}>Relatório financeiro</LinkButton>
-        <LinkButton variant="ghost" href={`/trips/${tripSlug}/payments/notifications`}>Lembretes de pagamento</LinkButton>
+        <LinkButton variant="secondary" href={tripPath(tripSlug, "payments/report")}>Relatório financeiro</LinkButton>
+        <LinkButton variant="ghost" href={tripPath(tripSlug, "payments/notifications")}>Lembretes de pagamento</LinkButton>
       </div>
 
       <section className="payments-page__section" aria-labelledby="plans-heading">

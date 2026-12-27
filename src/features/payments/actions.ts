@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 
 import { deactivateAsaasPaymentLink, listAsaasPaymentsForCharge } from "./asaas";
 import { paymentPlanSchema } from "./schema";
+import { isOpenStatus } from "./status";
 import { syncChargeWithAsaas } from "./sync";
 
 export async function createPaymentPlan(
@@ -125,7 +126,7 @@ export async function cancelCharge(tripId: string, chargeId: string): Promise<Ac
       });
       if (!charge) return "missing";
       if (charge.status === "CANCELLED") return "cancelled";
-      if (charge.installments.length || !["PENDING", "OVERDUE"].includes(charge.status)) return "bought";
+      if (charge.installments.length || !isOpenStatus(charge.status)) return "bought";
       if ((await listAsaasPaymentsForCharge(charge.id)).length) return "bought";
       if (charge.asaasPaymentLinkId) {
         await deactivateAsaasPaymentLink(charge.asaasPaymentLinkId);

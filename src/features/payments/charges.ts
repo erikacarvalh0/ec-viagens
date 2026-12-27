@@ -5,11 +5,11 @@ import { z } from "zod";
 
 import { requireTripAdmin } from "@/features/members/permissions";
 import type { ActionState } from "@/lib/action-state";
-import { brazilDate, calendarDateToUtcNoon } from "@/lib/dates";
+import { brazilDate, calendarDateToUtcNoon, isCalendarDate } from "@/lib/dates";
 import { logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-import { createChargePaymentLink, deactivateAsaasPaymentLink } from "./asaas";
+import { linkCharge } from "./link";
 
 export type IssueChargesState = ActionState & { issued?: number };
 
@@ -19,12 +19,8 @@ const CONCURRENT_LINKS = 4;
 const chargeInputSchema = z.object({
   planId: z.string().min(1),
   memberIds: z.array(z.string().min(1)).min(1).max(200),
-  dueAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-}).refine((input) => {
-  const date = calendarDateToUtcNoon(input.dueAt);
-  return !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === input.dueAt;
-}, { path: ["dueAt"], message: "Data de vencimento inválida." });
+  dueAt: z.string().refine(isCalendarDate, "Data de vencimento inválida."),
+});
 
 function listNames(names: string[]) {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : names[0];
@@ -104,7 +100,8 @@ export async function issueCharges(
             status: "PENDING",
           },
         });
-      const link = await createChargePaymentLink({
+      // When "Gerar link de pagamento" linked it meanwhile, that link stays.
+      await linkCharge({
         chargeId: charge.id,
         amountCents: selectedPlan.amountCents,
         maxInstallments: selectedPlan.maxInstallments,
@@ -112,12 +109,6 @@ export async function issueCharges(
         planName: selectedPlan.name,
         memberName: member.user.name,
       });
-      // Claim only an unlinked charge: "Gerar link de pagamento" may have linked it meanwhile.
-      const claimed = await prisma.charge.updateMany({
-        where: { id: charge.id, asaasPaymentLinkId: null },
-        data: { asaasPaymentLinkId: link.id, paymentUrl: link.url },
-      });
-      if (claimed.count !== 1) await deactivateAsaasPaymentLink(link.id).catch(() => undefined);
     } catch (error) {
       logUnexpectedError("payments.issueCharges", error);
       failed.push(member.user.name);

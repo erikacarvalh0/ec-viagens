@@ -7,7 +7,7 @@ import type { ActionState } from "@/lib/action-state";
 import { ExpectedError, logUnexpectedError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-import { createChargePaymentLink, deactivateAsaasPaymentLink } from "./asaas";
+import { linkCharge } from "./link";
 import { syncChargeWithAsaas } from "./sync";
 
 /**
@@ -48,7 +48,7 @@ export async function recoverCharge(
     } else {
       generating = true;
       // If an earlier attempt created a link but never saved it, nobody has its URL, so a new one is safe.
-      const link = await createChargePaymentLink({
+      const linked = await linkCharge({
         chargeId: charge.id,
         amountCents: charge.amountCents,
         maxInstallments: charge.plan.maxInstallments,
@@ -56,13 +56,7 @@ export async function recoverCharge(
         planName: charge.plan.name,
         memberName: charge.member.user.name,
       });
-      // Claim only an unlinked charge: a concurrent attempt may have linked it first.
-      const claimed = await prisma.charge.updateMany({
-        where: { id: charge.id, asaasPaymentLinkId: null },
-        data: { asaasPaymentLinkId: link.id, paymentUrl: link.url },
-      });
-      if (claimed.count !== 1) {
-        await deactivateAsaasPaymentLink(link.id).catch(() => undefined);
+      if (!linked) {
         return { error: "A cobrança foi atualizada por outra operação. Atualize a página." };
       }
     }

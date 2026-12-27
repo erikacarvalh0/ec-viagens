@@ -1,12 +1,13 @@
 
 import { Wallet } from "lucide-react";
 
+import { MetricRow } from "@/components/MetricRow";
 import { PageHeading } from "@/components/PageHeading";
-import { Metric, Notice, SectionHeading, Table } from "@/design-system";
+import { Notice, SectionHeading, Table } from "@/design-system";
 import { count, percent } from "@/features/dashboard/format";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
 import { buildFinancialReport } from "@/features/payments/report";
-import { chargeProgress } from "@/features/payments/status";
+import { chargeProgress, isOpenStatus } from "@/features/payments/status";
 import { financialReportCsv } from "@/features/payments/export";
 import { formatBRL } from "@/features/payments/schema";
 import { prisma } from "@/lib/prisma";
@@ -46,7 +47,7 @@ export default async function TripFinancialReportPage({ params }: PageProps) {
   const report = buildFinancialReport(progressed);
   // Who has something overdue, and how many charges are still open.
   const overdueMembers = new Set(progressed.filter((charge) => charge.status === "OVERDUE").map((charge) => charge.memberId));
-  const openCharges = progressed.filter((charge) => charge.status === "PENDING" || charge.status === "OVERDUE").length;
+  const openCharges = progressed.filter((charge) => isOpenStatus(charge.status)).length;
   const csv = financialReportCsv(members.map((member) => ({
     name: member.user.name,
     ...(report.byMember[member.id] ?? { expectedCents: 0, paidCents: 0, outstandingCents: 0 }),
@@ -75,12 +76,12 @@ export default async function TripFinancialReportPage({ params }: PageProps) {
         )}
       />
 
-      <ul className="overview__metrics" aria-label="Resumo financeiro">
-        <li><Metric icon={Wallet} label="Previsto" value={formatBRL(report.expectedCents)} detail="Sem cancelados e reembolsados" /></li>
-        <li><Metric icon={Wallet} label="Recebido" value={formatBRL(report.paidCents)} detail={`${percent(report.paidCents, report.expectedCents)}% do total previsto`} /></li>
-        <li><Metric icon={Wallet} label="Pendente total" value={formatBRL(report.outstandingCents)}
-          detail={report.overdueCents ? `Inclui ${formatBRL(report.overdueCents)} vencidos` : "Nada vencido"} /></li>
-      </ul>
+      <MetricRow label="Resumo financeiro" items={[
+        { icon: Wallet, label: "Previsto", value: formatBRL(report.expectedCents), detail: "Sem cancelados e reembolsados" },
+        { icon: Wallet, label: "Recebido", value: formatBRL(report.paidCents), detail: `${percent(report.paidCents, report.expectedCents)}% do total previsto` },
+        { icon: Wallet, label: "Pendente total", value: formatBRL(report.outstandingCents),
+          detail: report.overdueCents ? `Inclui ${formatBRL(report.overdueCents)} vencidos` : "Nada vencido" },
+      ]} />
 
       {report.outstandingCents > 0 && (
         <Notice title="Como ler os totais">

@@ -5,15 +5,10 @@ import { requireUserId } from "@/lib/session";
 
 import { ArchivedTripError } from "./errors";
 import { hashToken, newInvitationToken } from "./invitation-link";
-import { requireTripAdmin } from "./permissions";
-
-const INVITATION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+import { INVITATION_LIFETIME_MS, requireInvitingAdmin } from "./invitation-rules";
 
 export async function createInvitation(tripId: string, options?: { shared: boolean; maxUses: number | null; expiresAt: Date }) {
-  const membership = await requireTripAdmin(tripId);
-  if (membership.trip?.archivedAt) {
-    throw new ArchivedTripError("Archived trips cannot accept new invitations.");
-  }
+  await requireInvitingAdmin(tripId);
 
   const { token, tokenHash, tokenCiphertext } = newInvitationToken();
   const expiresAt = options?.expiresAt ?? new Date(Date.now() + INVITATION_LIFETIME_MS);
@@ -64,14 +59,12 @@ export async function acceptInvitation(token: string) {
   await prisma.$transaction(async (transaction) => {
     // An invitation may be read while a trip is still active, then archived
     // before redemption. Check again within the transaction.
-    if (transaction.trip) {
-      const trip = await transaction.trip.findUnique({
-        where: { id: invitation.tripId },
-        select: { archivedAt: true },
-      });
-      if (!trip || trip.archivedAt) {
-        throw new ArchivedTripError("Archived trips cannot accept new invitations.");
-      }
+    const trip = await transaction.trip.findUnique({
+      where: { id: invitation.tripId },
+      select: { archivedAt: true },
+    });
+    if (!trip || trip.archivedAt) {
+      throw new ArchivedTripError("Archived trips cannot accept new invitations.");
     }
 
     if (invitation.shared) {

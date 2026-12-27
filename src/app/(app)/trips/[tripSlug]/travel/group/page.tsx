@@ -1,7 +1,8 @@
 import { CarFront } from "lucide-react";
 
+import { MetricRow } from "@/components/MetricRow";
 import { PageHeading } from "@/components/PageHeading";
-import { LinkButton, Metric, Notice, SectionHeading, Table } from "@/design-system";
+import { LinkButton, Notice, SectionHeading, Table } from "@/design-system";
 import { count } from "@/features/dashboard/format";
 import { transportInformed } from "@/features/dashboard/summary";
 import { getTripMemberBySlugOrNotFound } from "@/features/members/permissions";
@@ -12,6 +13,7 @@ import { PersonName } from "@/features/travel/PersonName";
 import { RideOfferList } from "@/features/travel/RideOfferList";
 import { TransportReminder } from "@/features/travel/TransportReminder";
 import { whatsappChatUrl } from "@/features/travel/transport-reminder";
+import { tripPath } from "@/features/trips/path";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = { params: Promise<{ tripSlug: string }> };
@@ -82,15 +84,14 @@ export default async function GroupTravelPage({ params }: PageProps) {
       <PageHeading
         title="Vamos organizar o caminho do grupo."
         description={`${current.trip.name} · ${roleLine}`}
-        action={<LinkButton href={`/trips/${encodeURIComponent(tripSlug)}/travel`}>Meu transporte</LinkButton>}
+        action={<LinkButton href={tripPath(tripSlug, "travel")}>Meu transporte</LinkButton>}
       />
 
-      <ul className="overview__metrics">
-        <li><Metric icon={CarFront} label="Oferecem carona" value={count(offering.length, "pessoa", "pessoas")}
-          detail={`${rideCounts.outbound} na ida · ${rideCounts.return} no retorno`} /></li>
-        <li><Metric icon={CarFront} label="Precisam de carona" value={needs.value} detail={needs.detail} /></li>
-        <li><Metric icon={CarFront} label="Interesse em van" value={van.value} detail={van.detail} /></li>
-      </ul>
+      <MetricRow items={[
+        { icon: CarFront, label: "Oferecem carona", value: count(offering.length, "pessoa", "pessoas"), detail: `${rideCounts.outbound} na ida · ${rideCounts.return} no retorno` },
+        { icon: CarFront, label: "Precisam de carona", ...needs },
+        { icon: CarFront, label: "Interesse em van", ...van },
+      ]} />
 
       {titles.length > 0 && (
         <Notice title={`Sua função: ${titles.map(({ title }) => responsibilityAreas[title].toLowerCase()).join(" e ")}`}>
@@ -125,7 +126,7 @@ export default async function GroupTravelPage({ params }: PageProps) {
         </div>
       ) : (
         <Notice title="As listas aparecem conforme o seu transporte">
-          Em <a className="ec-link" href={`/trips/${encodeURIComponent(tripSlug)}/travel`}>Meu transporte</a>, marque se precisa de carona, oferece carona, quer compartilhar Uber ou tem interesse em van para ver com quem combinar.
+          Em <a className="ec-link" href={tripPath(tripSlug, "travel")}>Meu transporte</a>, marque se precisa de carona, oferece carona, quer compartilhar Uber ou tem interesse em van para ver com quem combinar.
         </Notice>
       )}
 

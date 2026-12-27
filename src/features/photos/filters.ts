@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { tripPath } from "@/features/trips/path";
+
 export const photoGalleryQuerySchema = z.object({
   uploaderId: z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/).optional(),
   search: z.string().max(100).optional(),
@@ -31,5 +33,5 @@ export function photoGalleryHref(
   if (filters.search?.trim()) params.set("search", filters.search.trim());
   if (cursor) params.set("cursor", cursor);
   const query = params.toString();
-  return `/trips/${encodeURIComponent(tripSlug)}/photos${query ? `?${query}` : ""}`;
+  return `${tripPath(tripSlug, "photos")}${query ? `?${query}` : ""}`;
 }

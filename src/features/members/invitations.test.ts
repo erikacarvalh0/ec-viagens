@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   updateMany: vi.fn(),
   upsert: vi.fn(),
   findMember: vi.fn(),
+  findTrip: vi.fn(),
   transaction: vi.fn(),
 }));
 
@@ -47,11 +48,13 @@ describe("trip invitations", () => {
     mocks.requireUserId.mockResolvedValue("user-b");
     mocks.transaction.mockImplementation(async (callback) =>
       callback({
+        trip: { findUnique: mocks.findTrip },
         invitation: { updateMany: mocks.updateMany },
         tripMember: { upsert: mocks.upsert, findUnique: mocks.findMember },
       }),
     );
     mocks.findMember.mockResolvedValue(null);
+    mocks.findTrip.mockResolvedValue({ archivedAt: null });
     mocks.findUnique.mockResolvedValue({
       id: "invitation",
       tripId: "trip-a",

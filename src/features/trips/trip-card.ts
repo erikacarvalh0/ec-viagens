@@ -2,7 +2,9 @@ import type { TripCardProps } from "@/design-system";
 import { tripThemeVariables } from "@/features/shell/theme";
 import type { TripPalette } from "./theme";
 import type { ShellRole } from "@/features/shell/context";
+import { MONTH_NAMES } from "@/lib/dates";
 
+import { tripPath } from "./path";
 import { sortTripsByPriority, tripDatePriority } from "./sort";
 import { formatTripDates, tripPlace, type Trip } from "./trip";
 
@@ -18,11 +20,6 @@ export const ROLE_LABEL: Record<ShellRole, string> = {
   participant: "Participante",
   responsible: "Responsável",
 };
-
-const MONTH_NAMES = [
-  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
-];
 
 /** Whole days from `today` to `date`, both calendar dates (YYYY-MM-DD). */
 export function daysUntil(date: string, today: string): number {
@@ -69,7 +66,7 @@ export function tripCardProps(trip: TripSummary, { next, today }: { next: boolea
       ? "Uma história para revisitar."
       : (next && countdown(trip, today)) || "Mais um encontro para a memória.",
     actionLabel: archived ? "Ver histórico" : "Ver viagem",
-    href: `/trips/${encodeURIComponent(trip.slug)}/overview`,
+    href: tripPath(trip.slug, "overview"),
     ...(trip.whatsappGroupUrl && !archived ? { groupUrl: trip.whatsappGroupUrl } : {}),
   };
 }

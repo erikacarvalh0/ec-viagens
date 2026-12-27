@@ -24,6 +24,7 @@ import { Badge, Select } from "@/design-system";
 import { logout } from "@/features/auth/actions";
 import { resolveShellContext, type NavId, type ShellRole, type ShellTrip } from "@/features/shell/context";
 
+import { tripPath } from "@/features/trips/path";
 import { sortTripsByPriority } from "@/features/trips/sort";
 import { tripThemeVariables } from "@/features/shell/theme";
 
@@ -119,7 +120,7 @@ export function AppShell({ userName, today, trips, galleryEnabled, children }: A
                 onChange={(event) => {
                   const slug = event.target.value;
                   navigation.start();
-                  router.push(slug ? `/trips/${encodeURIComponent(slug)}/overview` : "/dashboard");
+                  router.push(slug ? tripPath(slug, "overview") : "/dashboard");
                   setMenuOpen(false);
                 }}
               >

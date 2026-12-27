@@ -4,6 +4,7 @@ import { brazilDate } from "@/lib/dates";
 
 import { filterTripsByArchive } from "./history";
 import { memberTrips } from "./member-trips";
+import { tripPath } from "./path";
 import { sortTrips } from "./sort";
 import { nextTripId, tripCardProps } from "./trip-card";
 
@@ -48,7 +49,7 @@ export async function TripPicker({ userId, title, description, page, action, sup
                   {...tripCardProps(trip, { next: trip.id === next, today })}
                   supporting={supporting(admin)}
                   actionLabel={action(admin)}
-                  href={`/trips/${encodeURIComponent(trip.slug)}/${page}`}
+                  href={tripPath(trip.slug, page)}
                 />
               </li>
             );
